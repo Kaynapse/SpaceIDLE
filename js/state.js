@@ -3,7 +3,7 @@
 
 // ================= STATE =================
 const uid=()=>Math.random().toString(36).slice(2,10);
-// An item: {id, kind, slot, ilvl, rar, main, sub, lines, locked, fresh}. main = the slot's main stat, sub = its substat (see SLOTS),
+// An item: {id, kind, slot, ilvl, rar, main, sub, lines, locked, fresh, forge}. forge = Forge level 0..5 (missing = 0). main = the slot's main stat, sub = its substat (see SLOTS),
 // lines = its bonus lines [{key, roll, tier}] (values: lineVal in config.js). Tier comes from the item level (tierAt).
 const rollMain=(sl,ilvl,rar)=>sl.base*(sl.mainScale==='flat'?1:itemGrowth(ilvl))*RAR[rar].m*(1-MAIN_ROLL+Math.random()*2*MAIN_ROLL);
 const rollSub=(sl,kind,rar)=>sl.sub==='aspdType'?WEP[kind].aps:sl.subR[rar]*(1-MAIN_ROLL+Math.random()*2*MAIN_ROLL);
@@ -13,8 +13,8 @@ function makeItem(kind,ilvl,rar){const sl=SLOT[slotOf(kind)];
 function rollKind(){let r=Math.random()*SLOTS.reduce((a,s)=>a+s.drop,0);const sl=SLOTS.find(s=>(r-=s.drop)<0)||SLOTS[SLOTS.length-1];return sl.kinds[Math.random()*sl.kinds.length|0];}
 const plain=it=>(it.lines=[],it);// the starter greatsword is plain Common, without the two-hander's extra line
 const emptySlots=()=>Object.fromEntries(SLOTS.map(s=>[s.id,null]));
-const SAVE_V=18;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
-function newState(){return{v:SAVE_V,build:VERSION,sound:true,volume:VOLUME_DEFAULT,fx:true,seenNotes:PATCH_NOTES[0][0],gold:0,level:1,xp:0,chapter:1,stage:1,best:-1,autoPush:true,training:{str:0,vit:0,haste:0,prec:0,fer:0},autoSalvR:[false,false,false,false],autoSalvL:0,bagSort:'best',bagSlot:'all',bagRar:[true,true,true,true],bagRows:0,test:false,
+const SAVE_V=19;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
+function newState(){return{v:SAVE_V,build:VERSION,sound:true,volume:VOLUME_DEFAULT,fx:true,seenNotes:PATCH_NOTES[0][0],gold:0,dust:0,level:1,xp:0,chapter:1,stage:1,best:-1,autoPush:true,training:{str:0,vit:0,haste:0,prec:0,fer:0},autoSalvR:[false,false,false,false],autoSalvL:0,bagSort:'best',bagSlot:'all',bagRar:[true,true,true,true],bagRows:0,test:false,
  runStats:{playT:0,bossT:{},deaths:{}},
  mastery:{greatsword:{lvl:0,xp:0},shield:{lvl:0,xp:0},blunt:{lvl:0,xp:0}},picks:{greatsword:{},shield:{},blunt:{}},
  bossDay:{d:'',c:{}},equip:{...emptySlots(),weapon:plain(makeItem('greatsword',0,0)),offhand:makeItem('shield',0,0)},inv:[makeItem('blunt',0,0)],lastSave:Date.now()};}
@@ -68,6 +68,7 @@ function withDefaults(x){const d=newState();for(const k in d)if(x[k]===undefined
    for(const k in a)if(!AFF[k]){const free=pool.filter(p=>!it.lines.some(l=>l.key===p));if(free.length)it.lines.push({key:free[Math.random()*free.length|0],roll:Math.random(),tier:1});}
    delete it.aff;};
   Object.values(x.equip).forEach(fix);x.inv.forEach(fix);x.v=18;}
+ if(x.v<19){x.v=19;}// v0.5.4 Forge: Stardust (dust) is filled in above (0); items without a Forge level count as +0
  for(const k in d.training)if(x.training[k]===undefined)x.training[k]=0;
  return x;}
 S=S?withDefaults(S):newState();
@@ -89,11 +90,13 @@ const NO_TRAINING=Object.fromEntries(Object.keys(TRAIN).map(k=>[k,0]));
 // Equipped items that count: all of them, except the offhand under a two-handed weapon. Main stats and substats add up per stat (Base bucket),
 // bonus lines per line (Gear lines bucket). Block only counts with a shield, as all block does.
 const worn=eq=>{const two=!!WEP[eq.weapon.kind].twoHand;return SLOTS.map(s=>eq[s.id]).filter(it=>it&&!(two&&it.slot==='offhand'));};
+// An item's main stat with its Forge level
+const mainOf=it=>it.main*(1+FORGE.step*(it.forge||0));
 function stats(eq=S.equip,off={}){const base=off.base?starterEquip():eq,w=base.weapon,wd=WEP[w.kind],lvl=off.base?1:S.level,T=off.train?NO_TRAINING:S.training,two=!!wd.twoHand;
  const a=(p,id)=>!off.mastery&&picked(p,id)&&(p==='shield'?!two:w.kind===p),items=worn(base),shield=!two&&!!base.offhand;
  const A={};if(!off.gear)for(const it of items)for(const l of it.lines||[])A[l.key]=(A[l.key]||0)+lineVal(it,l);const f=k=>A[k]||0;
- const M=k=>items.reduce((t,it)=>t+(SLOT[it.slot].main===k?it.main:0),0),U=k=>items.reduce((t,it)=>t+(SLOT[it.slot].sub===k?it.sub:0),0);
- return{dmg:w.main*wd.mult*(1+0.05*(lvl-1))*(1+0.1*T.str)*(1+f('dmg')),
+ const M=k=>items.reduce((t,it)=>t+(SLOT[it.slot].main===k?mainOf(it):0),0),U=k=>items.reduce((t,it)=>t+(SLOT[it.slot].sub===k?it.sub:0),0);
+ return{dmg:mainOf(w)*wd.mult*(1+0.05*(lvl-1))*(1+0.1*T.str)*(1+f('dmg')),
   aps:Math.min(wd.aps*(1+CAPS.aspd),wd.aps*(1+0.05*T.haste)*(1+f('aspd'))),range:wd.range,two,
   hp:(100+M('hpFlat'))*(1+HERO_HP_PER_LVL*(lvl-1))*(1+0.1*T.vit)*(a('shield','shHp')?1+PICK.shHp.hp:1)*(1+f('hp')),
   block:shield?Math.min(CAPS.block,U('block')+(a('shield','shBlock')?PICK.shBlock.block:0)+f('block')):0,armour:Math.min(CAPS.armour,U('armour')+f('armour')),

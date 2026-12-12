@@ -19,7 +19,7 @@ let tab='hero',isDirty=true;const dirty=()=>{isDirty=true;};
 const WIDE_MQ=matchMedia('(min-width:820px) and (min-aspect-ratio:1/1)');let panelOpen=false;
 const GEARW_MQ=matchMedia('(min-width:900px) and (min-aspect-ratio:1/1)');// the Gear tab goes over the page, two columns (style.css)
 const panelShown=()=>panelOpen||WIDE_MQ.matches;
-const TAB_TITLE={hero:'Hero',mastery:'Mastery',gear:'Equipment'};
+const TAB_TITLE={hero:'Hero',mastery:'Mastery',gear:'Equipment',forge:'Forge'};
 const gearTitle=()=>R.salv?'Salvage':R.gearView==='stats'?'Stats':TAB_TITLE.gear;
 function showTabs(){const on=panelShown();$('app').classList.toggle('sheeton',panelOpen&&!WIDE_MQ.matches);$('app').classList.toggle('gearwide',GEARW_MQ.matches&&tab==='gear');if(!(on&&tab==='gear')){R.salv=R.gearView=null;if(R.gs?.[0]?.v!=='auto')R.gs=null;}// gear sheets close with the gear tab
  $('sheettitle').textContent=tab==='gear'?gearTitle():TAB_TITLE[tab];
@@ -72,7 +72,7 @@ const handText=it=>WEP[it.kind]?(WEP[it.kind].twoHand?'Two-handed':'One-handed')
 // dark fill with a soft rarity glow. Marks: item level bottom left, ▲ upgrade top left, NEW bottom right, padlock.
 // A gold ★ (top right, left of the padlock) when one of its lines is a top roll.
 const hasStar=it=>(it.lines||[]).some(l=>l.roll>=STAR_ROLL);
-const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${hasStar(it)?'<span class="tst" aria-label="top roll">★</span>':''}${it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.fresh?'<span class="tnew">NEW</span>':''}`;
+const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${hasStar(it)?'<span class="tst" aria-label="top roll">★</span>':''}${it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.fresh?'<span class="tnew">NEW</span>':it.forge?`<span class="tfg">+${it.forge}</span>`:''}`;
 const tileBox=(it,cls='',s=32)=>`<span class="tile ${cls}" style="--rc:${RAR[it.rar].c}" aria-hidden="true">${tileIn(it,false,s)}</span>`;
 // A bag tile: tap opens Compare (in salvage mode: select it)
 function tile(it,salv){const up=isUpgrade(it),sel=salv&&R.salv.has(it.id),off=salv&&it.locked;
@@ -83,7 +83,7 @@ function tile(it,salv){const up=isUpgrade(it),sel=salv&&R.salv.has(it.id),off=sa
 const avgIlvl=()=>{const w=worn(S.equip);return w.length?Math.round(w.reduce((a,it)=>a+it.ilvl,0)/w.length):0;};
 // Item stat values as shown (weapon damage includes the weapon type's multiplier)
 const pct1=x=>trim1(x*100)+'%';
-const STAT_ROW={dmg:['Damage',it=>it.main*WEP[it.kind].mult,x=>'+'+fmt(x),'Dmg'],hpFlat:['Max HP',it=>it.main,x=>'+'+fmt(x),'HP'],cdmg:['Crit damage',it=>it.main,x=>'+'+pct1(x),'Crit dmg'],
+const STAT_ROW={dmg:['Damage',it=>mainOf(it)*WEP[it.kind].mult,x=>'+'+fmt(x),'Dmg'],hpFlat:['Max HP',it=>mainOf(it),x=>'+'+fmt(x),'HP'],cdmg:['Crit damage',it=>mainOf(it),x=>'+'+pct1(x),'Crit dmg'],
  aspdType:['Attack speed',it=>it.sub,x=>+x.toFixed(2)+'/s'],block:['Block',it=>it.sub,pct1],armour:['Armour',it=>it.sub,pct1],
  crit:['Crit chance',it=>it.sub,pct1],regen:['Regen',it=>it.sub,x=>trim1(x*100)+'%/s']};
 const LINE_N={dmg:'Damage',aspd:'Speed',crit:'Crit',cdmg:'Crit dmg',hp:'HP',armour:'Armour',block:'Block',regen:'Regen'};
@@ -103,7 +103,13 @@ const itemLines=it=>mainHtml(it)+`<div class="lns">${(it.lines||[]).map(l=>lineH
 // One short line for a slot panel row: the main stat, how many lines, ★ when one is a top roll
 const itemSummary=it=>{const [,v,f,sh]=STAT_ROW[SLOT[it.slot].main],n=(it.lines||[]).length;
  return `<span class="rsum"><b>${f(v(it))}</b> ${sh}${n?` · ${n} line${n>1?'s':''}`:''}${hasStar(it)?' <i class="lst">★</i>':''}</span>`;};
-const itemTitle=it=>`${RAR[it.rar].n} ${KIND_NAME[it.kind].toLowerCase()}`;
+const itemTitle=it=>`${RAR[it.rar].n} ${KIND_NAME[it.kind].toLowerCase()}${it.forge?`<span class="fplus">+${it.forge}</span>`:''}`;
+// The Forge: a Stardust icon, and the button (Forge tab and Compare): "Forge +3 → +4 · 200 ✦" over the main stat's gain
+const dustIcon=(s=14)=>lineIcon('<path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z"/>',s).replace('<svg ','<svg class="dsi" ');
+function forgeBtn(it,cls=''){const f=it.forge||0;if(f>=FORGE.max)return `<button class="btn fbtn max ${cls}" disabled><span class="f1">Forged +${FORGE.max}</span></button>`;
+ const c=FORGE.cost[f],poor=S.dust<c,[,v,fm,sh]=STAT_ROW[SLOT[it.slot].main],a=v(it),b=a/(1+FORGE.step*f)*(1+FORGE.step*(f+1));
+ return `<button class="btn fbtn${poor?' poor':''} ${cls}" data-a="forge" data-id="${it.id}"${poor?' disabled':''}><span class="f1">Forge +${f} <span class="ar">→</span> +${f+1} <span class="fc">· ${fmt(c)} ${dustIcon(14)}</span></span>`
+  +`<span class="f2">${fm(a)} <span class="ar">→</span> ${fm(b)} ${sh==='Dmg'?'damage':sh}</span></button>`;}
 // Power change as shown: +184 ▲ (green), −3 ▼ (red), 0 (muted)
 function powDelta(d){d=Math.round(d);return d>0?`<b class="up">+${fmt(d)} ▲</b>`:d<0?`<b class="down">−${fmt(-d)} ▼</b>`:'<b class="zero">0</b>';}
 // A slot on the Gear tab's doll: the worn item (▲ when the bag holds an upgrade for this slot), an empty slot (dim icon) or "2H held"
@@ -131,7 +137,7 @@ function slotView(sid){const it=S.equip[sid],sl=SLOT[sid];
   <div class="gsrow"><span class="sgrp">In your bag · ${list.length}</span><button class="chip" data-a="gsSort"><span>${uiIcon('sort')}${SORTS.find(x=>x[0]===S.bagSort)[1]}</span></button></div>
   <div class="ilist">${rows||'<p class="small">Nothing in your bag fits this slot.</p>'}</div></div>`;}
 // Compare: two cards (lines the other item lacks are marked; the New card shows the change of each stat, and the lines it loses crossed out)
-// and one Power bar: the change, big, and the new total.
+// and one small Power line: the new total and the change.
 function cmpCard(it,o,lab,cls){if(!it)return `<div class="ccard ${cls}"><span class="lab">${lab}</span><span class="cempty">Empty</span></div>`;
  const nw=cls==='nw',ok=new Set((o?.lines||[]).map(l=>l.key)),mine=new Set((it.lines||[]).map(l=>l.key)),ov=o?lineVals(o):{};
  const rows=(it.lines||[]).map(l=>lineHtml(it,l,o&&!ok.has(l.key)?'only':'',nw?dl(lineVal(it,l)-(ov[l.key]||0),v1):'')).join('')
@@ -139,10 +145,11 @@ function cmpCard(it,o,lab,cls){if(!it)return `<div class="ccard ${cls}"><span cl
  return `<div class="ccard ${cls}"><span class="lab">${lab}</span>${tileBox(it,'big',48)}<b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${nw?mainHtml(it,o):mainHtml(it)}<div class="lns">${rows}</div></div>`;}
 function cmpView(v){const it=findItem(v.id),cur=S.equip[it.slot],p0=powerOf(stats()),p1=powerOf(stats({...S.equip,[it.slot]:it})),d=Math.round(p1-p0);
  return gsHead('Compare',v.from==='slot'?SLOT[it.slot].n:'Bag')+`<div class="gsc"><div class="cmpc">${cmpCard(cur,it,'Equipped','eq')}<i class="vs">VS</i>${cmpCard(it,cur,'New','nw')}</div>
-  <div class="cpow ${d>0?'up':d<0?'down':''}"><span class="pl">Power</span><span class="pd">${d>0?'+':d<0?'−':'±'}${fmt(Math.abs(d))}</span><span class="pn">${fmt(Math.round(p1))}</span></div></div>
+  <p class="cpow">Power <b>${fmt(Math.round(p1))}</b>${d?`<span class="${d>0?'up':'down'}">${d>0?'▲ +':'▼ −'}${fmt(Math.abs(d))}</span>`:''}</p></div>
+  <div class="cfrow">${forgeBtn(it)}</div>
   <div class="gsbtns"><button class="btn gold" data-a="equip" data-id="${it.id}">Equip</button>
   <button class="btn lockb" data-a="lock" data-id="${it.id}" aria-pressed="${!!it.locked}" aria-label="${it.locked?'Unlock item':'Lock item'}">${lockSvg(it.locked,18)}</button>
-  <button class="btn" data-a="salv" data-id="${it.id}"${it.locked?' disabled':''}>Salvage +${fmt(salvageGold(it.ilvl,it.rar))} g</button></div>`;}
+  <button class="btn sbtn2" data-a="salv" data-id="${it.id}"${it.locked?' disabled':''}>Salvage<small><span class="g">+${fmt(salvageGold(it.ilvl,it.rar))} g</span><span class="d">+${fmt(salvageDust(it))} ${dustIcon(12)}</span></small></button></div>`;}
 function sortView(back){return gsHead('Sort & filter',back)+`<div class="gsc"><p class="sgrp">Sort by</p><div class="chips">${SORTS.map(([k,n])=>chipB(S.bagSort===k,'bagSort',k,n)).join('')}</div>
   <p class="sgrp">Show slot</p><div class="chips">${chipB(S.bagSlot==='all','bagSlot','all','All')}${SLOTS.map(s=>chipB(S.bagSlot===s.id,'bagSlot',s.id,s.n)).join('')}</div>
   <p class="sgrp">Show rarity</p><div class="chips">${RAR.map((r,i)=>chipB(S.bagRar[i],'bagRar',i,r.n)).join('')}</div></div>
@@ -168,7 +175,7 @@ function showNotes(){S.seenNotes=PATCH_NOTES[0][0];saveGame();
 const SALV_CHIPS=[['c','Commons',it=>it.rar===0],['u','Uncommons',it=>it.rar===1],['r','Rares',it=>it.rar===2],['n','Not upgrades',()=>true]];
 const salvGroup=k=>{const f=SALV_CHIPS.find(c=>c[0]===k)[2];return S.inv.filter(it=>!it.locked&&!isUpgrade(it)&&f(it));};
 const salvChipOn=k=>{const g=salvGroup(k);return g.length>0&&g.every(it=>R.salv.has(it.id));};
-function salvPicked(){const list=S.inv.filter(it=>R.salv.has(it.id)&&!it.locked);return{list,gold:list.reduce((a,it)=>a+salvageGold(it.ilvl,it.rar),0)};}
+function salvPicked(){const list=S.inv.filter(it=>R.salv.has(it.id)&&!it.locked);return{list,gold:list.reduce((a,it)=>a+salvageGold(it.ilvl,it.rar),0),dust:list.reduce((a,it)=>a+salvageDust(it),0)};}
 // Sub-tabs (chips at the top of a panel); which one is open per tab is remembered while the page is open (not saved).
 const SUBS={mastery:Object.keys(PATHS).map(p=>[p,PATHS[p].n])};
 const activePath=()=>S.equip.weapon.kind;
@@ -185,7 +192,7 @@ const pc=x=>Math.round(x*100)+'%',sgn=(x,f)=>(x<-1e-9?'−':'+')+f(Math.abs(x)),
 // that add up to the total. Only "Without gear" and "From gear" for now (without gear = starter gear, see baseEquip); training,
 // mastery and similar can be added later as more entries in statSources() without changing the layout.
 // v: value from a stats() result · f: shown total · d: shown part (sign added) · note: the line under the name
-const wornMain=k=>worn(S.equip).reduce((t,it)=>t+(SLOT[it.slot].main===k?it.main:0),0);
+const wornMain=k=>worn(S.equip).reduce((t,it)=>t+(SLOT[it.slot].main===k?mainOf(it):0),0);
 const STAT_T={
  dmg:{n:'Damage',f:fmt,note:()=>{const w=S.equip.weapon;return `×${trim1(1+0.1*S.training.str)} from training, ×${WEP[w.kind].mult} ${WEP[w.kind].n}`;}},
  aps:{n:'Attack speed',f:x=>x.toFixed(2)+'/s',note:()=>`${WEP[S.equip.weapon.kind].n} ${WEP[S.equip.weapon.kind].aps}/s, +${S.training.haste*5}% Haste`},
@@ -234,11 +241,22 @@ function masteryHtml(p){const m=S.mastery[p],on=p==='shield'?!twoHanded():S.equi
  return `<div class="mhead"><b class="mlv">${m.lvl}</b><div class="mprog"><div class="bar"><i data-mbar="${p}"></i></div>
    <div class="mmeta"><span>${PATHS[p].src} · ${on?'active':'inactive'}</span><span>${next?'Next at '+next:'All unlocked'}</span></div></div></div>
   <div class="scroll mtree">${rows}</div>${card}`;}
+// Forge tab: Forge | Evolve | Recalibrate (the last two come later); the picked item with its Forge pips and the button; pick from what you
+// wear or your bag (the weapon until you pick)
+const ftile=(it,on)=>`<button class="tile${on?' fon':''}" style="--rc:${RAR[it.rar].c}" data-a="fsel" data-id="${it.id}" aria-label="${itemName(it)}${it.forge?' +'+it.forge:''}" aria-pressed="${on}">${tileIn(it,false)}</button>`;
+function forgeHtml(){const it=findItem(R.fsel)||S.equip.weapon,f=it.forge||0,worn=SLOTS.map(s=>S.equip[s.id]).filter(Boolean);
+ return `<div class="seg"><button class="on">Forge</button><button class="soon" disabled>Evolve</button><button class="soon" disabled>Recalibrate</button></div>
+ <div class="fsel">${tileBox(it,'',40)}<div class="eqi"><b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${mainHtml(it)}
+  <div class="fpips" role="img" aria-label="Forge level ${f} of ${FORGE.max}">${Array.from({length:FORGE.max},(_,i)=>`<i${i<f?' class="on"':''}></i>`).join('')}</div></div></div>
+ ${forgeBtn(it,'fgo')}
+ <p class="sgrp">Equipped</p><div class="frow">${worn.map(x=>ftile(x,x.id===it.id)).join('')}</div>
+ <p class="sgrp">Bag</p><div class="scroll"><div class="fgrid">${S.inv.map(x=>ftile(x,x.id===it.id)).join('')}</div></div>`;}
 function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),old=P.querySelector('.scroll');
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
  if(tab==='hero')html='<div class="scroll">'+Object.keys(TRAIN).map(trainCard).join('')+'</div>';
  else if(tab==='mastery')html=segHtml('mastery')+masteryHtml(sub);
+ else if(tab==='forge')html=forgeHtml();
  else if(R.gearView==='stats'&&!R.salv)html=statsHtml();
  else{const salv=!!R.salv,chip=(on,a,k,t,lab='')=>`<button class="chip${on?' on':''}" data-a="${a}" data-k="${k}"${lab?` aria-label="${lab}"`:''}><span>${t}</span></button>`;
   // the bag: Sort & filter (saved), the buy-slots tile last
@@ -246,11 +264,11 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
   const buy=!salv&&S.bagRows<BAG.maxRows?`<button class="tile buyt" data-a="buyBag" data-cost="${bagCost()}" data-label="${bagLabel()}" aria-label="Buy ${BAG.row} bag slots">${bagLabel()}</button>`:'';
   const grid=inv.length||buy?`<div class="grid">${inv.map(it=>tile(it,salv)).join('')}${buy}</div>`:'';
   const empty=S.inv.length?'':'<p class="small">Your bag is empty. Gear drops from enemies on main stages; bosses drop more.</p>';
-  if(salv){const {list,gold}=salvPicked(),n=list.length;
+  if(salv){const {list,gold,dust}=salvPicked(),n=list.length;
    html=`<p class="small hint">Tap items to select. Locked items can't be salvaged.</p>
    <div class="chips">${SALV_CHIPS.map(([k,t])=>chip(salvChipOn(k),'salvChip',k,(salvChipOn(k)?'✓ ':'')+t)).join('')}${chip(false,'salvChip','x','Clear')}</div>
    <div class="scroll">${empty}${grid}</div>
-   <div class="bagbar"><button class="btn" data-a="salvCancel">Cancel</button><button class="btn red" data-a="salvDo" ${n?'':'disabled'}>${n?`Salvage ${n} · ${fmt(gold)} g`:'Select items'}</button></div>`;}
+   <div class="bagbar"><button class="btn" data-a="salvCancel">Cancel</button><button class="btn red" data-a="salvDo" ${n?'':'disabled'}>${n?`Salvage ${n} · ${fmt(gold)} g · ${fmt(dust)} ${dustIcon(13)}`:'Select items'}</button></div>`;}
   else{const full=S.inv.length>=invCap(),col=ids=>`<div class="dcol">${ids.map(slotTile).join('')}</div>`;
    // phones: one column (header, doll, Equip best | Stats, bag header, bag); from 900px wide: doll left, bag right (style.css)
    html=`<div class="gleft"><div class="ghead"><h2>Equipment</h2><span class="pwl">Power <b>${fmt(powerOf(st))}</b></span><button class="xbtn" data-a="gearClose" aria-label="Close equipment">${uiIcon('x')}</button></div>
@@ -275,7 +293,7 @@ function syncSettings(){$('autosalvv').textContent=autoLabel();
  $('version').textContent=`${GAME_NAME} v${VERSION} · Warrior only`;
  $('testgrp').hidden=!testShown();$('testsw').setAttribute('aria-checked',String(!!S.test));}
 function updateHud(){const st=stats(),h=R.hero;placeTopToasts();$('update').hidden=!R.update||!!R.intro;if($('settings').classList.contains('show'))saveAgo();
- $('lvl').textContent='Lv '+S.level;$('xpbar').style.width=(S.xp/xpNeed(S.level)*100)+'%';$('gold').textContent=fmt(S.gold)+' g';
+ $('lvl').textContent='Lv '+S.level;$('xpbar').style.width=(S.xp/xpNeed(S.level)*100)+'%';$('gold').textContent=fmt(S.gold)+' g';$('dust').textContent=fmt(S.dust);
  // Boss stages: boss banner over the arena (name, purple HP bar, timer) and loot left instead of the stage bar. A champion gets the same banner
  // (gold edge) above the full stage bar.
  const bs=isBoss(),i=stageIdx(),ce=!bs&&R.champ?.e,cs=!!ce&&!R.clear,big=bs?R.enemies.find(e=>e.boss):ce;

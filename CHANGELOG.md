@@ -4,6 +4,14 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.4 (2026-12-12)
+
+- **Build:** The Forge: a new bottom-nav tab (anvil icon, replaces the first "Soon" slot) with Forge | Evolve | Recalibrate (the last two greyed out). Pick any worn or bag item; each Forge level (+1..+5) adds +4% to its main stat and never fails. Cost 20 / 40 / 80 / 160 / 320 Stardust (620 for +5).
+- **Build:** Stardust ✦: salvaging pays Common 1, Uncommon 2, Rare 5, Epic 15, plus 70% (rounded down) of what was spent forging that item. Auto-salvage, full-bag and offline salvage pay it too. A ✦ counter sits in the top bar; Salvage buttons, salvage mode, its toast and the offline summary show ✦.
+- **Build:** Forged items show "+N" after the name and on the tile (bottom right). Compare has the Forge button above Equip.
+- **Design:** Compare's Power bar is now one small centred line: "Power 130K ▼ −23.8K", no box.
+- **Code:** Save v19 adds Stardust (0); items without a Forge level count as +0.
+
 ## v0.5.3 (2026-12-12)
 
 - **Build:** Bonus lines and tiers: every line keeps its roll (0–1) and tier; its value is worked out from the rarity range × roll × tier. Tier = the world the item dropped in (T1 Earth, T2 Mars …, max T10); line values grow linearly from ×1.00 (T1) to ×1.35 (T10). A roll of 0.9+ shows a gold ★.

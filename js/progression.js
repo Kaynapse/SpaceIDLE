@@ -13,7 +13,9 @@ function rollRarity(luck){let best=0;for(let k=0;k<(luck?2:1);k++){let r=Math.ra
 // wear in its slot, is salvaged at once; an upgrade (▲) never is. A full bag turns drops into gold too; an Epic still goes in past the cap.
 function autoSalvHit(it){if(!S.autoSalvR[it.rar])return false;const L=S.autoSalvL,cur=S.equip[it.slot];
  if(L&&!(cur&&it.ilvl<=cur.ilvl-L))return false;return compare(it).score<=UPGRADE_MIN;}
-function giveItem(it){if(autoSalvHit(it)||(S.inv.length>=invCap()&&it.rar<3)){S.gold+=salvageGold(it.ilvl,it.rar);return false;}it.fresh=true;S.inv.push(it);return true;}// fresh = new, until its card is opened
+// Salvaging pays gold and Stardust (salvageDust: by rarity, plus most of what was spent forging it)
+function salvage(it){S.gold+=salvageGold(it.ilvl,it.rar);S.dust+=salvageDust(it);}
+function giveItem(it){if(autoSalvHit(it)||(S.inv.length>=invCap()&&it.rar<3)){salvage(it);return false;}it.fresh=true;S.inv.push(it);return true;}// fresh = new, until its card is opened
 function dropItem(i,boss,x,y,n){const it=makeItem(rollKind(),i,rollRarity(boss));
  const kept=giveItem(it);if(kept&&it.rar>=2)toast(' found!',true,`${RAR[it.rar].n} ${KIND_NAME[it.kind]}`,RAR[it.rar].t);lootFx(it,kept,x,y,n);if(panelShown()&&tab==='gear')dirty();}
 
@@ -23,12 +25,12 @@ function applyOffline(sec){sec=Math.min(sec,OFFLINE_CAP_S);if(sec<60)return;
  const threat=Math.floor(Math.min(dps/enemyHp(i),OFFLINE_MAX_TPS)*sec);if(threat<1)return;// each threat pays what one grunt does
  const g=threat*goldFor(i),lv0=S.level,wk=S.equip.weapon.kind,m0={...Object.fromEntries(Object.keys(PATHS).map(p=>[p,S.mastery[p].lvl]))};
  R.quiet=true;S.gold+=g;addXp(threat*xpFor(i));addMastery(wk,threat*4);if(!twoHanded())addMastery('shield',threat*0.5);
- const kept=RAR.map(()=>0);let salv=0,salvG=0;const n=Math.min(Math.round(threat*DROP_CHANCE),60);
- for(let k=0;k<n;k++){const it=makeItem(rollKind(),i,rollRarity(false));if(giveItem(it))kept[it.rar]++;else{salv++;salvG+=salvageGold(it.ilvl,it.rar);}}
+ const kept=RAR.map(()=>0);let salv=0,salvG=0,salvD=0;const n=Math.min(Math.round(threat*DROP_CHANCE),60);
+ for(let k=0;k<n;k++){const it=makeItem(rollKind(),i,rollRarity(false));if(giveItem(it))kept[it.rar]++;else{salv++;salvG+=salvageGold(it.ilvl,it.rar);salvD+=salvageDust(it);}}
  R.quiet=false;const h=Math.floor(sec/3600),mn=Math.floor(sec%3600/60),mg=p=>S.mastery[p].lvl-m0[p];
  const tile=(v,l,c='')=>`<div class="stile plain${c}"><span class="sv">${v}</span><span class="sl">${l}</span></div>`;
  const chips=kept.map((c,r)=>c?`<span class="rchip" style="--rc:${RAR[r].c};color:${RAR[r].t}">${c} ${RAR[r].n}</span>`:'').reverse().join('')
-  +(salv?`<span class="rchip">${salv} salvaged · +${fmt(salvG)} g</span>`:'');
+  +(salv?`<span class="rchip">${salv} salvaged · +${fmt(salvG)} g · +${fmt(salvD)} ✦</span>`:'');
  showModal(`<div class="offh"><p class="sgrp">While you were away</p><h2 class="offt">${h}h ${mn}m</h2>
    <p class="small">Farming ${stageLabel(i)} at ${OFFLINE_EFF*100}%${sec>=OFFLINE_CAP_S?` · ${OFFLINE_CAP_S/3600}h cap reached`:''}</p></div>
   <div class="sgrid">${tile('+'+fmt(g),'Gold',' gold')}${tile('+'+(S.level-lv0),`Levels (now ${S.level})`)}${tile(fmt(threat),'Enemies defeated')}

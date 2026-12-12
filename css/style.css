@@ -36,7 +36,7 @@
  --top-h:calc(44px + var(--st));--nav-h:calc(62px + var(--sb));color-scheme:dark;
  --f-title:'Rajdhani','Barlow Condensed','Arial Narrow',sans-serif;--f-body:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
  --bg:#05080f;--panel:rgba(7,14,26,.86);--panel-solid:#070e1a;--tile:rgba(111,230,255,.05);--line:rgba(111,230,255,.35);
- --ink:#e6f6ff;--dim:#8fb3c7;--accent:#6fe6ff;--blood:#ff4d5e;--boss:#9a5bff;--gold:#ffd257;--ok:#5be37a;--sky:#4da3ff;
+ --ink:#e6f6ff;--dim:#8fb3c7;--accent:#6fe6ff;--blood:#ff4d5e;--boss:#9a5bff;--gold:#ffd257;--dust:#c9b8ff;--ok:#5be37a;--sky:#4da3ff;
  --edge:linear-gradient(180deg,rgba(111,230,255,.55),rgba(111,230,255,.18));--gold-fill:linear-gradient(180deg,#ffe08a,#f2b93b);--cut:8px;
  --scan:repeating-linear-gradient(0deg,rgba(111,230,255,.035) 0 1px,transparent 1px 3px);
  /* derived tones */
@@ -63,16 +63,16 @@ svg{flex:none}
 
 /* The holo list. ::after is the fill, ::before the edge (a ring, so a see-through fill isn't tinted by it) */
 :where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.cstrip,.btn,.xbtn,.sheetbox,.seg button.on,.chip>span,.tile,.mwrap,.toast,
- .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.cpow,.powcard,.statrow){position:relative;isolation:isolate;border:0;border-radius:0;background:none;
+ .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow){position:relative;isolation:isolate;border:0;border-radius:0;background:none;
  --cut:8px;--ew:1px;--fill:var(--panel);--edge-c:var(--edge);--in:calc(var(--cut) + var(--ew)*.414);
  --ch:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
  --ring:polygon(evenodd,var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut),var(--cut) 0,
   var(--in) var(--ew),calc(100% - var(--ew)) var(--ew),calc(100% - var(--ew)) calc(100% - var(--in)),calc(100% - var(--in)) calc(100% - var(--ew)),
   var(--ew) calc(100% - var(--ew)),var(--ew) var(--in),var(--in) var(--ew))}
 :where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.cstrip,.btn,.xbtn,.sheetbox,.seg button.on,.chip>span,.tile,.mwrap,.toast,
- .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.cpow,.powcard,.statrow)::after{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;background:var(--fill);clip-path:var(--ch)}
+ .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow)::after{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;background:var(--fill);clip-path:var(--ch)}
 :where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.cstrip,.btn,.xbtn,.sheetbox,.seg button.on,.chip>span,.tile,.mwrap,.toast,
- .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.cpow,.powcard,.statrow)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--edge-c);clip-path:var(--ring)}
+ .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--edge-c);clip-path:var(--ring)}
 
 #app{position:relative;max-width:480px;margin:0 auto;padding:0 var(--sr) 0 var(--sl);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .game{flex:1 1 0;display:flex;flex-direction:column}
@@ -459,10 +459,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 @media (max-width:899px){.ccard.nw .ln:not(.lost){flex-wrap:wrap;row-gap:0;padding-top:2px;padding-bottom:2px}.ccard.nw .ln:not(.lost) .dl{flex-basis:100%;text-align:right;line-height:1.1;margin-top:-2px}}
 .cempty{flex:1;display:grid;place-items:center;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.06em;min-height:120px}
 .vs{position:absolute;left:50%;top:110px;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--panel-solid);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;font-style:normal;color:var(--accent);z-index:1}
-.cpow{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:52px;--cut:6px;--fill:var(--tile)}
-.cpow .pl{font:600 13px var(--f-body);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}.cpow .pd{flex:1;font:700 26px/1 var(--f-title);text-align:center}.cpow .pn{font:700 15px var(--f-title);color:var(--dim)}
-.cpow.up{--fill:color-mix(in srgb,var(--ok) 14%,transparent);--edge-c:var(--ok)}.cpow.down{--fill:var(--sel-bg);--edge-c:var(--blood)}
-.cpow.up .pd{color:var(--ok)}.cpow.down .pd{color:var(--blood)}
+.cpow{flex:none;margin:2px 0 0;text-align:center;font-size:13px;color:var(--dim)}.cpow b{color:var(--ink);font-weight:600;margin:0 6px 0 3px}
+.cpow .up{color:var(--ok);font-weight:600}.cpow .down{color:var(--blood);font-weight:600}
 .aslist{display:flex;flex-direction:column}.aslist .srow{border-bottom:1px solid var(--row)}
 .rsq{flex:none;width:12px;height:12px}
 @media (max-width:899px){.gsbox[data-v=cmp]{top:auto;max-height:calc(100% - var(--top-h) - var(--nav-h) - 56px)}}/* Compare hugs its content */
@@ -492,3 +490,23 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
  .gearwide .ghead .pwl{font-size:13px;color:var(--dim)}.gearwide .ghead .pwl b{font:700 22px var(--f-title);color:var(--accent);margin-left:4px}
  .gearwide .grid{grid-template-columns:repeat(7,62px);justify-content:start;gap:7px}
 }
+/* Forge (v0.5.4): Stardust pill, +N on names and tiles, the Forge button, the Forge tab */
+.dustp{flex:none;gap:5px;padding:0 10px 0 7px;color:var(--dust)}.dustp span{font:700 18px var(--f-title)}
+.dsi{display:inline-block;vertical-align:-2px;color:var(--dust)}
+.fplus{color:var(--ink);font-weight:600;margin-left:4px}
+.tfg{position:absolute;right:5px;bottom:3px;font-size:12px;line-height:1.2;font-weight:700;color:var(--ink);text-shadow:var(--txt)}
+.fbtn{min-height:48px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.15;padding:4px 8px;font-weight:600;font-size:15px;color:var(--ink);text-transform:none;letter-spacing:0}
+.fbtn .f1{display:flex;align-items:center;gap:6px}.fbtn .f2{font-size:13px;color:var(--dim);font-weight:500}.fbtn .ar{color:var(--dim);margin:0 2px}
+.fbtn .fc{display:flex;align-items:center;gap:3px;color:var(--dust)}.fbtn.poor .fc{color:var(--blood)}.fbtn.max{color:var(--dim)}
+.cfrow{flex:none;padding:0 12px}
+.fsel{flex:none;display:flex;gap:12px;padding:12px;--cut:7px;--fill:var(--tile);--edge-c:var(--line)}.fsel>.tile{width:64px;height:64px;flex:none}
+.fsel .eqi>b{font-size:17px}.fsel .mst{margin-top:2px;padding:0}
+.fpips{display:flex;gap:4px;margin-top:6px}.fpips i{width:16px;height:6px;background:var(--track);transform:skewX(-20deg)}.fpips i.on{background:var(--dust)}
+.fgo{flex:none;min-height:56px;--edge-c:var(--dust);--fill:color-mix(in srgb,var(--dust) 14%,var(--panel-solid))}.fgo .f1{font-size:17px}
+.frow{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.fgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.frow .tile,.fgrid .tile{width:100%}
+.tile.fon{--edge-c:var(--dust);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--dust) 60%,transparent))}
+.seg button.soon{color:var(--off-ink);opacity:.6}
+.sbtn2{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;gap:2px}
+.sbtn2 small{font:600 13px var(--f-body);letter-spacing:0;text-transform:none;color:var(--dim);display:flex;gap:8px;align-items:center}
+.sbtn2 small .g{color:var(--gold)}.sbtn2 small .d{color:var(--dust);display:inline-flex;gap:2px;align-items:center}

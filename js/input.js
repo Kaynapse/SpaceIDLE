@@ -13,7 +13,9 @@ function onAction(el){const a=el.dataset.a;
  else if(a==='equip'){const it=S.inv.find(x=>x.id===el.dataset.id);if(!it)return;wear(it);R.gs=[{v:'slot',k:it.slot}];}// swapping never heals; back to the slot panel
  else if(a==='equipBest'){const r=equipBest();toast(r.n?`Equipped ${r.n} item${r.n>1?'s':''} (+${fmt(Math.round(r.gain))} Power)`:'Already wearing your best');}
  else if(a==='gearView'){R.gearView=el.dataset.k||null;showTabs();return;}
- else if(a==='salv'){const i=S.inv.findIndex(x=>x.id===el.dataset.id);if(i>=0&&!S.inv[i].locked){S.gold+=salvageGold(S.inv[i].ilvl,S.inv[i].rar);S.inv.splice(i,1);}}// Compare closes itself once its item is gone (renderGs)
+ else if(a==='salv'){const i=S.inv.findIndex(x=>x.id===el.dataset.id);if(i>=0&&!S.inv[i].locked){salvage(S.inv[i]);S.inv.splice(i,1);}}
+ else if(a==='forge'){const it=findItem(el.dataset.id),f=it?.forge||0;if(!it||f>=FORGE.max||S.dust<FORGE.cost[f])return;S.dust-=FORGE.cost[f];it.forge=f+1;play('buy');}
+ else if(a==='fsel'){R.fsel=el.dataset.id;dirty();return;}// Compare closes itself once its item is gone (renderGs)
  else if(a==='lock'){const it=findItem(el.dataset.id);if(it){it.locked=!it.locked;if(R.salv)R.salv.delete(it.id);}}
  else if(a==='buyBag'){const c=bagCost();if(S.bagRows>=BAG.maxRows||S.gold<c)return;S.gold-=c;R.spent=(R.spent||0)+c;S.bagRows++;play('buy');toast(`Bag expanded to ${invCap()} slots`);}
  // Gear sheets (ui.js renderGs): slot panel, Compare, Sort & filter, Auto-salvage
@@ -38,8 +40,8 @@ function onAction(el){const a=el.dataset.a;
  else if(a==='salvSel'){const it=findItem(el.dataset.id);if(!R.salv||!it||it.locked)return;R.salv.has(it.id)?R.salv.delete(it.id):R.salv.add(it.id);dirty();return;}
  else if(a==='salvChip'){if(!R.salv)return;const k=el.dataset.k;if(k==='x')R.salv.clear();
   else{const g=salvGroup(k),on=salvChipOn(k);for(const it of g)on?R.salv.delete(it.id):R.salv.add(it.id);}dirty();return;}
- else if(a==='salvDo'){if(!R.salv)return;const {list,gold}=salvPicked();if(!list.length)return;const ids=new Set(list.map(it=>it.id));
-  S.gold+=gold;S.inv=S.inv.filter(it=>!ids.has(it.id));R.salv=null;showTabs();toast(`Salvaged ${list.length} item${list.length>1?'s':''} for ${fmt(gold)} g`);}
+ else if(a==='salvDo'){if(!R.salv)return;const {list,gold,dust}=salvPicked();if(!list.length)return;const ids=new Set(list.map(it=>it.id));
+  list.forEach(salvage);S.inv=S.inv.filter(it=>!ids.has(it.id));R.salv=null;showTabs();toast(`Salvaged ${list.length} item${list.length>1?'s':''} for ${fmt(gold)} g · ${fmt(dust)} ✦`);}
  else if(a==='wipe'){if(Date.now()-wipeArmed<3000){wipeGame();S=newState();R.hero.hp=stats().hp;resetStage();saveGame();cloudSave(true);toast('Save reset');}
   else{wipeArmed=Date.now();toast('Tap Reset save again within 3s to confirm');return;}}
  else if(a==='closeSheet'){closeSheet();return;}

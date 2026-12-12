@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 GAME = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 KEY = 'idleRpg_v0'
 now = lambda: int(time.time() * 1000)  # for a save's lastSave: one from over a minute ago opens the offline summary, which covers the buttons
-SAVE_V = 18  # current save format: migration tests expect old saves to end up here
+SAVE_V = 19  # current save format: migration tests expect old saves to end up here
 results = []
 _out = contextvars.ContextVar('out', default=None)  # each running test collects its own lines, printed in order
 
@@ -278,9 +278,9 @@ async def test_hud(browser):
     # damage numbers: never more than FX_TEXT_MAX at once, each gone after FX_TEXT_LIFE
     fx = await page.evaluate("""()=>{update=()=>{};R.fx=[];for(let k=0;k<20;k++)fxText(100,100,String(k),'#fff');
       const T=R.fx.filter(f=>f.k==='t');return {n:T.length,last:T[T.length-1].t,life:T[0].life,max:FX_TEXT_MAX,cfg:FX_TEXT_LIFE};}""")
-    ok = (r['gone'] == 0 and r['gap'] < 12 and r['locked'] == ['Soon', 'Soon'] and r['tabH'] >= 44
+    ok = (r['gone'] == 0 and r['gap'] < 12 and r['locked'] == ['Soon'] and r['tabH'] >= 44
           and r['push'] and r['pushIn'] and r['pushH'] >= 44 and r['pushW'] >= 44 and closed and opened and shut and fx['n'] == fx['max'] == 6 and fx['last'] == '19' and fx['life'] == fx['cfg'] == 0.6)
-    check('HUD: no skills row and no stage arrows (the arena reaches down to the HP bar); the Auto-push toggle sits on the stage panel; 2 locked nav slots; tabs open and close the panel; max 6 damage numbers',
+    check('HUD: no skills row and no stage arrows (the arena reaches down to the HP bar); the Auto-push toggle sits on the stage panel; the Forge tab and 1 locked nav slot; tabs open and close the panel; max 6 damage numbers',
           ok and not errors, errors or dict(r=r, closed=closed, opened=opened, shut=shut, fx=fx))
     await page.context.close()
 
@@ -872,7 +872,7 @@ async def test_compare(browser):
       const cur=S.equip.weapon,nk=it.lines.map(l=>l.key),lost=cur.lines.filter(l=>!nk.includes(l.key)).map(l=>LINE_N[l.key]),only=it.lines.filter(l=>!cur.lines.some(c=>c.key===l.key)).length;
       const nw=q('.ccard.nw'),ls=[...nw.querySelectorAll('.ln')];
       return {head:q('.gsh h2').textContent,back:q('.gback').innerText.trim(),cards:[...document.querySelectorAll('#gsbox .ccard')].map(x=>x.innerText.replace(/\\s+/g,' ')),
-       pow:[q('.cpow .pd').textContent,q('.cpow .pn').textContent],want:['+'+fmt(p1-p0),fmt(p1)],up:q('.cpow').classList.contains('up'),
+       pow:[q('.cpow b').textContent,q('.cpow .up')?.textContent],want:[fmt(p1),'▲ +'+fmt(p1-p0)],up:!q('.cpow .down')&&!q('div.cpow'),
        mainUp:!!nw.querySelector('.mst .mv .dl.up'),lines:ls.filter(x=>!x.matches('.lost')).length,nLines:it.lines.length,
        lost:ls.filter(x=>x.matches('.lost')).map(x=>x.querySelector('.nm').textContent),wantLost:lost,strike:ls.filter(x=>x.matches('.lost')).every(x=>getComputedStyle(x.querySelector('.nm')).textDecorationLine==='line-through'),
        only:nw.querySelectorAll('.ln.only').length,wantOnly:only,deltas:nw.querySelectorAll('.ln .dl').length,tier:nw.innerText.includes('T2'),
@@ -881,12 +881,12 @@ async def test_compare(browser):
            and 'Rare greatsword' in c['cards'][1] and c['pow'] == c['want'] and c['up'] and c['mainUp'] and c['lines'] == c['nLines'] == 3 and c['lost'] == c['wantLost']
            and c['strike'] and c['only'] == c['wantOnly'] and c['deltas'] >= 1 and c['tier'] and c['table'] == 0 and 'if you equip' not in c['txt'] and 'DPS' not in c['txt'])
     # Salvage: +gold, the item is gone, the sheet closes (opened from the bag)
-    gold0, val = await page.evaluate("[S.gold,(it=>salvageGold(it.ilvl,it.rar))(findItem('UP'))]")
+    gold0, val, dust0, dv = await page.evaluate("[S.gold,(it=>salvageGold(it.ilvl,it.rar))(findItem('UP')),S.dust,salvageDust(findItem('UP'))]")
     salv_txt = await page.inner_text('#gsbox [data-a=salv]')
     await tap(page, '#gsbox [data-a=salv]')
     await page.wait_for_timeout(100)
-    salv = await page.evaluate(f"({{gone:!findItem('UP'),gold:S.gold,v:{GS}}})")
-    salv_ok = salv['gone'] and abs(salv['gold'] - gold0 - val) < 1e-9 and salv['v'] is None and salv_txt == f"SALVAGE +{await page.evaluate(f'fmt({val})')} G"
+    salv = await page.evaluate(f"({{gone:!findItem('UP'),gold:S.gold,dust:S.dust,v:{GS}}})")
+    salv_ok = salv['gone'] and abs(salv['gold'] - gold0 - val) < 1e-9 and salv['v'] is None and salv['dust'] - dust0 == dv > 0 and salv_txt.split() == ['SALVAGE', f"+{await page.evaluate(f'fmt({val})')}", 'g', f'+{dv}']
     # An empty slot: "Empty" on the left; ✕ closes everything
     await page.evaluate("S.inv.push(Object.assign(makeItem('helmet',40,2),{id:'HEL'}));dirty();")
     await card(page, 'HEL')
@@ -900,9 +900,9 @@ async def test_compare(browser):
     gone = await page.evaluate("""(()=>{const t=document.body.innerText+document.getElementById('gsbox').innerText;
       return ['Scroll line','vs equipped','comes back into use','is unused with this weapon'].filter(x=>t.includes(x))})()""")
     ok = ok1 and salv_ok and 'empty' in empty.lower() and shut is None and eq['w'] == 'U1' and eq['v'] == 'slot' and eq['old'] and not gone
-    check('Compare: Equipped and New side by side ("Empty" for an empty slot), Power bar = big ±change and the new total (powerOf before/after); New card: green ▲ on '
+    check('Compare: Equipped and New side by side ("Empty" for an empty slot), one small Power line = the new total and ▲ +change (powerOf before/after), no box; New card: green ▲ on '
           'the main stat, ▲/▼ per line, T2 tag, lines the other lacks marked, lost lines crossed out; no stats table, no DPS; '
-          'Salvage +gold and Equip work; ✕ closes; no scroll line, "vs equipped" or shield notes', ok and not errors,
+          'Salvage +gold +Stardust and Equip work; ✕ closes; no scroll line, "vs equipped" or shield notes', ok and not errors,
           errors or dict(c=c, salv=salv, salv_txt=salv_txt, empty=empty, shut=shut, eq=eq, gone=gone))
     await page.context.close()
 
@@ -1079,7 +1079,7 @@ async def test_salvage_mode(browser):
     ok = (title == 'Salvage' and hint and empty_btn == ('SELECT ITEMS', True) and locked_off
           and chips == {'c': ['C1', 'C2', 'C3'], 'u': ['U1', 'U2'], 'r': ['R1'], 'n': UNLOCKED_NOT_UP} and cleared == []
           and on and toggled == [] and picked == ['U1', 'U2', 'UP'] and look == {'sel': True, 'bw': '3px', 'check': True}
-          and btn == f"SALVAGE 3 · {want_txt} G" and want['n'] == 3 and cancel_ok
+          and btn.startswith(f"SALVAGE 3 · {want_txt} G · ") and want['n'] == 3 and cancel_ok
           and after['ids'] == sorted(set(before['ids']) - {'U1', 'U2', 'UP'}) and abs(after['g'] - before['g'] - want['g']) < 1e-9
           and not after['modal'] and not after['mode'] and f'Salvaged 3 items for {want_txt} g' in after['toast'])
     check('salvage mode: chips pick the right groups (never locked or ▲), exact count and gold on the button, '
@@ -1757,8 +1757,8 @@ async def test_offline_summary(browser):
     await page.click('#mcard [data-a=closeModal]')
     r = await page.evaluate(OFFLINE_RUN, [1, True])
     e = r['exp']
-    check('offline summary: auto-salvaged drops show as "N salvaged · +X g", kept out of the Gold tile',
-          r['chips'] == [f"{e['n']} salvaged · +{e['sv']} g"] and r['tiles'][0][0] == e['gold'] and not errors, (r, errors))
+    check('offline summary: auto-salvaged drops show as "N salvaged · +X g · +Y ✦", kept out of the Gold tile',
+          len(r['chips']) == 1 and r['chips'][0].startswith(f"{e['n']} salvaged · +{e['sv']} g · +") and r['chips'][0].endswith(' ✦') and r['tiles'][0][0] == e['gold'] and not errors, (r, errors))
     await page.context.close()
 
 
@@ -3368,11 +3368,60 @@ async def test_v17_lines_migrate(browser):
     swapped = all(len(L[i]) == 1 and L[i][0]['key'] in r['pool'][i] and 0 <= L[i][0]['roll'] < 1 for i in ('o', 'r')) and len(L['h']) == 2 and L['h'][1]['key'] in ('crit', 'cdmg')
     tiers = all(l['tier'] == 1 for ls in L.values() for l in ls)
     check('v17 → v18: every line becomes T1 with the same value (old high rolls kept, above the new ranges, and starred); gold, XP and drop lines become '
-          'a random pool line the item lacks; main stats unchanged; no aff left', r['v'] == SAVE_V == 18 and not r['aff'] and kept and swapped and tiers and r['star'] and not errors, (r, errors))
+          'a random pool line the item lacks; main stats unchanged; no aff left', r['v'] == SAVE_V and not r['aff'] and kept and swapped and tiers and r['star'] and not errors, (r, errors))
     await page.click('[data-tab=gear]')
     await tap(page, '.dslot[data-slot=weapon] .tile')
     eq = await page.evaluate("document.querySelector('#gsbox .eqcard').innerText.replace(/\\s+/g,' ')")
     check('v17 → v18: the migrated weapon shows its lines as before, one decimal ("+15.0% Damage ★")', '+15.0% Damage ★' in eq and '+5.0% Crit' in eq and not errors, eq)
+    await page.context.close()
+
+
+async def test_forge(browser):
+    """v0.5.4 Forge: a v18 save gets Stardust 0 and +0 items; salvaging pays Stardust (by rarity, plus 70% of what was spent forging);
+    the Forge tab forges the picked item (+4% main stat per level, rising cost, max +5); the item shows +N; Compare has the Forge button."""
+    it = lambda i, kind, slot, rar, main=100, sub=0.05: {'id': i, 'kind': kind, 'slot': slot, 'ilvl': 30, 'rar': rar, 'main': main, 'sub': sub, 'lines': [], 'locked': False}
+    old = {'v': 18, 'build': '0.5.3', 'gold': 99, 'level': 12, 'xp': 0, 'chapter': 4, 'stage': 2, 'best': 31, 'autoPush': True,
+           'training': {'str': 1, 'vit': 1, 'haste': 0, 'prec': 0, 'fer': 0}, 'autoSalvR': [False] * 4, 'autoSalvL': 0, 'bagRows': 0,
+           'mastery': {p: {'lvl': 0, 'xp': 0} for p in ('greatsword', 'shield', 'blunt')}, 'picks': {'greatsword': {}, 'shield': {}, 'blunt': {}},
+           'bossDay': {'d': '', 'c': {}}, 'lastSave': now(),
+           'equip': {'weapon': it('w', 'blunt', 'weapon', 2, 500, 0.8), 'offhand': it('o', 'shield', 'offhand', 1), 'armour': it('a', 'armour', 'armour', 0),
+                     'helmet': None, 'boots': None, 'ring': None},
+           'inv': [it('e', 'boots', 'boots', 3), it('c', 'boots', 'boots', 0)]}
+    page, errors = await open_game(browser, seed(old))
+    m = await page.evaluate("({v:S.v,dust:S.dust,main:S.equip.weapon.main,forge:Object.values(S.equip).filter(Boolean).some(i=>i.forge),dmg:stats().dmg})")
+    mig = m['v'] == SAVE_V and m['dust'] == 0 and m['main'] == 500 and not m['forge']
+    # Forge tab: the weapon is picked first; too little Stardust = disabled button
+    await page.click('[data-tab=forge]')
+    await page.wait_for_timeout(150)
+    t = await page.evaluate("""(()=>{const q=s=>document.querySelector('#panel '+s);return {title:document.getElementById('sheettitle').textContent,
+      seg:[...document.querySelectorAll('#panel .seg button')].map(b=>[b.textContent,b.disabled]),btn:q('.fgo').innerText.replace(/\\s+/g,' '),dis:q('.fgo').disabled,
+      pips:document.querySelectorAll('#panel .fpips i').length,worn:document.querySelectorAll('#panel .frow .tile').length,bag:document.querySelectorAll('#panel .fgrid .tile').length}})()""")
+    tab_ok = (t['title'] == 'Forge' and t['seg'] == [['Forge', False], ['Evolve', True], ['Recalibrate', True]] and t['btn'].startswith('Forge +0 → +1 · 20')
+              and t['dis'] and t['pips'] == 5 and t['worn'] == 3 and t['bag'] >= 2)
+    # forge the weapon to +5 (costs 50/100/200/400/800); +4% main stat per level
+    await page.evaluate("S.dust=2000;dirty();")
+    for k in range(5):
+        await tap(page, '#panel .fgo')
+    f = await page.evaluate("""(()=>({forge:S.equip.weapon.forge,dust:S.dust,dmg:stats().dmg,btn:document.querySelector('#panel .fgo').innerText,dis:document.querySelector('#panel .fgo').disabled,
+      on:document.querySelectorAll('#panel .fpips i.on').length,name:document.querySelector('#panel .fsel b').textContent,tag:document.querySelector('#panel .frow .tile .tfg')?.textContent,
+      hud:document.getElementById('dust').textContent}))()""")
+    forge_ok = (f['forge'] == 5 and f['dust'] == 2000 - 620 and abs(f['dmg'] / m['dmg'] - 1.2) < 1e-9 and f['btn'] == 'Forged +5' and f['dis'] and f['on'] == 5
+                and f['name'].endswith('+5') and f['tag'] == '+5' and f['hud'] == '1,380' or f['hud'] == '1.38K')
+    # pick a bag item; forge it from Compare; salvaging it refunds 70% of what was spent, plus its rarity's Stardust
+    await tap(page, '#panel .fgrid .tile[data-id=e]')
+    pick = await page.evaluate("document.querySelector('#panel .fsel b').textContent")
+    await page.evaluate("R.fsel=null;tab='gear';showTabs();")
+    await card(page, 'e')
+    await tap(page, '#gsbox [data-a=forge]')
+    await tap(page, '#gsbox [data-a=forge]')
+    s1 = await page.evaluate("({forge:findItem('e').forge,dust:S.dust,give:salvageDust(findItem('e')),btn:document.querySelector('#gsbox [data-a=forge]').innerText.replace(/\\s+/g,' ')})")
+    await tap(page, '#gsbox [data-a=salv]')
+    s2 = await page.evaluate("({gone:!findItem('e'),dust:S.dust,c:salvageDust(findItem('c'))})")
+    salv_ok = (s1['forge'] == 2 and s1['dust'] == 1380 - 60 and s1['give'] == 15 + 42 and s1['btn'].startswith('Forge +2 → +3') and s2['gone']
+               and s2['dust'] == 1320 + 57 and s2['c'] == 1 and pick.startswith('Epic boots'))
+    check('Forge: v18 → v19 adds Stardust 0 and keeps items (+0); Forge tab (Forge | Evolve | Recalibrate, last two greyed; weapon picked; 5 pips; worn and bag tiles); '
+          'forging costs 20/40/80/160/320, +4% main stat per level, max +5 ("Forged +5"); name and tile show +5; Compare forges too; salvage refunds 70% plus rarity Stardust',
+          mig and tab_ok and forge_ok and salv_ok and not errors, errors or dict(m=m, t=t, f=f, pick=pick, s1=s1, s2=s2))
     await page.context.close()
 
 
@@ -3443,9 +3492,9 @@ async def test_power_and_equip_best(browser):
     r = await page.evaluate("""(()=>{const o={head:document.getElementById('shpow').textContent,want:'Power '+fmt(powerOf(stats())),
       up:[...document.querySelectorAll('#panel .grid .tile[data-id]')].map(t=>[!!t.querySelector('.tup'),compare(S.inv.find(i=>i.id===t.dataset.id)).score>UPGRADE_MIN]),
       dpf:fmt(Math.abs(Math.round(compare(__h2).dPower))),dp:compare(__h2).dPower};return o;})()""")
-    cardv = await page.evaluate("R.gs=[{v:'cmp',id:__h2.id}];renderGs();document.querySelector('#gsbox .cpow .pd').textContent")
+    cardv = await page.evaluate("R.gs=[{v:'cmp',id:__h2.id}];renderGs();document.querySelector('#gsbox .cpow .up').textContent")
     check('power: the Gear header shows Power = fmt(powerOf(stats())); a bag tile has ▲ exactly when its Power ratio is above UPGRADE_MIN; Compare\'s Power change is compare().dPower',
-          r['head'] == r['want'] and r['up'] and all(a == b for a, b in r['up']) and any(a for a, _ in r['up']) and r['dp'] > 0 and cardv == '+' + r['dpf'] and not errors,
+          r['head'] == r['want'] and r['up'] and all(a == b for a, b in r['up']) and any(a for a, _ in r['up']) and r['dp'] > 0 and cardv == '▲ +' + r['dpf'] and not errors,
           (r, cardv, errors))
     await page.evaluate("R.gs=null;renderGs()")
     w0 = await page.evaluate("({kind:S.equip.weapon.kind,off:S.equip.offhand.id,p0:powerOf(stats()),gains:[__h1,__h2,__h0].map(h=>compare(h).dPower)})")
@@ -3821,7 +3870,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end
