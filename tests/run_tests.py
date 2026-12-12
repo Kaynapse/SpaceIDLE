@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 GAME = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 KEY = 'idleRpg_v0'
 now = lambda: int(time.time() * 1000)  # for a save's lastSave: one from over a minute ago opens the offline summary, which covers the buttons
-SAVE_V = 17  # current save format: migration tests expect old saves to end up here
+SAVE_V = 18  # current save format: migration tests expect old saves to end up here
 results = []
 _out = contextvars.ContextVar('out', default=None)  # each running test collects its own lines, printed in order
 
@@ -114,13 +114,16 @@ def as_v16(save):
 
 
 def same_item(got, old):
-    # got (from the game) is old after the v16 migration; a two-hander also gains exactly one line from the weapon pool
+    # got (from the game) is old after the v16 and v18 migrations: its old lines kept (as T1 lines), a two-hander gains exactly one line from
+    # the weapon pool (v16), and a gold, XP or drop line becomes another line (v18)
     want, got = to_v16(old), dict(got)
-    if old['kind'] == 'greatsword':
-        extra = set(got['aff']) - set(want['aff'])
-        if len(extra) != 1 or not extra <= {'dmg', 'aspd', 'crit', 'cdmg'}:
-            return False
-        got['aff'] = {k: v for k, v in got['aff'].items() if k not in extra}
+    aff, lines = want.pop('aff', {}), got.pop('lines')
+    keys, kept = [l['key'] for l in lines], [k for k in aff if k not in ('gold', 'xp', 'drop')]
+    extra = set(keys) - set(kept)
+    if len(set(keys)) != len(keys) or not set(kept) <= set(keys) or any(l['tier'] != 1 for l in lines):
+        return False
+    if len(extra) != len(aff) - len(kept) + (old['kind'] == 'greatsword') or (old['kind'] == 'greatsword' and not extra <= {'dmg', 'aspd', 'crit', 'cdmg'}):
+        return False
     return got == want
 
 
@@ -131,7 +134,7 @@ def same_items(got, old):
 def same_equip(got, old):
     # weapon and offhand (the old "shield") as before; each of the 4 new slots holds a plain Common item (the v16 filler)
     return (set(got) == {'weapon', 'offhand', 'armour', 'helmet', 'boots', 'ring'} and same_item(got['weapon'], old['weapon'])
-            and same_item(got['offhand'], old['shield']) and all(got[s]['rar'] == 0 and got[s]['aff'] == {} for s in ('armour', 'helmet', 'boots', 'ring')))
+            and same_item(got['offhand'], old['shield']) and all(got[s]['rar'] == 0 and got[s]['lines'] == [] for s in ('armour', 'helmet', 'boots', 'ring')))
 
 
 async def test_boot_and_fight(browser):
@@ -168,7 +171,7 @@ async def test_old_save_migrates(browser):
            'inv': [it('i1', 'blunt', 8, 2), it('i2', 'greatsword', 9, 1)], 'lastSave': now()}
     page, errors = await open_game(browser, seed(old))
     st = await page.evaluate('({v:S.v,level:S.level,best:S.best,gold:S.gold,haste:S.training.haste,'
-                             'gsMain:S.equip.weapon.main,gsHp:S.equip.weapon.hp,affs:S.inv.every(i=>i.aff&&Object.keys(i.aff).length===i.rar+(WEP[i.kind].twoHand?1:0))})')
+                             'gsMain:S.equip.weapon.main,gsHp:S.equip.weapon.hp,affs:S.inv.every(i=>i.lines&&i.lines.length===i.rar+(WEP[i.kind].twoHand?1:0))})')
     ok = (st['v'] >= 5 and st['level'] == 5 and st['best'] == 8 and st['gold'] >= 5000
           and st['haste'] == 0 and st['gsMain'] > 0 and st.get('gsHp') is None and st['affs'])
     check('old save (v2) migrates and keeps progress', ok and not errors, errors or st)
@@ -866,12 +869,17 @@ async def test_compare(browser):
     page, errors = await gear_page(browser)
     await card(page, 'UP')
     c = await page.evaluate("""(()=>{const it=findItem('UP'),s0=stats(),s1=stats({...S.equip,weapon:it}),p0=Math.round(powerOf(s0)),p1=Math.round(powerOf(s1)),q=s=>document.querySelector('#gsbox '+s);
-      const changed=CMP_STATS.filter(([k,n,f])=>f(cmpVal(k,s0))!==f(cmpVal(k,s1))).map(x=>x[0]);
+      const cur=S.equip.weapon,nk=it.lines.map(l=>l.key),lost=cur.lines.filter(l=>!nk.includes(l.key)).map(l=>LINE_N[l.key]),only=it.lines.filter(l=>!cur.lines.some(c=>c.key===l.key)).length;
+      const nw=q('.ccard.nw'),ls=[...nw.querySelectorAll('.ln')];
       return {head:q('.gsh h2').textContent,back:q('.gback').innerText.trim(),cards:[...document.querySelectorAll('#gsbox .ccard')].map(x=>x.innerText.replace(/\\s+/g,' ')),
-       pow:[q('.cpow .o').textContent,q('.cpow .n').textContent,q('.cpow .d').textContent],want:[fmt(p0),fmt(p1),'+'+fmt(p1-p0)],up:q('.cpow').classList.contains('up'),
-       rows:[...document.querySelectorAll('#gsbox .crow')].map(r=>r.dataset.k),changed,txt:document.getElementById('gsbox').innerText}})()""")
+       pow:[q('.cpow .pd').textContent,q('.cpow .pn').textContent],want:['+'+fmt(p1-p0),fmt(p1)],up:q('.cpow').classList.contains('up'),
+       mainUp:!!nw.querySelector('.mst .mv .dl.up'),lines:ls.filter(x=>!x.matches('.lost')).length,nLines:it.lines.length,
+       lost:ls.filter(x=>x.matches('.lost')).map(x=>x.querySelector('.nm').textContent),wantLost:lost,strike:ls.filter(x=>x.matches('.lost')).every(x=>getComputedStyle(x.querySelector('.nm')).textDecorationLine==='line-through'),
+       only:nw.querySelectorAll('.ln.only').length,wantOnly:only,deltas:nw.querySelectorAll('.ln .dl').length,tier:nw.innerText.includes('T2'),
+       table:document.querySelectorAll('#gsbox .crow').length,txt:document.getElementById('gsbox').innerText}})()""")
     ok1 = (c['head'] == 'Compare' and c['back'].lower() == 'bag' and c['cards'][0].startswith('EQUIPPED') and 'Rare hammer' in c['cards'][0] and c['cards'][1].startswith('NEW')
-           and 'Rare greatsword' in c['cards'][1] and c['pow'] == c['want'] and c['up'] and c['rows'] == c['changed'] and 'dps' in c['rows'] and 'tough' in c['rows'])
+           and 'Rare greatsword' in c['cards'][1] and c['pow'] == c['want'] and c['up'] and c['mainUp'] and c['lines'] == c['nLines'] == 3 and c['lost'] == c['wantLost']
+           and c['strike'] and c['only'] == c['wantOnly'] and c['deltas'] >= 1 and c['tier'] and c['table'] == 0 and 'if you equip' not in c['txt'] and 'DPS' not in c['txt'])
     # Salvage: +gold, the item is gone, the sheet closes (opened from the bag)
     gold0, val = await page.evaluate("[S.gold,(it=>salvageGold(it.ilvl,it.rar))(findItem('UP'))]")
     salv_txt = await page.inner_text('#gsbox [data-a=salv]')
@@ -892,7 +900,8 @@ async def test_compare(browser):
     gone = await page.evaluate("""(()=>{const t=document.body.innerText+document.getElementById('gsbox').innerText;
       return ['Scroll line','vs equipped','comes back into use','is unused with this weapon'].filter(x=>t.includes(x))})()""")
     ok = ok1 and salv_ok and 'empty' in empty.lower() and shut is None and eq['w'] == 'U1' and eq['v'] == 'slot' and eq['old'] and not gone
-    check('Compare: Equipped and New side by side ("Empty" for an empty slot), Power old → new ±change from powerOf before/after, only the stat totals that change; '
+    check('Compare: Equipped and New side by side ("Empty" for an empty slot), Power bar = big ±change and the new total (powerOf before/after); New card: green ▲ on '
+          'the main stat, ▲/▼ per line, T2 tag, lines the other lacks marked, lost lines crossed out; no stats table, no DPS; '
           'Salvage +gold and Equip work; ✕ closes; no scroll line, "vs equipped" or shield notes', ok and not errors,
           errors or dict(c=c, salv=salv, salv_txt=salv_txt, empty=empty, shut=shut, eq=eq, gone=gone))
     await page.context.close()
@@ -961,7 +970,7 @@ async def test_save_v17_and_run_stats(browser):
     page, errors = await open_game(browser, seed(old) + STILL)
     m = await page.evaluate(f"({{v:S.v,r:S.autoSalvR,a:'autoSalv' in S,l:S.autoSalvL,sort:S.bagSort,slot:S.bagSlot,rar:S.bagRar,rs:S.runStats,best:S.best,b:JSON.parse(localStorage.getItem('{BACKUP}'))}})")
     check('v16 → v17: Auto-salvage "Commons and Uncommons" becomes the Common and Uncommon switches; Sort & filter defaults; run stats start empty; progress kept, the v16 save backed up',
-          m['v'] == SAVE_V == 17 and m['r'] == [True, True, False, False] and not m['a'] and m['l'] == 0 and m['sort'] == 'best' and m['slot'] == 'all' and m['rar'] == [True] * 4
+          m['v'] == SAVE_V and m['r'] == [True, True, False, False] and not m['a'] and m['l'] == 0 and m['sort'] == 'best' and m['slot'] == 'all' and m['rar'] == [True] * 4
           and m['rs']['bossT'] == {} and m['rs']['deaths'] == {} and m['best'] == 20 and m['b'] and m['b']['v'] == 16 and not errors, (m, errors))
     # a first boss kill records the play time; a death counts for its chapter (a boss timeout is not a death)
     t = await page.evaluate("""(()=>{S.runStats.playT=1234.4;cleared(S.best+1);const first=S.runStats.bossT[3];S.runStats.playT=2000.4;S.best=28;cleared(29);
@@ -971,7 +980,7 @@ async def test_save_v17_and_run_stats(browser):
     lines = txt.split('\n')
     v = await page.evaluate('VERSION')
     ok = (t['first'] is None and t['b3'] == 2000 and t['b4'] is None and t['d'] == {'3': 1} and len(txt) < 2000 and len(lines) == 8
-          and lines[0].startswith(f'Space IDLE v{v} · save v17 · played ') and lines[1].startswith('Best: ') and 'Weapon: ' in lines[2] and lines[3].startswith('Power ')
+          and lines[0].startswith(f'Space IDLE v{v} · save v{SAVE_V} · played ') and lines[1].startswith('Best: ') and 'Weapon: ' in lines[2] and lines[3].startswith('Power ')
           and lines[4].startswith('Gear: ') and lines[4].count(' · ') == 5 and 'H Rare iL20' in lines[4] and lines[5] == 'Boss times (min): 3:33'
           and lines[6].startswith('Deaths: total 1') and 'Gold/min last 10 min: ' in lines[7])
     check('run stats: the first kill of a chapter boss records the play time, deaths count per chapter; the text has version, save, best, weapon, Power, 6 gear slots, boss times, deaths and gold/min in under 2,000 characters',
@@ -1087,8 +1096,10 @@ def _num(t):
     return float(m.group()) * mult
 
 
-STATS_SETUP = """update=()=>{};S.level=1;const w=makeItem('blunt',40,2);w.aff={crit:0.05,gold:0.1};S.equip.weapon=w;
-  const s=makeItem('shield',40,2);s.aff={hp:0.08};S.equip.offhand=s;dirty();"""
+# setL(it, {key: value}): gives an item T1 lines with exactly these values (the roll worked back, as the v18 migration does)
+SET_L = """var setL=(it,a)=>{it.lines=Object.entries(a).map(([key,v])=>{const[lo,hi]=AFF[key].r[Math.max(1,it.rar)-1];return{key,roll:(v-lo)/(hi-lo),tier:1};});return it;};"""
+STATS_SETUP = SET_L + """update=()=>{};S.level=1;const w=makeItem('blunt',40,2);setL(w,{crit:0.05,dmg:0.1});S.equip.weapon=w;
+  const s=makeItem('shield',40,2);setL(s,{hp:0.08});S.equip.offhand=s;dirty();"""
 OPEN_TILES = "[...document.querySelectorAll('#panel .statrow.open')].map(t=>t.dataset.k)"
 
 
@@ -1103,23 +1114,21 @@ async def test_stats_tiles(browser):
       const rows=[...document.querySelectorAll('#panel .statrow')].map(t=>({k:t.dataset.k||null,n:t.querySelector('.stn b').textContent,note:t.querySelector('.stn .small').textContent,
         v:t.querySelector('.sv').textContent,tag:t.tagName}));
       return {g,rows,title:document.getElementById('sheettitle').textContent,power:document.getElementById('power').textContent,want:fmt(powerOf(stats())),
-        line:document.querySelector('.powcard .small').textContent,hint:document.querySelector('#panel .shint').textContent,head:!document.getElementById('shpow').hidden}})()""")
+        line:document.querySelector('.powcard .small'),hint:document.querySelector('#panel .shint').textContent,head:!document.getElementById('shpow').hidden}})()""")
     names = [t['n'] for t in lay['rows']]
     by = {t['n']: t for t in lay['rows']}
-    ok = (hero_stats == 0 and lay['title'] == 'Stats' and lay['power'] == lay['want'] and lay['line'] == "DPS × √toughness · gold, XP and drops don't count" and not lay['head']
-          and lay['g'] == ['Offence', 'Defence', 'Utility']
-          and names == ['Damage', 'Attack speed', 'Crit chance', 'Crit damage', 'DPS', 'Max HP', 'Block', 'Armour', 'Regen', 'Lifesteal', 'Gold', 'XP', 'Drops']
+    ok = (hero_stats == 0 and lay['title'] == 'Stats' and lay['power'] == lay['want'] and lay['line'] is None and not lay['head']
+          and lay['g'] == ['Offence', 'Defence']
+          and names == ['Damage', 'Attack speed', 'Crit chance', 'Crit damage', 'Max HP', 'Block', 'Armour', 'Regen']
           and all(t['note'] for t in lay['rows']) and by['Crit chance']['note'] == 'cap 75%' and by['Block']['note'] == 'cap 75%' and 'cap 60%' in by['Armour']['note']
-          and by['Lifesteal'] == {'k': None, 'n': 'Lifesteal', 'note': 'arrives with bonus lines', 'v': '—', 'tag': 'DIV'}
-          and by['Crit chance']['v'] == '10%' and by['Gold']['v'] == '+10%' and by['XP']['v'] == '+0%' and by['Armour']['v'] == '0%'
-          and lay['hint'] == 'Tap a stat to see where it comes from'
-          and await page.evaluate("Math.abs(+document.querySelector('.statrow[data-k=dps]').dataset.total-dpsOf(stats()))<1e-6"))
-    check('stats sheet: opens from Gear › Stats (Hero has no Stats); Power with "DPS × √toughness · gold, XP and drops don\'t count"; Offence / Defence / Utility rows, '
-          'each with a value and a note (caps), Armour, Lifesteal "—" until bonus lines bring it', ok and not errors, (hero_stats, lay, errors))
+          and by['Crit chance']['v'] == '10%' and by['Armour']['v'] == '0%'
+          and lay['hint'] == 'Tap a stat to see where it comes from' and 'DPS' not in await page.inner_text('#panel') and 'oughness' not in await page.inner_text('#panel'))
+    check('stats sheet: opens from Gear › Stats (Hero has no Stats); Power alone (no note, no DPS or toughness); Offence / Defence rows, '
+          'each with a value and a note (caps), Armour; no Utility group or Lifesteal row', ok and not errors, (hero_stats, lay, errors))
 
     bad, seen = [], []
     T = await tok(page, 'ok')
-    for k in ('dmg', 'aps', 'crit', 'critMult', 'dps', 'hp', 'block', 'armour', 'regen', 'goldM', 'xpM', 'dropM'):
+    for k in ('dmg', 'aps', 'crit', 'critMult', 'hp', 'block', 'armour', 'regen'):
         # a click event on the row as it is now: a real mouse click can land on a row the panel just re-rendered
         await page.dispatch_event(f'[data-a=stat][data-k={k}]', 'click')
         await settle(page, f"{OPEN_TILES}.join()==='{k}'")
@@ -1134,7 +1143,7 @@ async def test_stats_tiles(browser):
             bad.append((k, r))
     check('stats sheet: tapping a row opens "Without gear" + "From gear" adding up to the total; one open at a time',
           not bad, bad[:2])
-    await page.dispatch_event('[data-a=stat][data-k=dropM]', 'click')
+    await page.dispatch_event('[data-a=stat][data-k=regen]', 'click')
     await settle(page, f"!{OPEN_TILES}.length")
     closed = await page.evaluate(OPEN_TILES)
     gear_part = await page.evaluate("statSources('crit')[1].v")
@@ -1727,7 +1736,7 @@ async def test_settings_and_help(browser):
 OFFLINE_RUN = """([rar,salvOn])=>{update=()=>{};S.best=14;S.level=10;S.xp=0;S.autoSalvR=[0,1,2,3].map(i=>salvOn&&i<3);S.inv=[];S.bagRows=BAG.maxRows;rollRarity=()=>rar;
   if(salvOn)for(const s of SLOTS)S.equip[s.id]=makeItem(SLOT[s.id].kinds[0],90,3);// worn gear far above the drops: none is an upgrade
   const i=S.best,st=stats(),sec=5*3600,dps=st.dmg*st.aps*(1+st.crit*(st.critMult-1))*OFFLINE_EFF;
-  const kills=Math.floor(Math.min(dps/enemyHp(i),OFFLINE_MAX_TPS)*sec),n=Math.min(Math.round(kills*DROP_CHANCE*st.dropM),60);
+  const kills=Math.floor(Math.min(dps/enemyHp(i),OFFLINE_MAX_TPS)*sec),n=Math.min(Math.round(kills*DROP_CHANCE),60);
   const g0=S.gold,lv0=S.level,m0=S.mastery[S.equip.weapon.kind].lvl,sv=n*salvageGold(i,rar);
   applyOffline(sec);const tiles=[...document.querySelectorAll('#mcard .stile')].map(t=>[t.querySelector('.sv').textContent,t.querySelector('.sl').textContent]);
   return {tiles,chips:[...document.querySelectorAll('#mcard .rchip')].map(c=>c.textContent),head:document.querySelector('#mcard .offt').textContent,
@@ -1755,8 +1764,9 @@ async def test_offline_summary(browser):
 
 # Recorded in v0.4.994 at the same seed: gold, level, XP, mastery level and XP, items kept (kind and rarity), their total value;
 # once held back by the offline cap (5 h) and once by the hero's damage (9 h). v0.5.0 rolls the item kind by the slot weights (SLOTS drop),
-# so kinds and values were recorded again then; gold, XP, mastery and the number of items must not change.
-OFFLINE_BEFORE = [[10401, 21, 2176, 14, 174, 32, "b0 a0 b0 h0 b0 s0 r0 s0 g1 g0 b0 a0 b0 h2 s0 b0 b0 h0 b0 s0 b0 g1 a0 h0 b0 g0 g0 g0 r0 h1 s1 h1", 3493], [374, 14, 374, 1, 52, 1, "b0", 64]]
+# so kinds and values were recorded again then, and again in v0.5.3 (no Utility lines, ±3% main rolls: other dice); gold, XP, mastery and the
+# number of items must not change.
+OFFLINE_BEFORE = [[10401, 21, 2176, 14, 174, 32, "b0 a0 b0 h0 b0 s0 r0 s0 g1 g0 b0 a0 b0 h2 a1 b0 h2 b0 s0 b0 g1 a0 h0 b0 g0 g0 g0 r0 h1 g0 s0 b0", 3515], [374, 14, 374, 1, 52, 1, "b0", 64]]
 
 
 async def test_offline_same(browser):
@@ -2774,11 +2784,11 @@ async def open_stats(page):
 STAT_ROWS = "Object.fromEntries([...document.querySelectorAll('#panel .statrow')].map(t=>[t.querySelector('.stn b').textContent,t.querySelector('.sv').textContent]))"
 
 
-MID_GAME = """S=newState();S.level=30;S.training={str:10,vit:10,haste:10,prec:10,fer:10};for(const p in S.mastery)S.mastery[p].lvl=16;
+MID_GAME = SET_L + """S=newState();S.level=30;S.training={str:10,vit:10,haste:10,prec:10,fer:10};for(const p in S.mastery)S.mastery[p].lvl=16;
   S.picks={greatsword:{5:'cleave',15:'bleed'},shield:{5:'shBlock',15:'thorns'},blunt:{5:'sunder',15:'stun'}};
-  const SH={id:'s',kind:'shield',slot:'offhand',ilvl:40,rar:2,main:1200,sub:0.14,aff:{hp:0.08,block:0.03}},GEAR={
-   gs:{...emptySlots(),weapon:{id:'w',kind:'greatsword',slot:'weapon',ilvl:40,rar:2,main:400,sub:1.2,aff:{dmg:0.1,crit:0.04}},offhand:SH},
-   blunt:{...emptySlots(),weapon:{id:'b',kind:'blunt',slot:'weapon',ilvl:40,rar:2,main:420,sub:0.8,aff:{aspd:0.06,cdmg:0.2}},offhand:SH}};"""
+  const SH=setL({id:'s',kind:'shield',slot:'offhand',ilvl:40,rar:2,main:1200,sub:0.14},{hp:0.08,block:0.03}),GEAR={
+   gs:{...emptySlots(),weapon:setL({id:'w',kind:'greatsword',slot:'weapon',ilvl:40,rar:2,main:400,sub:1.2},{dmg:0.1,crit:0.04}),offhand:SH},
+   blunt:{...emptySlots(),weapon:setL({id:'b',kind:'blunt',slot:'weapon',ilvl:40,rar:2,main:420,sub:0.8},{aspd:0.06,cdmg:0.2}),offhand:SH}};"""
 
 
 async def test_buckets(browser):
@@ -2792,7 +2802,7 @@ async def test_buckets(browser):
         const s=JSON.stringify(S),rnd=Math.random;let rolls=0;Math.random=()=>{rolls++;return rnd()};powerBuckets();Math.random=rnd;
         o[k]={stats:[dpsOf(st),toughOf(st)],anchor:p.anchor,err:[q('mult')/(p.power/p.anchor),q('off')/(dpsOf(st)/15.75),q('def')/(toughOf(st)/100)].map(x=>Math.abs(x-1)),pure:rolls===0&&s===JSON.stringify(S),
          mult:Object.fromEntries(p.buckets.map(b=>[b.id,[b.off,b.def]])),power:Math.abs(p.power-dpsOf(st)*Math.sqrt(toughOf(st)))};}
-      S=newState();Object.assign(S.equip.weapon,{main:10});const n=stats();o.plain=Object.keys(S.equip.weapon.aff).length;o.fresh=[dpsOf(n),toughOf(n)];o.unit=powerBuckets().buckets.map(b=>b.mult);return o}""")
+      S=newState();Object.assign(S.equip.weapon,{main:10});const n=stats();o.plain=S.equip.weapon.lines.length;o.fresh=[dpsOf(n),toughOf(n)];o.unit=powerBuckets().buckets.map(b=>b.mult);return o}""")
     near = lambda got, want: all(abs(g / w - 1) < 1e-9 for g, w in zip(got, want))
     # v0.4.992's numbers, without Swiftness (+25% attack speed, gone in v0.4.997), with the Hammer's damage at 1.60 instead of 1.40,
     # and (v0.5.0) without the two-hander's HP: the greatsword hero has 100 base HP instead of 100 + 700 (mid-game) or 100 + 18 (new hero)
@@ -2810,7 +2820,7 @@ async def test_buckets(browser):
 
 async def test_caps(browser):
     page, errors = await open_game(browser)
-    r = await page.evaluate("()=>{update=()=>{};" + MID_GAME + """S.equip=GEAR.blunt;S.equip.weapon.aff={crit:.9,aspd:9};S.equip.offhand.aff={block:.9};const st=stats();dirty();
+    r = await page.evaluate("()=>{update=()=>{};" + MID_GAME + """S.equip=GEAR.blunt;setL(S.equip.weapon,{crit:.9,aspd:9});setL(S.equip.offhand,{block:.9});const st=stats();dirty();
       const e={x:0,y:0,r:9,hp:1e9,max:1e9,dmg:1,role:'grunt',stun:0,sunder:0,vx:0,vy:0,flash:0},roll=(v,f)=>{const q=Math.random;Math.random=()=>v;f();Math.random=q;};
       const hit=v=>{e.flashCrit=false;roll(v,()=>attack(e,stats()));return e.flashCrit},block=v=>{const a=R.hero.hp=100;roll(v,()=>damageHero(e));return R.hero.hp===a};
       return {crit:st.crit,block:st.block,aps:st.aps/WEP.blunt.aps,hit:[hit(.74),hit(.76)],blocked:[block(.74),block(.76)]}}""")
@@ -2903,7 +2913,7 @@ async def test_sweep_builds(browser):
     page, errors = await sweep_page(browser)
     r = await page.evaluate("""()=>{const all=makeBuilds(),miss=[];for(const w in WEP){const own=all.filter(b=>b.weapon===w);if(!own.length)miss.push(w);
        for(const p of pathsOf(w))for(const ms of msFor(p))for(const o of MUT[p][ms])if(!own.some(b=>b.picks[p][ms]===o[0]))miss.push(o[0]);}
-      const few=makeBuilds(4),ok=b=>b.gear.length===(WEP[b.weapon].twoHand?5:6)&&b.gear.every(g=>g.rar>0&&Object.keys(g.aff).length===g.rar+(WEP[g.kind]?.twoHand?1:0))&&b.gear[0].kind===b.weapon;
+      const few=makeBuilds(4),ok=b=>b.gear.length===(WEP[b.weapon].twoHand?5:6)&&b.gear.every(g=>g.rar>0&&g.lines.length===g.rar+(WEP[g.kind]?.twoHand?1:0))&&b.gear[0].kind===b.weapon;
       const o={n:all.length,ids:new Set(all.map(b=>b.id)).size,miss,same:JSON.stringify(all)===JSON.stringify(makeBuilds()),ok:all.every(ok),few:[few.length,new Set(few.map(b=>b.train)).size],
        spent:Object.keys(TRAIN_PROFILES).map(p=>{const T=spendTraining(p,20000);let g=0;for(const k in T)for(let l=0;l<T[k];l++)g+=trainCost(k,l);return [g<=20000&&g>10000,T.vit]})};
       WEP.spear={n:'Spear',aps:1,mult:1.3,range:40};PATHS.spear={n:'Spear'};KIND_NAME.spear='Spear';MUT.spear=Object.fromEntries(MILESTONES.map(m=>[m,[1,2,3,4].map(k=>['sp'+m+k])]));
@@ -3237,7 +3247,7 @@ async def test_champion(browser):
           and r['look']['bar'] and r['look']['champ'] and r['look']['name'] == 'Champion' and r['look']['time'] == '0:16' and not errors, (r, errors))
     # Win: the stage clears, exactly one item (rarity rolled twice), 12 grunts' gold and XP
     r = await page.evaluate("""()=>{const o={};S.autoPush=true;S.best=99;S.autoSalvR=[false,false,false,false];setIdx(34);R.champ={t:0,e:null};update(.05);const c=R.champ.e,g=S.gold,n=S.inv.length;let luck=null;
-      const d=dropItem;dropItem=(i,boss,...a)=>{luck=boss;d(i,boss,...a);};const st=stats();kill(c,{});dropItem=d;o.gold=(S.gold-g)/(goldFor(34)*st.goldM);o.items=S.inv.length-n;o.luck=luck;
+      const d=dropItem;dropItem=(i,boss,...a)=>{luck=boss;d(i,boss,...a);};const st=stats();kill(c,{});dropItem=d;o.gold=(S.gold-g)/goldFor(34);o.items=S.inv.length-n;o.luck=luck;
       o.clear=R.clear;endStage();o.next=stageIdx();return o}""")
     check('champion: a win clears the stage, drops exactly one item (rarity rolled twice) and pays 12 grunts of gold',
           near(r['gold'], 12) and r['items'] == 1 and r['luck'] is True and r['clear'] and r['next'] == 35 and not errors, r)
@@ -3285,9 +3295,9 @@ async def test_v15_saves_migrate(browser):
         page, errors = await open_game(browser, seed(old))
         r = await page.evaluate(f"""(()=>{{const b=JSON.parse(localStorage.getItem('{BACKUP}'));
           const fill=['armour','helmet','boots','ring'].map(s=>{{const it=S.equip[s],sl=SLOT[s];
-            return {{kind:it.kind,slot:it.slot,ilvl:it.ilvl,rar:it.rar,aff:it.aff,m:it.main/(sl.base*(sl.mainScale==='flat'?1:itemGrowth(S.best))),s:it.sub/sl.subR[0]}}}});
+            return {{kind:it.kind,slot:it.slot,ilvl:it.ilvl,rar:it.rar,lines:it.lines,m:it.main/(sl.base*(sl.mainScale==='flat'?1:itemGrowth(S.best))),s:it.sub/sl.subR[0]}}}});
           return {{b:b&&b.save,v:S.v,keys:Object.keys(S.equip),equip:S.equip,inv:S.inv,fill,best:S.best,saved:JSON.parse(localStorage.getItem('{KEY}')).v,
-            hp:stats().hp,hpOld:(100+S.equip.offhand.main*!twoHanded())*(1+HERO_HP_PER_LVL*(S.level-1))*(1+(S.equip.weapon.aff.hp||0)+(S.equip.offhand.aff.hp||0)*!twoHanded())}}}})()""")
+            hp:stats().hp,hpOld:(100+S.equip.offhand.main*!twoHanded())*(1+HERO_HP_PER_LVL*(S.level-1))*(1+(lineVals(S.equip.weapon).hp||0)+(lineVals(S.equip.offhand).hp||0)*!twoHanded())}}}})()""")
         two = w == 'greatsword'
         b = r['b'] and {k: v for k, v in r['b'].items() if k != 'lastSave'}
         check(f'v15 → v16 ({w}): the untouched v15 save is kept as the backup; the game is now on the current format and saves in it',
@@ -3296,9 +3306,9 @@ async def test_v15_saves_migrate(browser):
               + ('; the two-hander has no HP and one new weapon-pool line' if two else ''),
               set(r['keys']) == {'weapon', 'offhand', 'armour', 'helmet', 'boots', 'ring'} and same_equip(r['equip'], old['equip'])
               and same_items(r['inv'], old['inv']) and all('hp' not in it and 'val' not in it for it in [r['equip']['weapon'], *r['inv']]), r['equip'])
-        check(f'v15 → v16 ({w}): armour, helmet, boots and ring each get a Common item at the best item level ({old["best"]}), no bonus lines, main and substat in the ±10% roll',
-              [(f['kind'], f['slot'], f['ilvl'], f['rar'], f['aff']) for f in r['fill']] == [(k, k, old['best'], 0, {}) for k in ('armour', 'helmet', 'boots', 'ring')]
-              and all(0.9 <= f['m'] <= 1.1 and 0.9 <= f['s'] <= 1.1 for f in r['fill']), r['fill'])
+        check(f'v15 → v16 ({w}): armour, helmet, boots and ring each get a Common item at the best item level ({old["best"]}), no bonus lines, main and substat in the ±3% roll',
+              [(f['kind'], f['slot'], f['ilvl'], f['rar'], f['lines']) for f in r['fill']] == [(k, k, old['best'], 0, []) for k in ('armour', 'helmet', 'boots', 'ring')]
+              and all(0.97 <= f['m'] <= 1.03 and 0.97 <= f['s'] <= 1.03 for f in r['fill']), r['fill'])
         check(f'v15 → v16 ({w}): Max HP is not lower than the old formula gave (the fillers make up for the two-hander HP)',
               r['hp'] >= r['hpOld'], (r['hp'], r['hpOld']))
         await page.context.close()
@@ -3315,31 +3325,86 @@ async def test_slots_and_items(browser):
       for(const k of kinds)for(const rar of [0,1,2,3])for(const il of [0,40,90])for(let n=0;n<40;n++){const it=makeItem(k,il,rar),sl=SLOT[it.slot];
         o.main.push(it.main/(sl.base*(sl.mainScale==='flat'?1:itemGrowth(il))*RAR[rar].m));
         if(sl.sub==='aspdType')o.sub.push(it.sub===WEP[k].aps?1:0);else o.sub.push(it.sub/sl.subR[rar]);
-        const keys=Object.keys(it.aff),pool=sl.pool.flatMap(p=>p==='util'?UTILITY:[p]);
-        o.pool.push({k,ok:keys.every(x=>pool.includes(x)),n:keys.length,want:rar+(WEP[k]?.twoHand?1:0),util:keys.filter(x=>UTILITY.includes(x)).length});
-        if(WEP[k]?.twoHand)o.two.push('hp' in it||'hp' in it.aff);
-        if('armour' in it.aff)o.arm.push([rar,it.aff.armour]);}
+        const keys=it.lines.map(l=>l.key);
+        o.pool.push({k,ok:keys.every(x=>sl.pool.includes(x))&&new Set(keys).size===keys.length,n:keys.length,want:rar+(WEP[k]?.twoHand?1:0),
+          tier:it.lines.every(l=>l.tier===tierAt(il)&&l.roll>=0&&l.roll<1)});
+        if(WEP[k]?.twoHand)o.two.push('hp' in it||keys.includes('hp'));
+        for(const l of it.lines)if(l.key==='armour')o.arm.push([rar,lineVal(it,l)/tierMult(l.tier)]);}
       return o;})()""")
     m, sb = r['main'], r['sub']
     check('slots: 6 slots in board order (weapon, offhand, armour, helmet, boots, ring); every kind fits only its own slot; wearing a helmet changes only the helmet slot',
           r['ids'] == ['weapon', 'offhand', 'armour', 'helmet', 'boots', 'ring'] and r['fit'] == {'greatsword': 'weapon', 'blunt': 'weapon', 'shield': 'offhand', 'armour': 'armour',
           'helmet': 'helmet', 'boots': 'boots', 'ring': 'ring'} and r['wear'] == {'helmet': True, 'others': True} and not errors, (r['fit'], r['wear'], errors))
-    check('items: main = base × item growth × rarity × 0.9–1.1 (the ring: base × rarity × roll, the same at every item level); substat = subR[rarity] × 0.9–1.1; a weapon\'s substat is its type\'s attack speed',
-          0.9 <= min(m) and max(m) <= 1.1 and min(m) < 0.92 and max(m) > 1.08 and 0.9 <= min(sb) and max(sb) <= 1.1, (min(m), max(m), min(sb), max(sb)))
-    bad = [p for p in r['pool'] if not p['ok'] or p['n'] != p['want'] or p['util'] > 1 or (p['util'] and p['k'] in ('greatsword', 'blunt', 'armour'))]
-    check('items: bonus lines only from the slot\'s pool, one per rarity step (two-handers one more), at most one Utility line and never on a weapon or armour',
+    check('items: main = base × item growth × rarity × 0.97–1.03 (the ring: base × rarity × roll, the same at every item level); substat = subR[rarity] × 0.97–1.03; a weapon\'s substat is its type\'s attack speed',
+          0.97 <= min(m) and max(m) <= 1.03 and min(m) < 0.975 and max(m) > 1.025 and 0.97 <= min(sb) and max(sb) <= 1.03, (min(m), max(m), min(sb), max(sb)))
+    bad = [p for p in r['pool'] if not p['ok'] or p['n'] != p['want'] or not p['tier']]
+    check('items: bonus lines only from the slot\'s pool, no repeats, one per rarity step (two-handers one more); each line has a roll 0–1 and the tier of its item level',
           not bad and len(r['pool']) == 7 * 4 * 3 * 40, bad[:5])
-    lo = [[0.02, 0.04], [0.03, 0.06], [0.05, 0.08]]
-    check('items: two-handers have no HP; Armour lines roll Uncommon 2–4%, Rare 3–6%, Epic 5–8%',
+    lo = [[0.0285, 0.0315], [0.04275, 0.04725], [0.047025, 0.051975]]
+    check('items: two-handers have no HP; Armour lines (at T1) roll Uncommon 2.85–3.15%, Rare 4.28–4.73%, Epic = Rare × 1.1',
           r['two'] and not any(r['two']) and r['arm'] and all(lo[max(1, a) - 1][0] - 1e-9 <= v <= lo[max(1, a) - 1][1] + 1e-9 for a, v in r['arm']), r['arm'][:8])
+    await page.context.close()
+
+
+async def test_v17_lines_migrate(browser):
+    """v0.5.3: a v17 save's lines ({key: value}) become T1 {key, roll, tier} lines showing the same values; gold, XP and drop lines become pool lines."""
+    it = lambda i, kind, slot, rar, aff, main=100, sub=0.05: {'id': i, 'kind': kind, 'slot': slot, 'ilvl': 30, 'rar': rar, 'main': main, 'sub': sub, 'aff': aff, 'locked': False}
+    old = {'v': 17, 'build': '0.5.2', 'gold': 99, 'level': 12, 'xp': 0, 'chapter': 4, 'stage': 2, 'best': 31, 'autoPush': True,
+           'training': {'str': 1, 'vit': 1, 'haste': 0, 'prec': 0, 'fer': 0}, 'autoSalvR': [False] * 4, 'autoSalvL': 0, 'bagRows': 0,
+           'mastery': {p: {'lvl': 0, 'xp': 0} for p in ('greatsword', 'shield', 'blunt')}, 'picks': {'greatsword': {}, 'shield': {}, 'blunt': {}},
+           'bossDay': {'d': '', 'c': {}}, 'lastSave': now(),
+           'equip': {'weapon': it('w', 'blunt', 'weapon', 3, {'dmg': 0.15, 'crit': 0.05, 'cdmg': 0.3}, 999, 0.8), 'offhand': it('o', 'shield', 'offhand', 1, {'gold': 0.08}),
+                     'armour': it('a', 'armour', 'armour', 0, {}), 'helmet': it('h', 'helmet', 'helmet', 2, {'xp': 0.06, 'armour': 0.035}),
+                     'boots': None, 'ring': it('r', 'ring', 'ring', 1, {'drop': 0.1})},
+           'inv': [it('i', 'boots', 'boots', 2, {'hp': 0.06, 'regen': 0.004})]}
+    page, errors = await open_game(browser, seed(old))
+    r = await page.evaluate("""(()=>{const all=[...Object.values(S.equip).filter(Boolean),...S.inv];
+      return {v:S.v,aff:all.some(i=>'aff' in i),vals:Object.fromEntries(all.map(i=>[i.id,lineVals(i)])),lines:Object.fromEntries(all.map(i=>[i.id,i.lines])),
+        main:S.equip.weapon.main,pool:Object.fromEntries(all.map(i=>[i.id,SLOT[i.slot].pool])),star:hasStar(S.equip.weapon)}})()""")
+    near = lambda a, b: abs(a - b) < 1e-12
+    v, L = r['vals'], r['lines']
+    kept = (near(v['w']['dmg'], 0.15) and near(v['w']['crit'], 0.05) and near(v['w']['cdmg'], 0.3) and near(v['h']['armour'], 0.035)
+            and near(v['i']['hp'], 0.06) and near(v['i']['regen'], 0.004) and v['a'] == {} and r['main'] == 999)
+    swapped = all(len(L[i]) == 1 and L[i][0]['key'] in r['pool'][i] and 0 <= L[i][0]['roll'] < 1 for i in ('o', 'r')) and len(L['h']) == 2 and L['h'][1]['key'] in ('crit', 'cdmg')
+    tiers = all(l['tier'] == 1 for ls in L.values() for l in ls)
+    check('v17 → v18: every line becomes T1 with the same value (old high rolls kept, above the new ranges, and starred); gold, XP and drop lines become '
+          'a random pool line the item lacks; main stats unchanged; no aff left', r['v'] == SAVE_V == 18 and not r['aff'] and kept and swapped and tiers and r['star'] and not errors, (r, errors))
+    await page.click('[data-tab=gear]')
+    await tap(page, '.dslot[data-slot=weapon] .tile')
+    eq = await page.evaluate("document.querySelector('#gsbox .eqcard').innerText.replace(/\\s+/g,' ')")
+    check('v17 → v18: the migrated weapon shows its lines as before, one decimal ("+15.0% Damage ★")', '+15.0% Damage ★' in eq and '+5.0% Crit' in eq and not errors, eq)
+    await page.context.close()
+
+
+async def test_lines_and_tiers(browser):
+    """v0.5.3: tier from the world of the item level, line values grow with tier, ★ at roll ≥ 0.9, line text, tier tags, ★ on tiles, Avg iL."""
+    page, errors = await open_game(browser, STILL)
+    r = await page.evaluate("""(()=>{seedRnd(9);const t=[0,49,50,99,100,399,449,450,5000].map(tierAt);
+      const it={rar:2},l=k=>({key:'dmg',roll:.5,tier:k}),v1=lineVal(it,l(1)),v10=lineVal(it,l(10));
+      const g=makeItem('blunt',120,2);g.lines=[{key:'dmg',roll:.95,tier:2},{key:'crit',roll:.2,tier:5},{key:'cdmg',roll:.89,tier:1}];
+      const h=lineHtml(g,g.lines[0]),d=document.createElement('div');d.innerHTML=itemLines(g);
+      const rows=[...d.querySelectorAll('.ln')].map(x=>({t:x.textContent,star:!!x.querySelector('.lst'),tag:x.querySelector('.ltt')?.textContent||null,hot:!!x.querySelector('.ltt.hot')}));
+      S.equip.weapon=g;S.inv=[Object.assign(makeItem('ring',10,1),{id:'ST',lines:[{key:'crit',roll:.93,tier:1}]}),Object.assign(makeItem('ring',10,1),{id:'NO',lines:[{key:'crit',roll:.5,tier:1}]})];
+      tab='gear';panelOpen=true;showTabs();renderPanel();
+      return {t,ratio:v10/v1,mult:[tierMult(1),tierMult(10)],rows,
+        tiles:['ST','NO'].map(id=>!!document.querySelector(`#panel .tile[data-id=${id}] .tst`)),avg:document.querySelector('#panel .avgil')?.textContent,
+        want:'Avg iL'+avgIlvl(),avgN:avgIlvl(),worn:worn(S.equip).map(i=>i.ilvl)}})()""")
+    rows = r['rows']
+    ok = (r['t'] == [1, 1, 2, 2, 3, 8, 9, 10, 10] and abs(r['ratio'] - 1.35) < 1e-9 and r['mult'][0] == 1 and abs(r['mult'][1] - 1.35) < 1e-12
+          and rows[0]['t'].startswith('+') and rows[0]['star'] and rows[0]['tag'] == 'T2' and not rows[0]['hot']
+          and not rows[1]['star'] and rows[1]['tag'] == 'T5' and rows[1]['hot'] and not rows[2]['star'] and rows[2]['tag'] is None
+          and all(re.match(r'^\+\d+\.\d%', x['t']) for x in rows) and r['tiles'] == [True, False]
+          and r['avg'] == r['want'] and r['avgN'] == round(sum(r['worn']) / len(r['worn'])))
+    check('lines: tier = world of the item level (T1 Earth, T2 Mars ..., max T10), T10 lines ×1.35; ★ only at roll ≥ 0.9; "+x.x% Name ★ T2", no tag at T1, '
+          'filled tag from T5; ★ on bag tiles with a top roll; Avg iL under the hero = average item level of the worn items', ok and not errors, (r, errors))
     await page.context.close()
 
 
 async def test_slot_stats(browser):
     """v0.5.0: HP adds every main stat (offhand only with a one-hander), armour cuts damage after block (cap 60%), crit / crit damage / regen sources."""
     page, errors = await open_game(browser, STILL)
-    r = await page.evaluate("""(()=>{seedRnd(3);S.level=1;S.training={str:0,vit:0,haste:0,prec:0,fer:0};for(const p in S.picks)S.picks[p]={};
-      const mk=(k,il,rar)=>{const it=makeItem(k,il,rar);it.aff={};return it;},o={};
+    r = await page.evaluate(SET_L + """(()=>{seedRnd(3);S.level=1;S.training={str:0,vit:0,haste:0,prec:0,fer:0};for(const p in S.picks)S.picks[p]={};
+      const mk=(k,il,rar)=>{const it=makeItem(k,il,rar);it.lines=[];return it;},o={};
       const e={weapon:mk('blunt',10,0),offhand:mk('shield',10,1),armour:mk('armour',10,2),helmet:mk('helmet',10,1),boots:mk('boots',10,3),ring:mk('ring',10,2)};
       S.equip=e;let st=stats();
       o.hp=[st.hp,100+e.offhand.main+e.armour.main+e.helmet.main+e.boots.main];
@@ -3350,8 +3415,8 @@ async def test_slot_stats(browser):
       // a two-hander: the offhand counts for nothing
       const g=mk('greatsword',10,0),a=stats({...e,weapon:g}),b=stats({...e,weapon:g,offhand:null});o.twoh=[a.hp,b.hp,a.block,b.block];
       // armour cap and the damage it takes off (after block)
-      e.armour.sub=0.5;e.armour.aff={armour:0.3};o.cap=stats().armour;
-      e.armour.sub=0.25;e.armour.aff={};e.offhand.sub=0;R.hero.immune=0;R.hero.hp=1e9;const hp0=R.hero.hp;damageHero({dmg:100,x:R.hero.x,y:R.hero.y});o.hit=hp0-R.hero.hp;
+      e.armour.sub=0.5;setL(e.armour,{armour:0.3});o.cap=stats().armour;
+      e.armour.sub=0.25;e.armour.lines=[];e.offhand.sub=0;R.hero.immune=0;R.hero.hp=1e9;const hp0=R.hero.hp;damageHero({dmg:100,x:R.hero.x,y:R.hero.y});o.hit=hp0-R.hero.hp;
       return o;})()""")
     close = lambda a, b: abs(a - b) < 1e-9 * max(1, abs(b))
     check('stats: Max HP = 100 + offhand, armour, helmet and boots main stats; block from the shield, armour from the armour substat',
@@ -3369,7 +3434,7 @@ async def test_slot_stats(browser):
 async def test_power_and_equip_best(browser):
     """v0.5.0: Power in the Gear header = powerOf(stats()); the card's Power change = compare(); ▲ = score > UPGRADE_MIN; Equip best per slot."""
     page, errors = await open_game(browser, STILL)
-    await page.evaluate("""seedRnd(5);S.level=20;S.best=30;const mk=(k,il,rar)=>{const it=makeItem(k,il,rar);it.aff={};return it;};
+    await page.evaluate("""seedRnd(5);S.level=20;S.best=30;const mk=(k,il,rar)=>{const it=makeItem(k,il,rar);it.lines=[];return it;};
       S.equip.helmet=mk('helmet',10,0);S.equip.ring=null;
       window.__h1=mk('helmet',30,1);window.__h2=mk('helmet',30,2);window.__h0=mk('helmet',2,0);window.__w=mk('blunt',60,3);window.__s=mk('shield',60,3);window.__r=mk('ring',5,0);
       S.inv=[__h0,__h1,__w,__s,__h2,__r];dirty();0""")
@@ -3378,7 +3443,7 @@ async def test_power_and_equip_best(browser):
     r = await page.evaluate("""(()=>{const o={head:document.getElementById('shpow').textContent,want:'Power '+fmt(powerOf(stats())),
       up:[...document.querySelectorAll('#panel .grid .tile[data-id]')].map(t=>[!!t.querySelector('.tup'),compare(S.inv.find(i=>i.id===t.dataset.id)).score>UPGRADE_MIN]),
       dpf:fmt(Math.abs(Math.round(compare(__h2).dPower))),dp:compare(__h2).dPower};return o;})()""")
-    cardv = await page.evaluate("R.gs=[{v:'cmp',id:__h2.id}];renderGs();document.querySelector('#gsbox .cpow .d').textContent")
+    cardv = await page.evaluate("R.gs=[{v:'cmp',id:__h2.id}];renderGs();document.querySelector('#gsbox .cpow .pd').textContent")
     check('power: the Gear header shows Power = fmt(powerOf(stats())); a bag tile has ▲ exactly when its Power ratio is above UPGRADE_MIN; Compare\'s Power change is compare().dPower',
           r['head'] == r['want'] and r['up'] and all(a == b for a, b in r['up']) and any(a for a, _ in r['up']) and r['dp'] > 0 and cardv == '+' + r['dpf'] and not errors,
           (r, cardv, errors))
@@ -3756,7 +3821,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

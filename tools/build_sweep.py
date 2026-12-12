@@ -23,7 +23,7 @@ Pairs: each mastery milestone's two picks against each other, checked against PA
 chapter time (8 normal stages at the build's average stage time + its champion and boss kill times) and walls (boss not dead within
 BOSS_BENCH_S, or champion not within CHAMPION.time). ~ = too small to tell from chance. Picks
 are compared among builds of the same weapon; lines among builds with the same weapon and rarities that could have rolled
-them. Gold and drop lines do nothing here (builds buy and equip nothing).
+them.
 --quick: 16 builds, 2 checkpoints, 5 minutes. --only ID: shows one build and plays it. Needs Python 3 and Playwright.
 """
 import argparse, asyncio, csv, json, os, statistics as stat, sys, time
@@ -36,7 +36,6 @@ from boss_bot import BOT, REPO
 CACHE = TOOLS / 'checkpoints.json'
 CAL_HOURS, CAL_RUNS = 3, 9  # calibration: game hours per run, runs per weapon (seeded, so the same numbers give the same checkpoints)
 MAX_POINTS = 6
-NOT_MEASURED = ('gold', 'drop')  # lines that do nothing for a build that buys and equips nothing
 WORKERS = max(2, (getattr(os, 'process_cpu_count', os.cpu_count)() or 2) - 1)
 
 # Notes the hero the first time the bot gets to a stage. ilvl: the item level at which Rare gear (builds.js: MAIN_RAR) is as strong as the bot's
@@ -124,7 +123,7 @@ def short(b, cp, cfg):
 
 
 def lines_of(b):
-    return {k for g in b['gear'] for k in g['aff']}
+    return {l['key'] for g in b['gear'] for l in g['lines']}
 
 
 def ratio(a, b):
@@ -180,10 +179,9 @@ def report(cp, rows, cfg, minutes):
     kin = lambda b: (b['weapon'], tuple(g['rar'] for g in b['gear']))
     mean = {k: stat.mean(r['progress'] for b, r in rows if kin(b) == k) for k in {kin(b) for b in every}}
     rel = [(b, r['progress'] / mean[kin(b)]) for b, r in rows if mean[kin(b)] > 0]
-    lines = [x for x in cfg['lines'] if x not in NOT_MEASURED]
+    lines = cfg['lines']
     can = lambda b, x: any(x in cfg['pool'][g['kind']] for g in b['gear'])
-    print('  Lines:       ' + '  '.join(f'{x} ' + ratio([v for b, v in rel if x in lines_of(b)], [v for b, v in rel if can(b, x) and x not in lines_of(b)]) for x in lines)
-          + '   (not measured: ' + ', '.join(NOT_MEASURED) + ')')
+    print('  Lines:       ' + '  '.join(f'{x} ' + ratio([v for b, v in rel if x in lines_of(b)], [v for b, v in rel if can(b, x) and x not in lines_of(b)]) for x in lines))
     wm = {w: stat.mean(r['progress'] for r in v) for w, v in by.items()}
     rel = [(b, r['progress'] / wm[b['weapon']]) for b, r in rows if wm[b['weapon']] > 0]
     print('  Training:    ' + '  '.join(f'{t} ' + ratio([v for b, v in rel if b['train'] == t], [v for b, v in rel if b['train'] != t]) for t in cfg['training']))
@@ -240,7 +238,7 @@ def print_pairs(res, cfg):
     print(f"Pair targets: {len(res) - len(bad)}/{len(res)} pairs pass" + (' · failing: ' + ', '.join(f"{x['checkpoint']} {x['a']}/{x['b']}" for x in bad) if bad else ''))
 
 
-CONFIG = """({version:VERSION,pair:PAIR_TARGETS,defence:PAIR_DEFENCE,wall:BOSS_BENCH_S,champTime:CHAMPION.time,mut:Object.fromEntries(Object.keys(PATHS).map(p=>[p,Object.fromEntries(msFor(p).map(ms=>[ms,MUT[p][ms].map(o=>o[0])]))])),high:SWEEP_HIGH,low:SWEEP_LOW,min:SWEEP_MIN,rar:RAR.map(r=>r.n),pool:Object.fromEntries(Object.keys(KIND_NAME).map(k=>[k,SLOT[slotOf(k)].pool.flatMap(x=>x==='util'?UTILITY:[x])])),lines:Object.keys(AFF),training:Object.keys(TRAIN_PROFILES),
+CONFIG = """({version:VERSION,pair:PAIR_TARGETS,defence:PAIR_DEFENCE,wall:BOSS_BENCH_S,champTime:CHAMPION.time,mut:Object.fromEntries(Object.keys(PATHS).map(p=>[p,Object.fromEntries(msFor(p).map(ms=>[ms,MUT[p][ms].map(o=>o[0])]))])),high:SWEEP_HIGH,low:SWEEP_LOW,min:SWEEP_MIN,rar:RAR.map(r=>r.n),pool:Object.fromEntries(Object.keys(KIND_NAME).map(k=>[k,SLOT[slotOf(k)].pool])),lines:Object.keys(AFF),training:Object.keys(TRAIN_PROFILES),
  paths:Object.fromEntries(Object.keys(PATHS).map(p=>[p,pathName(p)])),weapons:Object.fromEntries(Object.keys(WEP).map(w=>[w,WEP[w].n+(WEP[w].twoHand?'':' + shield')]))})"""
 
 
@@ -322,7 +320,7 @@ async def main():
             for x in rows:
                 cp, b, r = x['checkpoint'], x['build'], x['result']
                 w.writerow([b['id'], cp['place'], cfg['weapons'][b['weapon']], ' '.join(o for _, _, o in open_picks(b, cp)), ' '.join(cfg['rar'][g['rar']] for g in b['gear']),
-                            ' '.join(f'{k}:{v}' for g in b['gear'] for k, v in g['aff'].items()), b['train'], round(r['progress'], 3), r['deaths']]
+                            ' '.join(f"{l['key']}:{l['roll']:.2f}" for g in b['gear'] for l in g['lines']), b['train'], round(r['progress'], 3), r['deaths']]
                            + [round(r[k], 3) for k in ('power', 'off', 'def', 'ttk')] + ['' if r['ttd'] is None else round(r['ttd'], 1), round(r['boss'], 1), round(r['champ'], 1), '' if r['stageT'] is None else round(r['stageT'], 1)] + [round(r['shares'][s], 4) for s in shares])
 
 if __name__ == '__main__':

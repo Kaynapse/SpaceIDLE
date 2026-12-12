@@ -26,7 +26,7 @@ READ = r"""(()=>{
   worlds:WORLDS.map((w,i)=>({n:w.long||w.name,label:w.name,from:i*CHAPTERS_PER_WORLD+1,places:w.places,scenes:!!w.scenes})),acts:ENEMY_PALETTE_ACTS,
   buckets:BUCKETS,flags:[BUCKET_LOW,BUCKET_HIGH],caps:CAPS,par:{f:[['Offence',parOff],['Defence',parDef]].map(([n,f])=>[n,f.toString()]),
    PAR,rows:[0,10,20,50,100].map(i=>[i,parOff(i),parDef(i)])},
-  roles:Object.fromEntries(Object.entries(ENEMY_ROLES).map(([k,r])=>[k,{...r,threat:threatOf({role:k})}])),director:{...DIRECTOR,target:DIRECTOR.target.toString()},events:EVENTS,boss:BOSS,rar:RAR,aff:AFF,utility:UTILITY,wep:WEP,bag:BAG,milestones:MILESTONES,
+  roles:Object.fromEntries(Object.entries(ENEMY_ROLES).map(([k,r])=>[k,{...r,threat:threatOf({role:k})}])),director:{...DIRECTOR,target:DIRECTOR.target.toString()},events:EVENTS,boss:BOSS,rar:RAR,aff:AFF,tier:{...TIER,mult:[...Array(TIER.max)].map((_,i)=>tierMult(i+1)),star:STAR_ROLL,spread:LINE_SPREAD,epic:EPIC_LINE,mainRoll:MAIN_ROLL},wep:WEP,bag:BAG,milestones:MILESTONES,
   slots:SLOTS.map(s=>({...s,kinds:s.kinds.map(k=>KIND_NAME[k])})),
   items:[0,10,20,30,40,50,60,70,80,90].map(il=>({il,growth:itemGrowth(il),...Object.fromEntries(SLOTS.map(s=>[s.id,item(s.kinds[0],il,0).main])),salv:salvageGold(il,0)})),
   train:Object.entries(TRAIN).map(([k,t])=>({k,...t,costs:[...Array(10)].map((_,l)=>trainCost(k,l))})),
@@ -175,7 +175,7 @@ def render(d):
     subn = {'aspdType': 'Attack speed', 'block': 'Block', 'armour': 'Armour', 'crit': 'Crit chance', 'regen': 'Regen (max HP/s)'}
     tot = sum(s['drop'] for s in d['slots'])
     rows = [[s['n'], ', '.join(s['kinds']), main[s['main']], (pct(s['base']) if s['main'] == 'cdmg' else num(s['base'])) + (' (flat)' if s.get('mainScale') == 'flat' else ''),
-             subn[s['sub']], sub(s), ', '.join('Utility' if x == 'util' else d['aff'][x]['n'] for x in s['pool']), f"{s['drop']} ({pct(s['drop'] / tot)})"] for s in d['slots']]
+             subn[s['sub']], sub(s), ', '.join(d['aff'][x]['n'] for x in s['pool']), f"{s['drop']} ({pct(s['drop'] / tot)})"] for s in d['slots']]
     add(table(['Slot', 'Kinds', 'Main stat', 'Base', 'Substat', 'Substat by rarity (C / U / R / E)', 'Bonus line pool', 'Drop weight'], rows))
     add('')
     ids = [s['id'] for s in d['slots'] if s['main'] != 'cdmg']
@@ -194,12 +194,16 @@ def render(d):
     add(table(['Rarity', 'Drop chance', 'Boss full loot', 'Main stat ×', 'Bonus lines'], rows))
 
     add('\n### Bonus lines\n')
-    add('Each rarity tier adds one line (Common none, Epic three); two-handed weapons roll one more. Lines are rolled without repeats from the slot\'s pool; '
-        f'a Utility line rolls {" or ".join(d["aff"][k]["n"] for k in d["utility"])} (equal odds), at most one per item. The range depends on the item\'s rarity.\n')
+    t = d['tier']
+    add('Each rarity tier adds one line (Common none, Epic three); two-handed weapons roll one more. Lines are rolled without repeats from the slot\'s pool. '
+        f'Each line keeps its roll (0–1) and tier: value = (min + roll × (max − min)) × tier multiplier. Ranges are the middle value ± {pct(t["spread"])}; '
+        f'Epic = Rare × {num(t["epic"])}. A roll of {num(t["star"])} or more shows ★. Main stats and substats roll within ± {pct(t["mainRoll"])}.\n')
+    add('Tier = the world the item dropped in (item level ÷ 50, T1 on Earth), at most T' + str(t['max']) + '. Multipliers: '
+        + ', '.join(f'T{i + 1} ×{m:.3f}' for i, m in enumerate(t['mult'])) + '.\n')
     rows = []
     for k, a in d['aff'].items():
-        slots = ', '.join(s['n'] for s in d['slots'] if k in s['pool'] or (k in d['utility'] and 'util' in s['pool']))
-        rows.append([a['n'], slots] + [f'{pct(lo, 1 if lo < .01 else 0)}–{pct(hi, 1 if hi < .02 else 0)}' for lo, hi in a['r']])
+        slots = ', '.join(s['n'] for s in d['slots'] if k in s['pool'])
+        rows.append([a['n'], slots] + [f'{pct(lo, 2 if lo < .01 else 1)}–{pct(hi, 2 if hi < .01 else 1)}' for lo, hi in a['r']])
     add(table(['Line', 'Slots', 'Uncommon', 'Rare', 'Epic'], rows))
 
     h = d['hero']
@@ -274,7 +278,7 @@ def render(d):
               [[r + 1, num(bg['c0'] * bg['g'] ** r), bg['base'] + bg['row'] * (r + 1)] for r in range(bg['maxRows'])]))
 
     add('\n## Drops\n')
-    add(f'- Normal kill: {num(c["DROP_CHANCE"] * 100)}% × the role\'s drop multiplier × (1 + item drop chance stats).')
+    add(f'- Normal kill: {num(c["DROP_CHANCE"] * 100)}% × the role\'s drop multiplier.')
     add('- Weapon type is random (greatsword, hammer or shield, equal odds). Rarity uses the table above.')
     add('- A drop below the auto-salvage setting, or one that doesn\'t fit in a full bag, turns into its salvage gold. Epics always go into the bag.')
 

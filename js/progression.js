@@ -21,9 +21,9 @@ function dropItem(i,boss,x,y,n){const it=makeItem(rollKind(),i,rollRarity(boss))
 function applyOffline(sec){sec=Math.min(sec,OFFLINE_CAP_S);if(sec<60)return;
  const i=Math.max(0,S.best),st=stats(),dps=st.dmg*st.aps*(1+st.crit*(st.critMult-1))*OFFLINE_EFF;
  const threat=Math.floor(Math.min(dps/enemyHp(i),OFFLINE_MAX_TPS)*sec);if(threat<1)return;// each threat pays what one grunt does
- const g=threat*goldFor(i)*st.goldM,lv0=S.level,wk=S.equip.weapon.kind,m0={...Object.fromEntries(Object.keys(PATHS).map(p=>[p,S.mastery[p].lvl]))};
- R.quiet=true;S.gold+=g;addXp(threat*xpFor(i)*st.xpM);addMastery(wk,threat*4);if(!twoHanded())addMastery('shield',threat*0.5);
- const kept=RAR.map(()=>0);let salv=0,salvG=0;const n=Math.min(Math.round(threat*DROP_CHANCE*st.dropM),60);
+ const g=threat*goldFor(i),lv0=S.level,wk=S.equip.weapon.kind,m0={...Object.fromEntries(Object.keys(PATHS).map(p=>[p,S.mastery[p].lvl]))};
+ R.quiet=true;S.gold+=g;addXp(threat*xpFor(i));addMastery(wk,threat*4);if(!twoHanded())addMastery('shield',threat*0.5);
+ const kept=RAR.map(()=>0);let salv=0,salvG=0;const n=Math.min(Math.round(threat*DROP_CHANCE),60);
  for(let k=0;k<n;k++){const it=makeItem(rollKind(),i,rollRarity(false));if(giveItem(it))kept[it.rar]++;else{salv++;salvG+=salvageGold(it.ilvl,it.rar);}}
  R.quiet=false;const h=Math.floor(sec/3600),mn=Math.floor(sec%3600/60),mg=p=>S.mastery[p].lvl-m0[p];
  const tile=(v,l,c='')=>`<div class="stile plain${c}"><span class="sv">${v}</span><span class="sl">${l}</span></div>`;
@@ -47,7 +47,7 @@ function runStatsText(){const rs=S.runStats,st=stats(),w=S.equip.weapon,best=Mat
  const picks=p=>msFor(p).filter(ms=>S.picks[p][ms]).map(ms=>MUT[p][ms].find(o=>o[0]===S.picks[p][ms])[1]);
  const mut=[...picks(w.kind),...(twoHanded()?[]:picks('shield'))];
  const pb=powerBuckets(),lg=pb.buckets.map(b=>Math.max(0,Math.log(b.mult))),sum=lg.reduce((a,b)=>a+b,0)||1;
- const RS=['Com','Unc','Rare','Epic'],gear=SLOTS.map(s=>{const it=S.equip[s.id],n=it?Object.keys(it.aff||{}).length:0;
+ const RS=['Com','Unc','Rare','Epic'],gear=SLOTS.map(s=>{const it=S.equip[s.id],n=it?(it.lines||[]).length:0;
   return `${s.n[0]} ${it?`${RS[it.rar]} iL${it.ilvl}${n?'+'+n:''}`:'empty'}`;}).join(' · ');
  const g=R.gl||[],gm=g.length>1?(g[g.length-1][1]-g[0][1])/((g[g.length-1][0]-g[0][0])/60):null;
  return [`${GAME_NAME} v${VERSION} · save v${S.v} · played ${hm(rs.playT)}`,

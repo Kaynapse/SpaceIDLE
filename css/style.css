@@ -46,7 +46,9 @@
  --red-fill:#b8283a;--hp-low:#c22a3a;--hp-edge:rgba(0,0,0,.28);--hp-trail:rgba(255,255,255,.55);--sel-bg:rgba(255,77,94,.18);--warn-bg:rgba(255,210,87,.12);
  --boss-top:#3b1f6e;--boss-bot:#24113f;--boss-glow:rgba(154,91,255,.53);--boss-track:#140a24;--boss-hi:#c79bff;--timer-bg:#1a1024;--timer-line:#d8c6ff;
  --m-lock:#31465a;--m-lockicon:#6d8ba0;--amber:#f0c46a;--amber-soft:rgba(240,196,106,.12);
- --star1:rgba(255,255,255,.8);--star2:rgba(255,255,255,.55);--star3:rgba(255,255,255,.4)}
+ --star1:rgba(255,255,255,.8);--star2:rgba(255,255,255,.55);--star3:rgba(255,255,255,.4);
+ /* item tier tags, one per world (T1 Earth has none) */
+ --t2:#e8784e;--t3:#c9b896;--t4:#e3a463;--t5:#e9d08c;--t6:#7fe3e0;--t7:#5f86f2;--t8:#d2a2e6;--t9:#ff6fae;--t10:#ffffff;--lost:rgba(255,77,94,.6)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 /* static starfield: a few repeating layers of tiny dots, no images, no animation */
@@ -249,6 +251,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .til{position:absolute;left:5px;bottom:3px;font-size:12px;line-height:1.2;font-weight:700;color:var(--ink);text-shadow:var(--txt)}
 .tup{position:absolute;left:5px;top:3px;font-size:12px;line-height:1.2;color:var(--ok);text-shadow:var(--txt)}
 .tlk{position:absolute;right:4px;top:4px;color:var(--ink);display:flex}
+.tst{position:absolute;right:5px;top:2px;font-size:12px;line-height:1.2;color:var(--gold);text-shadow:var(--txt),0 0 5px var(--gold-glow)}.tile:has(.tst) .tlk{right:18px}
 .tck{position:absolute;top:3px;right:3px;width:16px;height:16px;background:var(--red-fill);display:grid;place-items:center;z-index:1}
 .bagbar{flex:none;display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--row)}
 .bagbar .btn{padding:0 10px}.bagbar .btn.red{flex:1}
@@ -427,7 +430,22 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .gsbtns .lockb{width:52px;flex:none;display:grid;place-items:center}.gsbtns .lockb~.btn{flex:1}
 .eqcard{flex:none;display:flex;gap:12px;padding:12px;--cut:7px;--fill:var(--tile);--edge-c:var(--line)}.eqcard>.tile{width:58px;height:58px;flex:none}
 .eqi{flex:1;display:flex;flex-direction:column}.lab{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}.eqi>b{font-size:17px}
-.il{display:flex;justify-content:space-between;gap:8px;color:var(--dim)}.il b{color:var(--ink);font-weight:700}.il.line{color:var(--ink)}
+/* Item stats: main stat big, substat under it, then bonus lines "+4.3% Crit ★ T2" */
+.mst{align-self:stretch;display:flex;flex-direction:column;align-items:flex-start;margin-top:6px;text-align:left;padding:0 2px}
+.mst .mv{font-weight:600;font-size:21px;line-height:1.1;color:var(--ink)}.mst .mv small{font-weight:500;font-size:14px;color:var(--dim);margin-left:4px}
+.mst .sv{font-size:14px;color:var(--dim);margin-top:2px}.mst .sv b{color:var(--ink);font-weight:600}
+.lns{align-self:stretch;display:flex;flex-direction:column;gap:2px;margin-top:8px;text-align:left}
+.ln{display:flex;align-items:center;gap:3px;min-height:24px;padding:0 3px 0 5px;font-size:15px;color:var(--dim);position:relative}
+.ln b{color:var(--ink);font-weight:600;font-size:15px;min-width:40px}.ln .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln.only{background:var(--accent-soft);color:var(--ink)}.ln.only::before{content:'';position:absolute;left:0;top:3px;bottom:3px;width:2px;background:var(--accent)}
+.ln.lost{color:var(--dim)}.ln.lost b{color:var(--dim)}.ln.lost .nm{text-decoration:line-through;text-decoration-color:var(--lost)}
+.lst{font-style:normal;color:var(--gold);font-size:13px;text-shadow:0 0 6px var(--gold-glow)}
+.ltt{font:700 12px/1 var(--f-title);font-style:normal;color:var(--tc);border:1px solid var(--tc);padding:1px 2px 0;flex:none;border-radius:2px;letter-spacing:.02em}
+.ltt.hot{background:var(--tc);color:var(--ink-dark)}
+.dl{font-weight:600;font-size:13px;white-space:nowrap;flex:none}.dl i{font-style:normal;margin-right:1px}
+.dl.up{color:var(--ok)}.dl.dn{color:var(--blood)}.mst .dl{margin-left:6px}.ln .dl{margin-left:auto;padding-left:4px}
+.rsum{font-size:14px;color:var(--dim)}.rsum b{color:var(--ink);font:700 15px var(--f-title)}.rsum .lst{font-size:12px}
+.avgil{margin-top:2px;font-size:14px;color:var(--dim);font-weight:500}.avgil b{color:var(--ink);font-weight:700;font-size:16px;margin-left:3px}
 .gsrow{flex:none;display:flex;align-items:center;justify-content:space-between}.gsrow .chip>span{gap:6px;text-transform:none;letter-spacing:0;color:var(--accent)}
 .ilist{display:flex;flex-direction:column;gap:6px}
 .irowb{width:100%;min-height:64px;display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;--cut:7px;--fill:var(--tile);text-align:left;font:inherit;color:var(--ink)}
@@ -435,21 +453,20 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .rn{flex:1;display:flex;flex-direction:column;min-width:0}.rn>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rn b{font-size:16px}
 .rp{flex:none;display:flex;flex-direction:column;align-items:flex-end}.rp b{font:700 19px var(--f-title)}.rp small{font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .zero{color:var(--dim)}
-.cmpc{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative}
-.ccard{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px;--cut:7px;--fill:var(--tile);--edge-c:var(--edge-dim)}.ccard.nw{--edge-c:var(--ok)}
-.ccard .lab{align-self:flex-start;color:var(--dim)}.ccard.nw .lab{color:var(--ok)}.ccard>b{font-size:16px;line-height:1.2;margin-top:6px}
-.ils{align-self:stretch;display:flex;flex-direction:column;margin-top:6px;text-align:left}
+.cmpc{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}
+.ccard{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 6px;--cut:7px;--fill:var(--tile);--edge-c:var(--edge-dim)}.ccard.nw{--edge-c:var(--ok)}
+.ccard .lab{align-self:flex-start;color:var(--dim);margin:0 0 2px 4px}.ccard.nw .lab{color:var(--ok)}.ccard>b{font-size:16px;line-height:1.2;margin-top:6px}
+@media (max-width:899px){.ccard.nw .ln:not(.lost){flex-wrap:wrap;row-gap:0;padding-top:2px;padding-bottom:2px}.ccard.nw .ln:not(.lost) .dl{flex-basis:100%;text-align:right;line-height:1.1;margin-top:-2px}}
 .cempty{flex:1;display:grid;place-items:center;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.06em;min-height:120px}
 .vs{position:absolute;left:50%;top:110px;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--panel-solid);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;font-style:normal;color:var(--accent);z-index:1}
-.cpow{flex:none;display:flex;align-items:baseline;gap:8px;padding:10px 14px;--cut:5px;--fill:var(--tile)}.cpow b{flex:1;font-size:16px}
+.cpow{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:52px;--cut:6px;--fill:var(--tile)}
+.cpow .pl{font:600 13px var(--f-body);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}.cpow .pd{flex:1;font:700 26px/1 var(--f-title);text-align:center}.cpow .pn{font:700 15px var(--f-title);color:var(--dim)}
 .cpow.up{--fill:color-mix(in srgb,var(--ok) 14%,transparent);--edge-c:var(--ok)}.cpow.down{--fill:var(--sel-bg);--edge-c:var(--blood)}
-.cpow .n{font:700 20px var(--f-title)}.cpow .d{font:700 18px var(--f-title)}.cpow.up .d{color:var(--ok)}.cpow.down .d{color:var(--blood)}
-.o{color:var(--dim)}.cpow i,.crow i{font-style:normal;color:var(--dim)}
-.crows{display:flex;flex-direction:column}
-.crow{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--row)}.crow b{flex:1;font-weight:600}.crow .n{font-weight:700;min-width:48px}.crow>span:last-child{min-width:52px;text-align:right;font-weight:700}
+.cpow.up .pd{color:var(--ok)}.cpow.down .pd{color:var(--blood)}
 .aslist{display:flex;flex-direction:column}.aslist .srow{border-bottom:1px solid var(--row)}
 .rsq{flex:none;width:12px;height:12px}
-@media (min-width:900px){.gsbox{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:420px;max-height:90vh}.gsbox[data-v=cmp],.gsbox[data-v=slot]{height:min(640px,90vh)}}
+@media (max-width:899px){.gsbox[data-v=cmp]{top:auto;max-height:calc(100% - var(--top-h) - var(--nav-h) - 56px)}}/* Compare hugs its content */
+@media (min-width:900px){.gsbox{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:420px;max-height:90vh}.gsbox[data-v=slot]{height:min(640px,90vh)}}
 /* Wide screens: arena column left, menu panel (always open, no sheet) + nav right, both full height */
 @media (min-width:820px) and (min-aspect-ratio:1/1){
  :root{--top-h:44px}

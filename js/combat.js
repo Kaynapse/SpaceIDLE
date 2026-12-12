@@ -175,12 +175,12 @@ function killPerks(st){const P=PICK;
  if(act('greatsword','frenzy'))R.frenzy=Math.min(Math.round(P.frenzy.max/P.frenzy.dmg),R.frenzy+1);}
 // Rewards: bosses and champions by their tables; elites pay ×eliteMult in gold, XP and drop chance, and roll rarity twice (dropItem luck)
 function kill(e,o){e.dead=true;R.dying.push({e,ch:S.chapter,t:SPRITE_FX.fade});feelKill(e);play(e.boss?'bossDown':'kill');const i=stageIdx(),st=stats(),ro=roleOf(e),m=e.elite?eliteMult(i):1;
- S.gold+=goldFor(i)*(e.boss?BOSS.gold:e.champ?CHAMPION.gold:ro.loot*m)*st.goldM;addXp(xpFor(i)*(e.boss?BOSS.xp:e.champ?CHAMPION.xp:ro.loot*m)*st.xpM);
+ S.gold+=goldFor(i)*(e.boss?BOSS.gold:e.champ?CHAMPION.gold:ro.loot*m);addXp(xpFor(i)*(e.boss?BOSS.xp:e.champ?CHAMPION.xp:ro.loot*m));
  if(e.boss){const first=i>S.best,used=bossUsed(i);
   if(first||used<BOSS_DAILY){if(!first)S.bossDay.c[i]=used+1;dropItem(i,true,e.x,e.y);if(Math.random()<0.5)dropItem(i,true,e.x,e.y,1);}
-  else if(Math.random()<DROP_CHANCE*2*st.dropM)dropItem(i,false,e.x,e.y);}// after the daily limit: 2x normal drop chance
+  else if(Math.random()<DROP_CHANCE*2)dropItem(i,false,e.x,e.y);}// after the daily limit: 2x normal drop chance
  else if(e.champ)dropItem(i,true,e.x,e.y);// exactly one item, rarity rolled twice
- else if(Math.random()<DROP_CHANCE*ro.drop*m*st.dropM)dropItem(i,!!e.elite,e.x,e.y);
+ else if(Math.random()<DROP_CHANCE*ro.drop*m)dropItem(i,!!e.elite,e.x,e.y);
  if(e.elite){R.tally.elites++;if(R.live)flashMeter();}
  killPerks(st);
  if(act('blunt','quake')&&o.src!=='quake')aoe(e.x,e.y,PICK.quake.r,st.dmg*PICK.quake.pct,{src:'quake'});

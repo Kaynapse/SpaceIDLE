@@ -4,6 +4,16 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.3 (2026-12-12)
+
+- **Build:** Bonus lines and tiers: every line keeps its roll (0–1) and tier; its value is worked out from the rarity range × roll × tier. Tier = the world the item dropped in (T1 Earth, T2 Mars …, max T10); line values grow linearly from ×1.00 (T1) to ×1.35 (T10). A roll of 0.9+ shows a gold ★.
+- **Build:** Item cards: main stat big with the substat under it; lines read "+4.3% Crit ★ T2" (one decimal), tier tags in the world's colour (filled from T5). ★ on bag tiles; slot panel rows show "main · N lines ★". "Avg iL" under the hero on the gear tab.
+- **Build:** Compare: two cards and one Power bar (big change, new total). The New card shows a green ▲ / red ▼ change on the main stat, substat and each line; lines the other item lacks are marked, lost lines crossed out. The stats table is gone.
+- **Build:** DPS and Toughness are no longer shown anywhere (Power is the one number); Gear › Stats drops the DPS row, the Power note, the Utility group and the Lifesteal row.
+- **Design:** Gold found, XP gained and item drop chance lines are removed (no more Utility lines).
+- **Tuning:** Epic main stat ×2.3 → ×1.9; main stat and substat rolls ±10% → ±3%; Uncommon and Rare lines = their old middle ±5% (Rare damage 8.6–9.5%, crit damage 21–24%, max HP 7.1–7.9%); Epic lines and substats = Rare × 1.1.
+- **Code:** Save v18: existing lines become T1 with the roll worked back, so they show the same values (old rolls may lie above the new ranges); gold, XP and drop lines become a random line from the slot's pool.
+
 ## v0.5.2 (2026-12-12)
 
 - **Build:** Combat screen: the skills row (3 empty skill slots and the Auto-push button) and the previous / next stage arrows are removed; the arena takes the freed height. The Map is the only way to change stage.

@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.2';
+const GAME_NAME='Space IDLE', VERSION='0.5.3';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -43,36 +43,44 @@ const DROP_CHANCE=0.03, CLEAVE_R=50, BOSS_DAILY=5, MILESTONES=[5,15,30];
 // Two-handed weapons have no Shield tree, so their path gets twice the milestones (6 picks, like weapon + shield).
 const msFor=p=>p==='greatsword'?[5,10,15,20,25,30]:MILESTONES;
 // c = rarity colour (tile edge and tint, icon, loot orb, reward edge); t = lighter readable version for item names
-const RAR=[{n:'Common',c:'#a8a196',t:'#cfc9bf',m:1,w:70},{n:'Uncommon',c:'#4fb86c',t:'#8fdca2',m:1.3,w:22},{n:'Rare',c:'#3d8fe0',t:'#8fc0f2',m:1.7,w:7},{n:'Epic',c:'#9a63ea',t:'#c7a6f7',m:2.3,w:1}];
+const RAR=[{n:'Common',c:'#a8a196',t:'#cfc9bf',m:1,w:70},{n:'Uncommon',c:'#4fb86c',t:'#8fdca2',m:1.3,w:22},{n:'Rare',c:'#3d8fe0',t:'#8fc0f2',m:1.7,w:7},{n:'Epic',c:'#9a63ea',t:'#c7a6f7',m:1.9,w:1}];
 const WEP={greatsword:{n:'Greatsword',aps:1.2,mult:1.25,range:30,twoHand:true},blunt:{n:'Hammer',aps:0.8,mult:1.6,range:26}};
 const twoHanded=()=>!!WEP[S.equip.weapon.kind].twoHand;
-// Bonus lines: each rarity tier adds one random line (Common none, Epic three); two-handed weapons roll one more. Line values are fixed %,
-// so they don't fade as item level rises. r = [Uncommon, Rare, Epic] as [min, max]; ranges overlap so a great Rare roll can beat a poor Epic one.
-const AFF={dmg:{n:'damage',r:[[.04,.08],[.06,.12],[.10,.18]]},aspd:{n:'attack speed',r:[[.03,.05],[.04,.08],[.07,.12]]},
- crit:{n:'crit chance',r:[[.01,.03],[.01,.05],[.04,.09]]},cdmg:{n:'crit damage',r:[[.10,.20],[.15,.30],[.25,.45]]},
- hp:{n:'max HP',r:[[.03,.07],[.05,.10],[.08,.15]]},block:{n:'block chance',r:[[.01,.03],[.02,.04],[.03,.06]]},armour:{n:'armour',r:[[.02,.04],[.03,.06],[.05,.08]]},
- regen:{n:'HP regen/s',r:[[.003,.006],[.005,.01],[.008,.015]]},gold:{n:'gold found',r:[[.05,.10],[.08,.15],[.12,.25]]},
- drop:{n:'item drop chance',r:[[.05,.12],[.10,.20],[.15,.30]]},xp:{n:'XP gained',r:[[.03,.07],[.05,.10],[.08,.15]]}};
-const affRoll=(key,rar)=>{const [lo,hi]=AFF[key].r[Math.max(1,rar)-1];return +(lo+Math.random()*(hi-lo)).toFixed(3);};
+// Bonus lines: each rarity adds one random line (Common none, Epic three); two-handed weapons roll one more. An item stores each line as
+// {key, roll, tier}: its value = (min + roll × (max − min)) × tierMult(tier), worked out when needed (the Forge, v0.5.4, multiplies main stats only).
+// mid = [Uncommon, Rare] middle value at T1; each range is mid ± LINE_SPREAD; Epic = Rare × EPIC_LINE (Epic substats too, see SLOTS).
+const LINE_SPREAD=0.05, EPIC_LINE=1.1;
+const AFF_MID={dmg:['damage',.06,.09],aspd:['attack speed',.04,.06],crit:['crit chance',.02,.03],cdmg:['crit damage',.15,.225],
+ hp:['max HP',.05,.075],block:['block chance',.02,.03],armour:['armour',.03,.045],regen:['HP regen/s',.0045,.0075]};
+const lineRange=m=>[m*(1-LINE_SPREAD),m*(1+LINE_SPREAD)];
+const AFF=Object.fromEntries(Object.entries(AFF_MID).map(([k,[n,u,r]])=>[k,{n,r:[lineRange(u),lineRange(r),lineRange(r).map(v=>v*EPIC_LINE)]}]));
+// Tier = the world an item dropped in (its item level): T1 on Earth, T2 on Mars ..., at most TIER.max. Line values grow linearly from ×1 (T1) to ×TIER.top.
+// A line rolled at STAR_ROLL or more shows a gold ★ (any tier).
+const TIER={max:10,top:1.35}, STAR_ROLL=0.9;
+const tierAt=ilvl=>Math.min(TIER.max,Math.floor(Math.max(0,ilvl)/(CHAPTERS_PER_WORLD*STAGES_PER_CHAPTER))+1);
+const tierMult=t=>1+(TIER.top-1)*(t-1)/(TIER.max-1);
+const lineVal=(it,l)=>{const [lo,hi]=AFF[l.key].r[Math.max(1,it.rar)-1];return (lo+l.roll*(hi-lo))*tierMult(l.tier);};
+// Main stats and substats roll within ± MAIN_ROLL of their value
+const MAIN_ROLL=0.03;
 // Item slots: the item kinds that fit, the main stat (grows with item level, except mainScale:'flat') and its base at item level 0 and rarity ×1,
-// the substat by rarity (subR; aspdType = the weapon type's attack speed, no roll), the bonus-line pool and the drop weight (kinds in a slot share it).
+// the substat by rarity (subR, Epic = Rare × EPIC_LINE; aspdType = the weapon type's attack speed, no roll), the bonus-line pool and the drop weight (kinds in a slot share it).
 // Main stats: dmg = weapon damage, hpFlat = max HP added to the hero's 100, cdmg = crit damage. Substats: block, armour, crit, regen.
 const SLOTS=[
  {id:'weapon', n:'Weapon', kinds:['greatsword','blunt'],main:'dmg',   base:10,  sub:'aspdType',                          pool:['dmg','aspd','crit','cdmg'],          drop:25},
- {id:'offhand',n:'Offhand',kinds:['shield'],            main:'hpFlat',base:30,  sub:'block', subR:[0.10,0.12,0.14,0.16],  pool:['hp','armour','block','regen','util'],drop:15},
- {id:'armour', n:'Armour', kinds:['armour'],            main:'hpFlat',base:30,  sub:'armour',subR:[0.03,0.04,0.05,0.07],  pool:['hp','armour','regen'],               drop:15},
- {id:'helmet', n:'Helmet', kinds:['helmet'],            main:'hpFlat',base:15,  sub:'crit',  subR:[0.02,0.025,0.03,0.04], pool:['crit','cdmg','armour','util'],       drop:15},
- {id:'boots',  n:'Boots',  kinds:['boots'],             main:'hpFlat',base:15,  sub:'regen', subR:[0.003,0.004,0.005,0.007],pool:['aspd','hp','armour','regen','util'],drop:15},
- {id:'ring',   n:'Ring',   kinds:['ring'],              main:'cdmg',  base:0.10,sub:'crit',  subR:[0.015,0.02,0.025,0.03],pool:['dmg','aspd','crit','cdmg','util'],  drop:15,mainScale:'flat'}];
+ {id:'offhand',n:'Offhand',kinds:['shield'],            main:'hpFlat',base:30,  sub:'block', subR:[0.10,0.12,0.14,0.154],  pool:['hp','armour','block','regen'],drop:15},
+ {id:'armour', n:'Armour', kinds:['armour'],            main:'hpFlat',base:30,  sub:'armour',subR:[0.03,0.04,0.05,0.055],  pool:['hp','armour','regen'],               drop:15},
+ {id:'helmet', n:'Helmet', kinds:['helmet'],            main:'hpFlat',base:15,  sub:'crit',  subR:[0.02,0.025,0.03,0.033], pool:['crit','cdmg','armour'],       drop:15},
+ {id:'boots',  n:'Boots',  kinds:['boots'],             main:'hpFlat',base:15,  sub:'regen', subR:[0.003,0.004,0.005,0.0055],pool:['aspd','hp','armour','regen'],drop:15},
+ {id:'ring',   n:'Ring',   kinds:['ring'],              main:'cdmg',  base:0.10,sub:'crit',  subR:[0.015,0.02,0.025,0.0275],pool:['dmg','aspd','crit','cdmg'],  drop:15,mainScale:'flat'}];
 const SLOT=Object.fromEntries(SLOTS.map(s=>[s.id,s])),slotOf=kind=>WEP[kind]?'weapon':SLOTS.find(s=>s.kinds.includes(kind)).id;// any weapon type goes in the weapon slot
-// A Utility line ('util' in a pool) rolls gold, XP or drops with equal odds; an item has at most one.
-const UTILITY=['gold','xp','drop'];
 // A bag item counts as an upgrade (▲) when it would raise Power by more than this (0.005 = 0.5%)
 const UPGRADE_MIN=1.005;
-function rollAffixes(kind,rar,n=rar){const pool=[...SLOT[slotOf(kind)].pool],a={};
- for(let k=0;k<n&&pool.length;k++){let key=pool.splice(Math.random()*pool.length|0,1)[0];if(key==='util')key=UTILITY[Math.random()*UTILITY.length|0];a[key]=affRoll(key,rar);}
+// n random lines from the item's slot pool, each with a fresh roll, at the given tier
+function rollLines(kind,rar,n,tier){const pool=[...SLOT[slotOf(kind)].pool],a=[];
+ for(let k=0;k<n&&pool.length;k++)a.push({key:pool.splice(Math.random()*pool.length|0,1)[0],roll:Math.random(),tier});
  return a;}
-const affText=(k,v)=>`+${(v*100).toFixed(v<0.1&&k==='regen'?1:0)}% ${AFF[k].n}`;
+// An item's lines as {key: value}
+const lineVals=it=>Object.fromEntries((it.lines||[]).map(l=>[l.key,lineVal(it,l)]));
 const KIND_NAME={greatsword:'Greatsword',blunt:'Hammer',shield:'Shield',armour:'Armour',helmet:'Helmet',boots:'Boots',ring:'Ring'};
 // src = where mastery XP comes from (Mastery tab header)
 const PATHS={greatsword:{n:'Greatsword',src:'From greatsword damage'},shield:{n:'Shield',src:'From blocked damage (one-handed weapons only)'},blunt:{n:'Blunt',src:'From hammer damage'}};
@@ -338,6 +346,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.3',["Items now have tiers: gear from each new world is stronger (T2 on Mars, and so on)","A gold ★ marks a top roll on a bonus line","Bonus lines show one decimal, like +4.3% Crit","Compare shows how each stat changes, with one Power number","Gold, XP and drop chance lines are gone; Epics and rolls are tuned to match","Avg item level shows under your hero"]],
  ['0.5.2',["A bigger arena: the empty skills row and the stage arrows are gone; use the Map to change stage","Auto-push is now a small toggle on the stage panel (cyan when on)","Salvage: selected items get a red edge and a ✓ inside the tile"]],
  ['0.5.1',["Gear tab redone: a bigger bag, and tapping a slot lists every item that fits, best first","Tap an item to compare it side by side with what you wear, with your new stats","New Sort & filter and Auto-salvage sheets; Auto-salvage can now skip items close to your level","On a PC the gear tab opens wide, with the bag next to Leo","Map: tap a planet to land on it. Settings: Copy run stats, to share your run"]],
  ['0.5.0',["Equipment update, part 1: six slots. Leo can now wear armour, a helmet, boots and a ring","Every item has a main stat and a substat; armour reduces the damage you take","A Power number sums up how strong you are, and every item shows how much it would change it","Equip best puts on your strongest items in one tap","Stats moved to Gear › Stats","Two-handed weapons now roll an extra bonus line instead of extra HP"]],

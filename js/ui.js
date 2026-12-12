@@ -70,24 +70,39 @@ const lockSvg=(on,s=14)=>lineIcon(`<rect x="6" y="11" width="12" height="9"/><pa
 const handText=it=>WEP[it.kind]?(WEP[it.kind].twoHand?'Two-handed':'One-handed'):KIND_NAME[it.kind];
 // Item tiles (bag, slots, slot panel rows, Compare cards) share one look, .tile in style.css: 1px rarity edge fading down, cut corners,
 // dark fill with a soft rarity glow. Marks: item level bottom left, ▲ upgrade top left, NEW bottom right, padlock.
-const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.fresh?'<span class="tnew">NEW</span>':''}`;
+// A gold ★ (top right, left of the padlock) when one of its lines is a top roll.
+const hasStar=it=>(it.lines||[]).some(l=>l.roll>=STAR_ROLL);
+const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${hasStar(it)?'<span class="tst" aria-label="top roll">★</span>':''}${it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.fresh?'<span class="tnew">NEW</span>':''}`;
 const tileBox=(it,cls='',s=32)=>`<span class="tile ${cls}" style="--rc:${RAR[it.rar].c}" aria-hidden="true">${tileIn(it,false,s)}</span>`;
 // A bag tile: tap opens Compare (in salvage mode: select it)
 function tile(it,salv){const up=isUpgrade(it),sel=salv&&R.salv.has(it.id),off=salv&&it.locked;
  const lab=`${itemName(it)}, iLvl ${it.ilvl}${up?', upgrade':''}${it.locked?', locked':''}${it.fresh?', new':''}${sel?', selected':''}`;
  return `<button class="tile${sel?' sel':''}" style="--rc:${RAR[it.rar].c}" data-a="${salv?'salvSel':'cmp'}" data-id="${it.id}" aria-label="${lab}"${off?' disabled':''}${salv?` aria-pressed="${sel}"`:''}>
   ${tileIn(it,up)}${sel?'<span class="tck"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></span>':''}</button>`;}
+// Average item level of the items that count (worn)
+const avgIlvl=()=>{const w=worn(S.equip);return w.length?Math.round(w.reduce((a,it)=>a+it.ilvl,0)/w.length):0;};
 // Item stat values as shown (weapon damage includes the weapon type's multiplier)
 const pct1=x=>trim1(x*100)+'%';
 const STAT_ROW={dmg:['Damage',it=>it.main*WEP[it.kind].mult,x=>'+'+fmt(x),'Dmg'],hpFlat:['Max HP',it=>it.main,x=>'+'+fmt(x),'HP'],cdmg:['Crit damage',it=>it.main,x=>'+'+pct1(x),'Crit dmg'],
  aspdType:['Attack speed',it=>it.sub,x=>+x.toFixed(2)+'/s'],block:['Block',it=>it.sub,pct1],armour:['Armour',it=>it.sub,pct1],
  crit:['Crit chance',it=>it.sub,pct1],regen:['Regen',it=>it.sub,x=>trim1(x*100)+'%/s']};
-const LINE_SHORT={dmg:'Damage',aspd:'Speed',crit:'Crit',cdmg:'Crit dmg',hp:'HP',armour:'Armour',block:'Block',regen:'Regen',gold:'Gold',xp:'XP',drop:'Drops'};
-// Every line of an item: main stat, substat, then its bonus lines
-function itemLines(it){const sl=SLOT[it.slot],r=k=>{const [n,v,f]=STAT_ROW[k];return `<span class="il"><span>${n}</span><b>${f(v(it))}</b></span>`;};
- return r(sl.main)+r(sl.sub)+Object.entries(it.aff||{}).map(([k,v])=>`<span class="il line"><span>${affText(k,v)}</span></span>`).join('');}
-// One short line for a slot panel row: the main stat and the names of the bonus lines
-const itemSummary=it=>{const [,v,f,sh]=STAT_ROW[SLOT[it.slot].main];return [`${sh} ${f(v(it))}`,...Object.keys(it.aff||{}).map(k=>LINE_SHORT[k])].join(' · ');};
+const LINE_N={dmg:'Damage',aspd:'Speed',crit:'Crit',cdmg:'Crit dmg',hp:'HP',armour:'Armour',block:'Block',regen:'Regen'};
+// A bonus line: "+4.3% Crit ★ T2" (one decimal; the tier tag from T2, in its world's colour, filled from T5). cls: 'only' = the other item
+// lacks this line (Compare); d = the change shown after it (Compare's New card)
+const v1=x=>(Math.round(x*1000)/10).toFixed(1),lineStar=l=>l.roll>=STAR_ROLL?'<i class="lst" aria-label="top roll">★</i>':'';
+const tierTag=t=>t>=2?`<i class="ltt${t>=5?' hot':''}" style="--tc:var(--t${t})">T${t}</i>`:'';
+const lineHtml=(it,l,cls='',d='')=>`<span class="ln ${cls}"><b>+${v1(lineVal(it,l))}%</b><span class="nm">${LINE_N[l.key]}</span>${lineStar(l)}${tierTag(l.tier)}${d}</span>`;
+// A change in Compare: green ▲ or red ▼ with the amount (nothing when it rounds to no change)
+const dl=(d,f)=>{if(f(Math.abs(d))===f(0))return '';return `<span class="dl ${d>0?'up':'dn'}"><i>${d>0?'▲':'▼'}</i>${f(Math.abs(d))}</span>`;};
+const noPlus=f=>x=>f(x).replace(/^\+/,'');
+// Main stat big, substat small under it; with o (the worn item) each shows its change
+function mainHtml(it,o){const sl=SLOT[it.slot],[n,v,f,sh]=STAT_ROW[sl.main],[sn,sv,sf]=STAT_ROW[sl.sub];
+ return `<div class="mst"><span class="mv">${f(v(it))}<small>${sh==='HP'?'HP':sh==='Dmg'?'Damage':n}</small>${o?dl(v(it)-v(o),noPlus(f)):''}</span>`
+  +`<span class="sv"><b>${sf(sv(it))}</b> ${sn==='Attack speed'?'speed':sn.toLowerCase()}${o?dl(sv(it)-sv(o),noPlus(sf)):''}</span></div>`;}
+const itemLines=it=>mainHtml(it)+`<div class="lns">${(it.lines||[]).map(l=>lineHtml(it,l)).join('')}</div>`;
+// One short line for a slot panel row: the main stat, how many lines, ★ when one is a top roll
+const itemSummary=it=>{const [,v,f,sh]=STAT_ROW[SLOT[it.slot].main],n=(it.lines||[]).length;
+ return `<span class="rsum"><b>${f(v(it))}</b> ${sh}${n?` · ${n} line${n>1?'s':''}`:''}${hasStar(it)?' <i class="lst">★</i>':''}</span>`;};
 const itemTitle=it=>`${RAR[it.rar].n} ${KIND_NAME[it.kind].toLowerCase()}`;
 // Power change as shown: +184 ▲ (green), −3 ▼ (red), 0 (muted)
 function powDelta(d){d=Math.round(d);return d>0?`<b class="up">+${fmt(d)} ▲</b>`:d<0?`<b class="down">−${fmt(-d)} ▼</b>`:'<b class="zero">0</b>';}
@@ -114,22 +129,17 @@ function slotView(sid){const it=S.equip[sid],sl=SLOT[sid];
    <span class="rp">${powDelta(d.get(x.id))}<small>Power</small></span></button>`).join('');
  return gsHead(sl.n)+`<div class="gsc"><div class="eqcard">${it?`${tileBox(it)}<div class="eqi"><span class="lab">Equipped</span><b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${itemLines(it)}</div>`:'<p class="small">Nothing equipped</p>'}</div>
   <div class="gsrow"><span class="sgrp">In your bag · ${list.length}</span><button class="chip" data-a="gsSort"><span>${uiIcon('sort')}${SORTS.find(x=>x[0]===S.bagSort)[1]}</span></button></div>
-  <div class="ilist">${rows||'<p class="small">Nothing in your bag fits this slot.</p>'}</div>${rows?'<p class="small">Tap an item to compare it with what you wear.</p>':''}</div>`;}
-// Compare: what you wear against the new item; Power and every stat total that changes (stats() before and after)
-const bonusP=x=>'+'+pct1(x-1),regenF=x=>trim1(x*100)+'%/s',apsF=x=>x.toFixed(2)+'/s';
-const CMP_STATS=[['hp','Max HP',fmt],['dmg','Damage',fmt],['aps','Attack speed',apsF],['crit','Crit chance',pct1],['critMult','Crit damage',bonusP,pct1],
- ['block','Block',pct1],['armour','Armour',pct1],['regen','Regen',regenF],['goldM','Gold',bonusP,pct1],['xpM','XP',bonusP,pct1],['dropM','Drops',bonusP,pct1],
- ['dps','DPS',fmt],['tough','Toughness',fmt]];// key, name, value format, change format (default: the value format)
-const cmpVal=(k,st)=>k==='dps'?dpsOf(st):k==='tough'?toughOf(st):st[k];
-function cmpRows(it){const s0=stats(),s1=stats({...S.equip,[it.slot]:it});
- return CMP_STATS.map(([k,n,f,df=f])=>{const a=cmpVal(k,s0),b=cmpVal(k,s1);if(f(a)===f(b))return '';const g=b>a;
-  return `<div class="crow" data-k="${k}"><b>${n}</b><span class="o">${f(a)}</span><i>→</i><span class="n">${f(b)}</span><span class="${g?'up':'down'}">${g?'+':'−'}${df(Math.abs(b-a))}</span></div>`;}).join('');}
-const cmpCard=(it,lab,cls)=>`<div class="ccard ${cls}"><span class="lab">${lab}</span>${it?`${tileBox(it,'big',48)}<b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b><span class="small">Item level ${it.ilvl}</span><div class="ils">${itemLines(it)}</div>`:'<span class="cempty">Empty</span>'}</div>`;
+  <div class="ilist">${rows||'<p class="small">Nothing in your bag fits this slot.</p>'}</div></div>`;}
+// Compare: two cards (lines the other item lacks are marked; the New card shows the change of each stat, and the lines it loses crossed out)
+// and one Power bar: the change, big, and the new total.
+function cmpCard(it,o,lab,cls){if(!it)return `<div class="ccard ${cls}"><span class="lab">${lab}</span><span class="cempty">Empty</span></div>`;
+ const nw=cls==='nw',ok=new Set((o?.lines||[]).map(l=>l.key)),mine=new Set((it.lines||[]).map(l=>l.key)),ov=o?lineVals(o):{};
+ const rows=(it.lines||[]).map(l=>lineHtml(it,l,o&&!ok.has(l.key)?'only':'',nw?dl(lineVal(it,l)-(ov[l.key]||0),v1):'')).join('')
+  +(nw&&o?(o.lines||[]).filter(l=>!mine.has(l.key)).map(l=>`<span class="ln lost"><b>—</b><span class="nm">${LINE_N[l.key]}</span>${dl(-ov[l.key],v1)}</span>`).join(''):'');
+ return `<div class="ccard ${cls}"><span class="lab">${lab}</span>${tileBox(it,'big',48)}<b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${nw?mainHtml(it,o):mainHtml(it)}<div class="lns">${rows}</div></div>`;}
 function cmpView(v){const it=findItem(v.id),cur=S.equip[it.slot],p0=powerOf(stats()),p1=powerOf(stats({...S.equip,[it.slot]:it})),d=Math.round(p1-p0);
- const rows=cmpRows(it);
- return gsHead('Compare',v.from==='slot'?SLOT[it.slot].n:'Bag')+`<div class="gsc"><div class="cmpc">${cmpCard(cur,'Equipped','eq')}<i class="vs">VS</i>${cmpCard(it,'New','nw')}</div>
-  <div class="cpow ${d>0?'up':d<0?'down':''}"><b>Power</b><span class="o">${fmt(Math.round(p0))}</span><i>→</i><span class="n">${fmt(Math.round(p1))}</span><span class="d">${d>0?'+':d<0?'−':'±'}${fmt(Math.abs(d))}</span></div>
-  <p class="sgrp">Your stats if you equip it</p><div class="crows">${rows||'<p class="small">No stat changes.</p>'}</div>${rows?'<p class="small">Only stats that change are listed.</p>':''}</div>
+ return gsHead('Compare',v.from==='slot'?SLOT[it.slot].n:'Bag')+`<div class="gsc"><div class="cmpc">${cmpCard(cur,it,'Equipped','eq')}<i class="vs">VS</i>${cmpCard(it,cur,'New','nw')}</div>
+  <div class="cpow ${d>0?'up':d<0?'down':''}"><span class="pl">Power</span><span class="pd">${d>0?'+':d<0?'−':'±'}${fmt(Math.abs(d))}</span><span class="pn">${fmt(Math.round(p1))}</span></div></div>
   <div class="gsbtns"><button class="btn gold" data-a="equip" data-id="${it.id}">Equip</button>
   <button class="btn lockb" data-a="lock" data-id="${it.id}" aria-pressed="${!!it.locked}" aria-label="${it.locked?'Unlock item':'Lock item'}">${lockSvg(it.locked,18)}</button>
   <button class="btn" data-a="salv" data-id="${it.id}"${it.locked?' disabled':''}>Salvage +${fmt(salvageGold(it.ilvl,it.rar))} g</button></div>`;}
@@ -171,31 +181,27 @@ const affordableTrain=()=>Object.keys(TRAIN).filter(k=>!(TRAIN[k].max&&S.trainin
 function trainMarker(){const A=affordableTrain(),seen=new Set([...(R.trainSeen||[])].filter(k=>A.includes(k)));
  if(panelShown()&&tab==='hero')A.forEach(k=>seen.add(k));R.trainSeen=seen;return A.some(k=>!seen.has(k));}
 const pc=x=>Math.round(x*100)+'%',sgn=(x,f)=>(x<-1e-9?'−':'+')+f(Math.abs(x)),trim1=x=>+x.toFixed(1);
-// Gear › Stats: Power on top, then rows in three groups (value and a one-line note). Tap a row to open its breakdown: sources
+// Gear › Stats: Power on top, then rows in two groups (value and a one-line note). Tap a row to open its breakdown: sources
 // that add up to the total. Only "Without gear" and "From gear" for now (without gear = starter gear, see baseEquip); training,
 // mastery and similar can be added later as more entries in statSources() without changing the layout.
 // v: value from a stats() result · f: shown total · d: shown part (sign added) · note: the line under the name
-const bonus=k=>({v:st=>st[k]-1,f:x=>'+'+pc(x),d:pc,note:()=>'from bonus lines'});
 const wornMain=k=>worn(S.equip).reduce((t,it)=>t+(SLOT[it.slot].main===k?it.main:0),0);
 const STAT_T={
  dmg:{n:'Damage',f:fmt,note:()=>{const w=S.equip.weapon;return `×${trim1(1+0.1*S.training.str)} from training, ×${WEP[w.kind].mult} ${WEP[w.kind].n}`;}},
  aps:{n:'Attack speed',f:x=>x.toFixed(2)+'/s',note:()=>`${WEP[S.equip.weapon.kind].n} ${WEP[S.equip.weapon.kind].aps}/s, +${S.training.haste*5}% Haste`},
  crit:{n:'Crit chance',f:pc,note:()=>`cap ${pc(CAPS.crit)}`},
  critMult:{n:'Crit damage',v:st=>st.critMult-1,f:x=>'+'+pc(x),d:pc,note:()=>'extra damage on a crit'},
- dps:{n:'DPS',v:dpsOf,f:fmt,note:()=>'all of the above'},
  hp:{n:'Max HP',f:fmt,note:()=>`100 + ${fmt(wornMain('hpFlat'))} from items, then bonuses`},
  block:{n:'Block',f:pc,note:()=>twoHanded()?'your shield is unused with this weapon':`cap ${pc(CAPS.block)}`},
  armour:{n:'Armour',f:pc,note:()=>`less damage from each hit · cap ${pc(CAPS.armour)}`},
- regen:{n:'Regen',f:x=>trim1(x*100)+'%/s',note:()=>'of max HP'},
- goldM:{n:'Gold',...bonus('goldM')},xpM:{n:'XP',...bonus('xpM')},dropM:{n:'Drops',...bonus('dropM')}};
-const STAT_GROUPS=[['Offence',['dmg','aps','crit','critMult','dps']],['Defence',['hp','block','armour','regen','lifesteal']],['Utility',['goldM','xpM','dropM']]];
+ regen:{n:'Regen',f:x=>trim1(x*100)+'%/s',note:()=>'of max HP'}};
+const STAT_GROUPS=[['Offence',['dmg','aps','crit','critMult']],['Defence',['hp','block','armour','regen']]];
 const statVal=(k,st)=>(STAT_T[k].v||(x=>x[k]))(st);
 function statSources(k){const t=statVal(k,stats()),b=statVal(k,stats(baseEquip()));return[{n:'Without gear',v:b},{n:'From gear',v:t-b,gear:true}];}
-function statRow(k){if(k==='lifesteal')return `<div class="statrow off"><span class="stn"><b>Lifesteal</b><span class="small">arrives with bonus lines</span></span><span class="sv">—</span></div>`;
- const s=STAT_T[k],t=statVal(k,stats()),open=R.statOpen===k;
+function statRow(k){const s=STAT_T[k],t=statVal(k,stats()),open=R.statOpen===k;
  const parts=open?`<span class="sbd">${statSources(k).map(p=>`<span class="${p.gear?'gear':''}"><span>${p.n}</span><b data-v="${p.v}">${p.gear?sgn(p.v,s.d||s.f):s.f(p.v)}</b></span>`).join('')}</span>`:'';
  return `<button class="statrow${open?' open':''}" data-a="stat" data-k="${k}" data-total="${t}" aria-expanded="${open}"><span class="shd"><span class="stn"><b>${s.n}</b><span class="small">${s.note()}</span></span><span class="sv">${s.f(t)}</span></span>${parts}</button>`;}
-const powerHtml=()=>`<div class="powcard"><span class="pwl">Power</span><b class="pwv" id="power">${fmt(powerOf(stats()))}</b><span class="small">DPS × √toughness · gold, XP and drops don't count</span></div>`;
+const powerHtml=()=>`<div class="powcard"><span class="pwl">Power</span><b class="pwv" id="power">${fmt(powerOf(stats()))}</b></div>`;
 function statsHtml(){return `<div class="gtop"><button class="btn back" data-a="gearView" data-k="">${uiIcon('left')}Equipment</button></div>${powerHtml()}
   <div class="scroll">${STAT_GROUPS.map(([g,ks])=>`<p class="sgrp">${g}</p><div class="stlist">${ks.map(statRow).join('')}</div>`).join('')}
   <p class="small shint">Tap a stat to see where it comes from</p></div>`;}
@@ -249,7 +255,7 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
    // phones: one column (header, doll, Equip best | Stats, bag header, bag); from 900px wide: doll left, bag right (style.css)
    html=`<div class="gleft"><div class="ghead"><h2>Equipment</h2><span class="pwl">Power <b>${fmt(powerOf(st))}</b></span><button class="xbtn" data-a="gearClose" aria-label="Close equipment">${uiIcon('x')}</button></div>
     <div class="doll">${col(['helmet','armour','boots'])}
-    <div class="dmid"><i class="leo" style="background-image:url(${SPRITE_DIR+SPRITES.hero[heroSheet(S.equip.weapon.kind)].file})" aria-hidden="true"></i></div>
+    <div class="dmid"><i class="leo" style="background-image:url(${SPRITE_DIR+SPRITES.hero[heroSheet(S.equip.weapon.kind)].file})" aria-hidden="true"></i><span class="avgil">Avg iL<b>${avgIlvl()}</b></span></div>
     ${col(['weapon','offhand','ring'])}</div>
    <div class="gbtns"><button class="btn" data-a="equipBest">${lineIcon('<path d="M12 3v12M6 9l6 6 6-6M5 20h14"/>')}Equip best</button><button class="btn" data-a="gearView" data-k="stats">${lineIcon('<path d="M6 20V11M12 20V5M18 20v-6"/>')}Stats</button></div></div>
    <div class="gright"><div class="baghead"><span class="bagn${full?' full':''}">Bag <b>${S.inv.length} / ${invCap()}</b></span>

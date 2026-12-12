@@ -124,11 +124,11 @@ Weight among unlocked events. Wait = seconds before they arrive (0: at once, no 
 | Slot | Kinds | Main stat | Base | Substat | Substat by rarity (C / U / R / E) | Bonus line pool | Drop weight |
 |---|---|---|---|---|---|---|---|
 | Weapon | Greatsword, Hammer | Damage | 10 | Attack speed | weapon type's attacks/s | damage, attack speed, crit chance, crit damage | 25 (25%) |
-| Offhand | Shield | Max HP | 30 | Block | 10% / 12% / 14% / 16% | max HP, armour, block chance, HP regen/s, Utility | 15 (15%) |
-| Armour | Armour | Max HP | 30 | Armour | 3.0% / 4.0% / 5.0% / 7.0% | max HP, armour, HP regen/s | 15 (15%) |
-| Helmet | Helmet | Max HP | 15 | Crit chance | 2.0% / 2.5% / 3.0% / 4.0% | crit chance, crit damage, armour, Utility | 15 (15%) |
-| Boots | Boots | Max HP | 15 | Regen (max HP/s) | 0.3% / 0.4% / 0.5% / 0.7% | attack speed, max HP, armour, HP regen/s, Utility | 15 (15%) |
-| Ring | Ring | Crit damage | 10% (flat) | Crit chance | 1.5% / 2.0% / 2.5% / 3.0% | damage, attack speed, crit chance, crit damage, Utility | 15 (15%) |
+| Offhand | Shield | Max HP | 30 | Block | 10% / 12% / 14% / 15% | max HP, armour, block chance, HP regen/s | 15 (15%) |
+| Armour | Armour | Max HP | 30 | Armour | 3.0% / 4.0% / 5.0% / 5.5% | max HP, armour, HP regen/s | 15 (15%) |
+| Helmet | Helmet | Max HP | 15 | Crit chance | 2.0% / 2.5% / 3.0% / 3.3% | crit chance, crit damage, armour | 15 (15%) |
+| Boots | Boots | Max HP | 15 | Regen (max HP/s) | 0.3% / 0.4% / 0.5% / 0.5% | attack speed, max HP, armour, HP regen/s | 15 (15%) |
+| Ring | Ring | Crit damage | 10% (flat) | Crit chance | 1.5% / 2.0% / 2.5% / 2.8% | damage, attack speed, crit chance, crit damage | 15 (15%) |
 
 | iLvl | Growth | Weapon main | Offhand main | Armour main | Helmet main | Boots main | Salvage (gold) |
 |---|---|---|---|---|---|---|---|
@@ -152,25 +152,24 @@ Common items at the middle roll; other rarities multiply the main stat. Weapon m
 | Common | 70.0% | 49.0% | ×1 | 0 |
 | Uncommon | 22.0% | 35.6% | ×1.3 | 1 |
 | Rare | 7.0% | 13.4% | ×1.7 | 2 |
-| Epic | 1.0% | 2.0% | ×2.3 | 3 |
+| Epic | 1.0% | 2.0% | ×1.9 | 3 |
 
 ### Bonus lines
 
-Each rarity tier adds one line (Common none, Epic three); two-handed weapons roll one more. Lines are rolled without repeats from the slot's pool; a Utility line rolls gold found or XP gained or item drop chance (equal odds), at most one per item. The range depends on the item's rarity.
+Each rarity tier adds one line (Common none, Epic three); two-handed weapons roll one more. Lines are rolled without repeats from the slot's pool. Each line keeps its roll (0–1) and tier: value = (min + roll × (max − min)) × tier multiplier. Ranges are the middle value ± 5%; Epic = Rare × 1.1. A roll of 0.9 or more shows ★. Main stats and substats roll within ± 3%.
+
+Tier = the world the item dropped in (item level ÷ 50, T1 on Earth), at most T10. Multipliers: T1 ×1.000, T2 ×1.039, T3 ×1.078, T4 ×1.117, T5 ×1.156, T6 ×1.194, T7 ×1.233, T8 ×1.272, T9 ×1.311, T10 ×1.350.
 
 | Line | Slots | Uncommon | Rare | Epic |
 |---|---|---|---|---|
-| damage | Weapon, Ring | 4%–8% | 6%–12% | 10%–18% |
-| attack speed | Weapon, Boots, Ring | 3%–5% | 4%–8% | 7%–12% |
-| crit chance | Weapon, Helmet, Ring | 1%–3% | 1%–5% | 4%–9% |
-| crit damage | Weapon, Helmet, Ring | 10%–20% | 15%–30% | 25%–45% |
-| max HP | Offhand, Armour, Boots | 3%–7% | 5%–10% | 8%–15% |
-| block chance | Offhand | 1%–3% | 2%–4% | 3%–6% |
-| armour | Offhand, Armour, Helmet, Boots | 2%–4% | 3%–6% | 5%–8% |
-| HP regen/s | Offhand, Armour, Boots | 0.3%–0.6% | 0.5%–1.0% | 0.8%–1.5% |
-| gold found | Offhand, Helmet, Boots, Ring | 5%–10% | 8%–15% | 12%–25% |
-| item drop chance | Offhand, Helmet, Boots, Ring | 5%–12% | 10%–20% | 15%–30% |
-| XP gained | Offhand, Helmet, Boots, Ring | 3%–7% | 5%–10% | 8%–15% |
+| damage | Weapon, Ring | 5.7%–6.3% | 8.5%–9.4% | 9.4%–10.4% |
+| attack speed | Weapon, Boots, Ring | 3.8%–4.2% | 5.7%–6.3% | 6.3%–6.9% |
+| crit chance | Weapon, Helmet, Ring | 1.9%–2.1% | 2.8%–3.1% | 3.1%–3.5% |
+| crit damage | Weapon, Helmet, Ring | 14.2%–15.8% | 21.4%–23.6% | 23.5%–26.0% |
+| max HP | Offhand, Armour, Boots | 4.8%–5.3% | 7.1%–7.9% | 7.8%–8.7% |
+| block chance | Offhand | 1.9%–2.1% | 2.8%–3.1% | 3.1%–3.5% |
+| armour | Offhand, Armour, Helmet, Boots | 2.8%–3.1% | 4.3%–4.7% | 4.7%–5.2% |
+| HP regen/s | Offhand, Armour, Boots | 0.43%–0.47% | 0.71%–0.79% | 0.78%–0.87% |
 
 ### Power
 
@@ -329,7 +328,7 @@ Starts with 30 slots. Each row adds 5, up to 10 rows. Row cost: 2,000 × 4^(rows
 
 ## Drops
 
-- Normal kill: 3% × the role's drop multiplier × (1 + item drop chance stats).
+- Normal kill: 3% × the role's drop multiplier.
 - Weapon type is random (greatsword, hammer or shield, equal odds). Rarity uses the table above.
 - A drop below the auto-salvage setting, or one that doesn't fit in a full bag, turns into its salvage gold. Epics always go into the bag.
 

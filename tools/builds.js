@@ -21,13 +21,13 @@ function pickCombos(w){const slots=pathsOf(w).flatMap(p=>msFor(p).map(ms=>({p,ms
  if(total<=PICK_COMBOS)for(let n=0;n<total;n++){let k=n;add(o=>{const id=o[k%o.length];k=Math.floor(k/o.length);return id;});}
  else while(out.length<PICK_COMBOS)add(o=>o[Math.floor(rnd()*o.length)]);
  return out;}
-// All builds: {id, seed, weapon, picks:{path:{milestone:id}}, gear:[{kind,rar,aff}], train}. Every pick combination plays with every training
+// All builds: {id, seed, weapon, picks:{path:{milestone:id}}, gear:[{kind,rar,lines}], train}. Every pick combination plays with every training
 // profile, each time with its own gear. per = only this many builds per weapon, spread evenly over the combinations.
 function makeBuilds(per){const out=[],profiles=Object.keys(TRAIN_PROFILES);
  Object.keys(WEP).forEach((w,wi)=>{const combos=pickCombos(w),list=per?Array.from({length:per},(_,k)=>[Math.round(k*(combos.length-1)/Math.max(1,per-1)),profiles[k%profiles.length]])
    :combos.flatMap((_,c)=>profiles.map(t=>[c,t]));
   for(const [c,train] of list){const seed=(wi+1)*10000+c*10+profiles.indexOf(train),rnd=buildRnd(seed);
-   const gear=withRandom(rnd,()=>slotsFor(w).map(kind=>{let r=Math.random(),rar=BUILD_RAR[0][0];for(const [x,p] of BUILD_RAR){rar=x;if((r-=p)<0)break;}return{kind,rar,aff:rollAffixes(kind,rar,rar+(WEP[kind]?.twoHand?1:0))};}));
+   const gear=withRandom(rnd,()=>slotsFor(w).map(kind=>{let r=Math.random(),rar=BUILD_RAR[0][0];for(const [x,p] of BUILD_RAR){rar=x;if((r-=p)<0)break;}return{kind,rar,lines:rollLines(kind,rar,rar+(WEP[kind]?.twoHand?1:0),1)};}));
    out.push({id:`${w}-${c}-${train}`,seed,weapon:w,picks:combos[c],gear,train});}});
  return out;}
 function spendTraining(profile,gold){const T=Object.fromEntries(ALL_TRAINING.map(k=>[k,0]));
@@ -86,7 +86,7 @@ function progressionHash(){const at=[0,1,9,10,25,50,99],v=[[enemyHp,enemyDmg,gol
 function heroAt(cp,w){const h=cp.by?.[w];return h?{...cp,...h,mastery:{...cp.mastery,...h.mastery}}:cp;}
 // Puts the build at a checkpoint: a fresh save with the checkpoint's hero, the build's gear, training and the picks that are open there.
 function setBuild(b,cp){const h=heroAt(cp,b.weapon);S=newState();S.sound=false;S.level=h.level;S.training=spendTraining(b.train,h.gold);S.autoSalvR=[true,true,true,false];S.inv=[];
- for(const g of b.gear){const it=withRandom(()=>0.5,()=>makeItem(g.kind,h.ilvl,MAIN_RAR));it.rar=g.rar;it.aff={...g.aff};S.equip[it.slot]=it;}
+ for(const g of b.gear){const it=withRandom(()=>0.5,()=>makeItem(g.kind,h.ilvl,MAIN_RAR));it.rar=g.rar;it.lines=g.lines.map(l=>({...l,tier:tierAt(h.ilvl)}));S.equip[it.slot]=it;}
  for(const p in b.picks){S.mastery[p].lvl=h.mastery[p];for(const ms in b.picks[p])if(+ms<=h.mastery[p])S.picks[p][ms]=b.picks[p][ms];}
  S.best=cp.idx-1;S.autoPush=true;R.swCd=0;Object.assign(R.hero,{attacks:0,hits:0,blocks:0,fortT:0,immune:0,atkCd:0,swing:0});R.newCh=0;R.fx=[];R.loot=[];R.dying=[];R.fails=0;R.dmgBy={};R.dmgBase=0;setIdx(cp.idx);}
 // Plays it for some minutes of game time by the bot's rules (push, and farm 120 s after a defeat), without buying, equipping or picking anything.
