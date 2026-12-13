@@ -181,14 +181,14 @@ const salvGroup=k=>{const f=SALV_CHIPS.find(c=>c[0]===k)[2];return S.inv.filter(
 const salvChipOn=k=>{const g=salvGroup(k);return g.length>0&&g.every(it=>R.salv.has(it.id));};
 function salvPicked(){const list=S.inv.filter(it=>R.salv.has(it.id)&&!it.locked);return{list,gold:list.reduce((a,it)=>a+salvageGold(it.ilvl,it.rar),0),dust:list.reduce((a,it)=>a+salvageDust(it),0)};}
 // Sub-tabs (chips at the top of a panel); which one is open per tab is remembered while the page is open (not saved).
-const SUBS={mastery:Object.keys(PATHS).map(p=>[p,PATHS[p].n])};
+const SUBS={mastery:Object.keys(PATHS).map(p=>[p,PATHS[p].n]),hero:[['train','Training'],['talents','Talents']]};
 const activePath=()=>S.equip.weapon.kind;
 const subOf=t=>R.sub?.[t]||(t==='mastery'?activePath():SUBS[t]?.[0][0]);
 const pathPending=p=>msFor(p).some(ms=>S.mastery[p].lvl>=ms&&!S.picks[p][ms]);
-const segHtml=t=>`<div class="seg">${SUBS[t].map(([k,n])=>`<button class="${subOf(t)===k?'on':''}" data-a="sub" data-k="${k}">${n}${t==='mastery'?' '+S.mastery[k].lvl:''}${t==='mastery'&&pathPending(k)?'<i class="dot" aria-label="mutation to pick"></i>':''}</button>`).join('')}</div>`;
+const segHtml=t=>`<div class="seg">${SUBS[t].map(([k,n])=>`<button class="${subOf(t)===k?'on':''}" data-a="sub" data-k="${k}">${n}${t==='mastery'?' '+S.mastery[k].lvl:''}${t==='mastery'&&pathPending(k)||k==='talents'&&talentFree()>0?`<i class="dot" aria-label="${k==='talents'?'talent point to spend':'mutation to pick'}"></i>`:''}</button>`).join('')}</div>`;
 // Training upgrade marker (runtime only): gold ▲ when a training is affordable that you haven't seen on the Hero tab.
 // A training leaves "seen" once it stops being affordable, so it only comes back when one becomes newly affordable.
-const affordableTrain=()=>Object.keys(TRAIN).filter(k=>!(TRAIN[k].max&&S.training[k]>=TRAIN[k].max)&&S.gold>=trainCost(k,S.training[k]));
+const affordableTrain=()=>Object.keys(TRAIN).filter(k=>S.gold>=trainCost(k,S.training[k]));
 function trainMarker(){const A=affordableTrain(),seen=new Set([...(R.trainSeen||[])].filter(k=>A.includes(k)));
  if(panelShown()&&tab==='hero')A.forEach(k=>seen.add(k));R.trainSeen=seen;return A.some(k=>!seen.has(k));}
 const pc=x=>Math.round(x*100)+'%',sgn=(x,f)=>(x<-1e-9?'−':'+')+f(Math.abs(x)),trim1=x=>+x.toFixed(1);
@@ -198,8 +198,8 @@ const pc=x=>Math.round(x*100)+'%',sgn=(x,f)=>(x<-1e-9?'−':'+')+f(Math.abs(x)),
 // v: value from a stats() result · f: shown total · d: shown part (sign added) · note: the line under the name
 const wornMain=k=>worn(S.equip).reduce((t,it)=>t+(SLOT[it.slot].main===k?mainOf(it):0),0);
 const STAT_T={
- dmg:{n:'Damage',f:fmt,note:()=>{const w=S.equip.weapon;return `×${trim1(1+0.1*S.training.str)} from training, ×${WEP[w.kind].mult} ${WEP[w.kind].n}`;}},
- aps:{n:'Attack speed',f:x=>x.toFixed(2)+'/s',note:()=>`${WEP[S.equip.weapon.kind].n} ${WEP[S.equip.weapon.kind].aps}/s, +${S.training.haste*5}% Haste`},
+ dmg:{n:'Damage',f:fmt,note:()=>{const w=S.equip.weapon;return `×${multTxt(trainMult('str',S.training.str))} from training, ×${WEP[w.kind].mult} ${WEP[w.kind].n}`;}},
+ aps:{n:'Attack speed',f:x=>x.toFixed(2)+'/s',note:()=>`${WEP[S.equip.weapon.kind].n} ${WEP[S.equip.weapon.kind].aps}/s, +${pc(talent('aspd'))} Swift Strikes`},
  crit:{n:'Crit chance',f:pc,note:()=>`cap ${pc(CAPS.crit)}`},
  critMult:{n:'Crit damage',v:st=>st.critMult-1,f:x=>'+'+pc(x),d:pc,note:()=>'extra damage on a crit'},
  hp:{n:'Max HP',f:fmt,note:()=>`100 + ${fmt(wornMain('hpFlat'))} from items, then bonuses`},
@@ -216,11 +216,31 @@ const powerHtml=()=>`<div class="powcard"><span class="pwl">Power</span><b class
 function statsHtml(){return `<div class="gtop"><button class="btn back" data-a="gearView" data-k="">${uiIcon('left')}Equipment</button></div>${powerHtml()}
   <div class="scroll">${STAT_GROUPS.map(([g,ks])=>`<p class="sgrp">${g}</p><div class="stlist grp">${ks.map(statRow).join('')}</div>`).join('')}
   <p class="small shint">Tap a stat to see where it comes from</p></div>`;}
-// Hero tab (Training): one card per training (level badge, effect per level and in total, buy button).
-function trainCard(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l);
- return `<div class="tcard" data-k="${k}"><div class="tinfo"><span class="tname"><b>${t.n}</b><span class="lvb">Lv ${l}${t.max?'/'+t.max:''}</span></span>
-  <span class="small">${t.d} · <span class="nw">now +${trim1(t.p*l*100)}%</span></span></div>
-  ${t.max&&l>=t.max?'<span class="maxp">Max</span>':`<button class="btn buy tbuy" data-a="train" data-k="${k}" data-cost="${c}" data-label="${fmt(c)}">${fmt(c)}</button>`}</div>`;}
+const multTxt=x=>x<1000?trim1(x):fmt(x);
+// Hero tab › Training: one card per training (level badge, total bonus, the bar to the next Breakthrough, buy and Max buttons).
+// The level that brings a Breakthrough shows ×2 on its button.
+function trainCard(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l),n=Math.floor(l/BRK.every),brk=(l+1)%BRK.every===0,step=l%BRK.every;
+ return `<div class="tcard" data-k="${k}"><div class="tinfo"><span class="tname"><b>${t.n}</b><span class="lvb">Lv ${l}</span></span>
+  <span class="small">+${t.p*100}% ${t.stat} per level · <span class="nw">now ×${multTxt(trainMult(k,l))}</span></span>
+  <span class="tbrk"><span class="bar"><i style="width:${step/BRK.every*100}%"></i></span><span class="small">${n?`Breakthrough ${n} · `:''}×${BRK.mult} at Lv ${(n+1)*BRK.every}</span></span></div>
+  <div class="tbtns"><button class="btn buy tbuy${brk?' brk':''}" data-a="train" data-k="${k}" data-cost="${c}" data-label="${brk?'×'+BRK.mult+' ':''}${fmt(c)}">${brk?'×'+BRK.mult+' ':''}${fmt(c)}</button>
+  <button class="btn tmax" data-a="trainMax" data-k="${k}"${S.gold<c?' disabled':''}>Max</button></div></div>`;}
+// Hero tab › Talents: points (free / earned, the level of the next one) and Reset, the branch bar, then the branch's talents by tier;
+// a locked tier says how many points it needs. Capstones: one of the two.
+const talentNext=()=>Math.max(TALENT_PTS.first,TALENT_PTS.first+TALENT_PTS.every*Math.ceil((S.level-TALENT_PTS.first+1)/TALENT_PTS.every));
+const TAL_TAGS={horde:'Horde · clears packs',hunter:'Hunter · bosses',race:'Race the timer',time:'Stretch the timer',active:'Active play',offline:'Time away'};
+function talentRow(x){const r=S.talents[x.id]||0,open=talentOpen(x),can=canRank(x),cap=x.t===4,sum=Object.entries(x.fx)[0],tot=x.max>1?` · <span class="nw">now ${x.d.match(/^\D?[\d.]+(%| points)?/)[0].replace(/[\d.]+/,m=>trim1(+m*r))}</span>`:'';
+ const lost=cap&&!r&&TALENTS.some(y=>y.b===x.b&&y.t===4&&S.talents[y.id]);
+ return `<div class="tcard tal${r?' on':''}${open?'':' locked'}" data-id="${x.id}"><div class="tinfo"><span class="tname"><b>${x.n}</b><span class="lvb">${r}/${x.max}</span></span>
+  <span class="small">${x.d}${x.max>1?' per rank':''}${r&&x.max>1?tot:''}</span>${x.tag?`<span class="ptag ${x.tag==='horde'||x.tag==='hunter'?x.tag:'tt'}">${TAL_TAGS[x.tag]}</span>`:''}</div>
+  ${r>=x.max?'<span class="maxp">'+(cap?'Chosen':'Max')+'</span>':lost?'<span class="maxp">Not chosen</span>':`<button class="btn buy tbuy${can?' gold':''}" data-a="talent" data-id="${x.id}"${can?'':' disabled'}>${cap?'Choose':'+1'}</button>`}</div>`;}
+function talentsHtml(){const b=R.tb||'fury',free=talentFree(),c=respecCost(),sp=talentSpent();
+ const head=`<div class="thead"><span><b class="tpts">${free}</b> free · ${talentPts()} earned<span class="small"> · next point at Lv ${talentNext()}</span></span>
+  ${sp?`<button class="btn treset" data-a="respec"${S.gold<c?' disabled':''}>Reset · ${c?fmt(c)+' g':'free'}</button>`:''}</div>`;
+ const bseg=`<div class="seg bseg">${Object.entries(BRANCHES).map(([k,v])=>`<button class="${k===b?'on':''}" data-a="tbranch" data-k="${k}">${v.n} ${talentSpent(k)}</button>`).join('')}</div>`;
+ const tiers=[1,2,3,4].map(t=>{const L=TALENTS.filter(x=>x.b===b&&x.t===t),need=TALENT_GATE[t]-talentSpent(b);
+  return `<p class="sgrp">${t===4?'Capstone · choose one':'Tier '+t}${need>0?` <span class="tneed">needs ${TALENT_GATE[t]} in ${BRANCHES[b].n}</span>`:''}</p><div class="grp">${L.map(talentRow).join('')}</div>`;}).join('');
+ return `${head}${bseg}<div class="scroll"><p class="small tbd">${BRANCHES[b].d}</p>${tiers}</div>`;}
 // Mastery tab: header, then the tree (a centre line with one row per milestone: level circle, the two mutations left
 // and right as icon nodes), then a card for the selected mutation. Node states: chosen / lost (the other option of a
 // chosen pick) / avail (can be picked now) / locked. With no node tapped yet, a waiting pick's first option is selected.
@@ -287,7 +307,7 @@ function forgeHtml(){if(!['forge','evolve','recal'].includes(R.fmode))return hub
 function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
- if(tab==='hero')html='<div class="scroll"><p class="sgrp">Training</p><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>';
+ if(tab==='hero')html=segHtml('hero')+(sub==='talents'?talentsHtml():'<div class="scroll"><p class="sgrp">Training</p><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>');
  else if(tab==='mastery')html=segHtml('mastery')+masteryHtml(sub);
  else if(tab==='forge')html=forgeHtml();
  else if(R.gearView==='stats'&&!R.salv)html=statsHtml();
@@ -346,7 +366,7 @@ function updateHud(){const st=stats(),h=R.hero;placeTopToasts();$('update').hidd
  // Gear badge: green count of upgrades; with none, a gold ▲ when a bag row is affordable
  const ups=upgrades().size,bagOk=S.bagRows<BAG.maxRows&&S.gold>=bagCost(),gb=$('gbadge');gb.hidden=!ups&&!bagOk;
  gb.textContent=ups||'▲';gb.classList.toggle('okb',!!ups);gb.classList.toggle('goldb',!ups);gb.setAttribute('aria-label',ups?'upgrades in your bag':'more bag space affordable');
- const tm=trainMarker();$('hbadge').hidden=!tm;
+ const tm=trainMarker()||talentFree()>0;$('hbadge').hidden=!tm;
  for(const b of document.querySelectorAll('[data-cost]')){const ok=S.gold>=+b.dataset.cost;b.disabled=!ok;b.classList.toggle('afford',ok);
   const t=(ok?'▲ ':'')+b.dataset.label;if(b.textContent!==t)b.textContent=t;}
  for(const b of document.querySelectorAll('[data-mbar]')){const m=S.mastery[b.dataset.mbar];b.style.width=(m.xp/mNeed(m.lvl)*100)+'%';}}

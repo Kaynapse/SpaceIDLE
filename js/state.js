@@ -13,8 +13,8 @@ function makeItem(kind,ilvl,rar){const sl=SLOT[slotOf(kind)];
 function rollKind(){let r=Math.random()*SLOTS.reduce((a,s)=>a+s.drop,0);const sl=SLOTS.find(s=>(r-=s.drop)<0)||SLOTS[SLOTS.length-1];return sl.kinds[Math.random()*sl.kinds.length|0];}
 const plain=it=>(it.lines=[],it);// the starter greatsword is plain Common, without the two-hander's extra line
 const emptySlots=()=>Object.fromEntries(SLOTS.map(s=>[s.id,null]));
-const SAVE_V=19;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
-function newState(){return{v:SAVE_V,build:VERSION,sound:true,volume:VOLUME_DEFAULT,fx:true,seenNotes:PATCH_NOTES[0][0],gold:0,dust:0,level:1,xp:0,chapter:1,stage:1,best:-1,autoPush:true,training:{str:0,vit:0,haste:0,prec:0,fer:0},autoSalvR:[false,false,false,false],autoSalvL:0,bagSort:'best',bagSlot:'all',bagRar:[true,true,true,true],bagRows:0,test:false,
+const SAVE_V=20;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
+function newState(){return{v:SAVE_V,build:VERSION,sound:true,volume:VOLUME_DEFAULT,fx:true,seenNotes:PATCH_NOTES[0][0],gold:0,dust:0,level:1,xp:0,chapter:1,stage:1,best:-1,autoPush:true,training:{str:0,vit:0},talents:{},respecs:0,autoSalvR:[false,false,false,false],autoSalvL:0,bagSort:'best',bagSlot:'all',bagRar:[true,true,true,true],bagRows:0,test:false,
  runStats:{playT:0,bossT:{},deaths:{}},
  mastery:{greatsword:{lvl:0,xp:0},shield:{lvl:0,xp:0},blunt:{lvl:0,xp:0}},picks:{greatsword:{},shield:{},blunt:{}},
  bossDay:{d:'',c:{}},equip:{...emptySlots(),weapon:plain(makeItem('greatsword',0,0)),offhand:makeItem('shield',0,0)},inv:[makeItem('blunt',0,0)],lastSave:Date.now()};}
@@ -69,6 +69,12 @@ function withDefaults(x){const d=newState();for(const k in d)if(x[k]===undefined
    delete it.aff;};
   Object.values(x.equip).forEach(fix);x.inv.forEach(fix);x.v=18;}
  if(x.v<19){x.v=19;}// v0.5.4 Forge: Stardust (dust) is filled in above (0); items without a Forge level count as +0
+ if(x.v<20){// v0.5.7 hero rework: Haste, Precision and Ferocity leave Training (they are talents now) and their gold comes back. Strength and
+  // Vitality take as many levels of the new curve as the gold spent on them buys; the rest comes back too. Talents start empty (filled in above).
+  const T=x.training||{},spent=(k,l)=>{const [c,g]=OLD_TRAIN[k];return c*(g**l-1)/(g-1);};let back=0;
+  for(const k in OLD_TRAIN){const l=T[k]||0;if(!TRAIN[k])delete T[k];if(!l)continue;let left=spent(k,l);
+   if(TRAIN[k]){let n=0;while(trainCost(k,n)<=left){left-=trainCost(k,n);n++;}T[k]=n;}else delete T[k];back+=left;}
+  x.gold=(x.gold||0)+back;x.training=T;x.v=20;}
  for(const k in d.training)if(x.training[k]===undefined)x.training[k]=0;
  return x;}
 S=S?withDefaults(S):newState();
@@ -85,23 +91,31 @@ const picked=(p,id)=>Object.values(S.picks[p]).includes(id);
 const act=(p,id)=>picked(p,id)&&(p==='shield'?!twoHanded():S.equip.weapon.kind===p);
 // stats(eq) can evaluate any equipment set, which the Gear tab uses to compare items fairly (DPS and toughness).
 // off (see BUCKETS) leaves out whole power buckets: off.base = level 1 with starter gear, off.train = no training,
-// off.gear = no bonus lines, off.mastery = no picks.
+// off.gear = no bonus lines, off.mastery = no picks, off.talents = no talents.
 const NO_TRAINING=Object.fromEntries(Object.keys(TRAIN).map(k=>[k,0]));
+// Talents: what all ranks add up to for one fx key (see TALENTS), points earned and spent, and whether a rank can be bought now
+const talent=k=>{let t=0;for(const x of TALENTS){const r=S.talents[x.id];if(r&&x.fx[k])t+=r*x.fx[k];}return t;};
+const talentPts=(l=S.level)=>l<TALENT_PTS.first?0:1+Math.floor((l-TALENT_PTS.first)/TALENT_PTS.every);
+const talentSpent=b=>TALENTS.reduce((a,x)=>a+(!b||x.b===b?S.talents[x.id]||0:0),0);
+const talentFree=()=>talentPts()-talentSpent();
+const talentOpen=x=>talentSpent(x.b)>=TALENT_GATE[x.t]&&!(x.t===4&&TALENTS.some(y=>y.b===x.b&&y.t===4&&y.id!==x.id&&S.talents[y.id]));
+const canRank=x=>talentFree()>0&&(S.talents[x.id]||0)<x.max&&talentOpen(x);
+const respecCost=()=>S.respecs?Math.round(RESPEC.grunts*goldFor(Math.max(0,S.best))*(1+RESPEC.grow*(S.respecs-1))):0;
 // Equipped items that count: all of them, except the offhand under a two-handed weapon. Main stats and substats add up per stat (Base bucket),
 // bonus lines per line (Gear lines bucket). Block only counts with a shield, as all block does.
 const worn=eq=>{const two=!!WEP[eq.weapon.kind].twoHand;return SLOTS.map(s=>eq[s.id]).filter(it=>it&&!(two&&it.slot==='offhand'));};
 // An item's main stat with its Forge level
 const mainOf=it=>it.main*(1+FORGE.step*(it.forge||0));
 function stats(eq=S.equip,off={}){const base=off.base?starterEquip():eq,w=base.weapon,wd=WEP[w.kind],lvl=off.base?1:S.level,T=off.train?NO_TRAINING:S.training,two=!!wd.twoHand;
- const a=(p,id)=>!off.mastery&&picked(p,id)&&(p==='shield'?!two:w.kind===p),items=worn(base),shield=!two&&!!base.offhand;
+ const a=(p,id)=>!off.mastery&&picked(p,id)&&(p==='shield'?!two:w.kind===p),items=worn(base),shield=!two&&!!base.offhand,tl=k=>off.talents?0:talent(k);
  const A={};if(!off.gear)for(const it of items)for(const l of it.lines||[])A[l.key]=(A[l.key]||0)+lineVal(it,l);const f=k=>A[k]||0;
  const M=k=>items.reduce((t,it)=>t+(SLOT[it.slot].main===k?mainOf(it):0),0),U=k=>items.reduce((t,it)=>t+(SLOT[it.slot].sub===k?it.sub:0),0);
- return{dmg:mainOf(w)*wd.mult*(1+0.05*(lvl-1))*(1+0.1*T.str)*(1+f('dmg')),
-  aps:Math.min(wd.aps*(1+CAPS.aspd),wd.aps*(1+0.05*T.haste)*(1+f('aspd'))),range:wd.range,two,
-  hp:(100+M('hpFlat'))*(1+HERO_HP_PER_LVL*(lvl-1))*(1+0.1*T.vit)*(a('shield','shHp')?1+PICK.shHp.hp:1)*(1+f('hp')),
-  block:shield?Math.min(CAPS.block,U('block')+(a('shield','shBlock')?PICK.shBlock.block:0)+f('block')):0,armour:Math.min(CAPS.armour,U('armour')+f('armour')),
-  crit:Math.min(CAPS.crit,0.05+0.01*T.prec+U('crit')+f('crit')),critMult:2+0.1*T.fer+M('cdmg')+f('cdmg'),
-  regen:0.02+U('regen')+f('regen')};}
+ const block=shield?Math.min(CAPS.block,U('block')+(a('shield','shBlock')?PICK.shBlock.block:0)+f('block')+tl('block')):0,armour=Math.min(CAPS.armour,U('armour')+f('armour')+tl('armour'));
+ return{dmg:mainOf(w)*wd.mult*(1+0.05*(lvl-1))*trainMult('str',T.str)*(1+f('dmg'))*(1+tl('dmg'))*(1+tl('jugg')*(block+armour)),
+  aps:Math.min(wd.aps*(1+CAPS.aspd),wd.aps*(1+tl('aspd'))*(1+f('aspd'))),range:wd.range,two,
+  hp:(100+M('hpFlat'))*(1+HERO_HP_PER_LVL*(lvl-1))*trainMult('vit',T.vit)*(a('shield','shHp')?1+PICK.shHp.hp:1)*(1+f('hp'))*(1+tl('hp')),
+  block,armour,crit:Math.min(CAPS.crit,0.05+tl('crit')+U('crit')+f('crit')),critMult:2+tl('cdmg')+M('cdmg')+f('cdmg'),
+  regen:0.02+U('regen')+f('regen')+tl('regen')};}
 const dpsOf=st=>st.dmg*st.aps*(1+st.crit*(st.critMult-1)), toughOf=st=>st.hp/((1-st.block)*(1-st.armour)), powerOf=st=>dpsOf(st)*Math.sqrt(toughOf(st));
 // How much each power bucket multiplies the hero, switched on one at a time in BUCKETS order, starting from a new hero (anchor).
 // The product of all mult is exactly power / anchor. Combat picks (Cleave, Bleed ...) aren't in here: see combatMult() in combat.js.

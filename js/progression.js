@@ -2,8 +2,12 @@
 'use strict';
 
 // ================= PROGRESSION =================
-function addXp(a){S.xp+=a;const l0=S.level;while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;toast(`Player level ${S.level}`);dirty();}if(S.level>l0)play('levelUp');}
-function addMastery(p,a){const m=S.mastery[p];m.xp+=a;
+// Scholar adds to all XP and mastery XP (also offline). A level that brings a talent point says so.
+function addXp(a){S.xp+=a*(1+talent('xp'));const l0=S.level;while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;
+ toast(talentPts()>talentPts(S.level-1)?`Player level ${S.level}: talent point!`:`Player level ${S.level}`);dirty();}if(S.level>l0)play('levelUp');}
+// Stardust from stages can be fractional with talents: the part below 1 waits for the next stage (runtime only)
+function gainDust(x){R.dustC=(R.dustC||0)+x;const n=Math.floor(R.dustC+1e-9);R.dustC-=n;S.dust+=n;}
+function addMastery(p,a){const m=S.mastery[p];m.xp+=a*(1+talent('xp'));
  while(m.xp>=mNeed(m.lvl)){m.xp-=mNeed(m.lvl);m.lvl++;
   if(msFor(p).includes(m.lvl))toast(`${PATHS[p].n} mastery ${m.lvl}: choose a mutation!`);dirty();}}
 function pendingPicks(){let n=0;for(const p in PATHS)for(const ms of msFor(p))if(S.mastery[p].lvl>=ms&&!S.picks[p][ms])n++;return n;}
@@ -40,10 +44,10 @@ function dropItem(i,boss,x,y,n){const it=makeItem(rollKind(),i,rollRarity(boss))
 
 // ================= OFFLINE =================
 function applyOffline(sec){sec=Math.min(sec,OFFLINE_CAP_S);if(sec<60)return;
- const i=Math.max(0,S.best),st=stats(),dps=st.dmg*st.aps*(1+st.crit*(st.critMult-1))*OFFLINE_EFF;
- const threat=Math.floor(Math.min(dps/enemyHp(i),OFFLINE_MAX_TPS)*sec);if(threat<1)return;// each threat pays what one grunt does
- const g=threat*goldFor(i),lv0=S.level,wk=S.equip.weapon.kind,m0={...Object.fromEntries(Object.keys(PATHS).map(p=>[p,S.mastery[p].lvl]))};
- const dust=Math.floor(threat/STAGE_THREAT)*CLEAR_DUST.dust;R.quiet=true;S.gold+=g;S.dust+=dust;addXp(threat*xpFor(i));addMastery(wk,threat*4);if(!twoHanded())addMastery('shield',threat*0.5);
+ const i=Math.max(0,S.best),st=stats(),eff=Math.min(1,OFFLINE_EFF+talent('offline')),dps=st.dmg*st.aps*(1+st.crit*(st.critMult-1))*eff,away=1+talent('away');
+ const threat=Math.floor(Math.min(dps/enemyHp(i),OFFLINE_MAX_TPS*eff/OFFLINE_EFF)*sec);// offline talents raise the cap too, which most heroes reachif(threat<1)return;// each threat pays what one grunt does
+ const g=threat*goldFor(i)*(1+talent('gold'))*away,lv0=S.level,wk=S.equip.weapon.kind,m0={...Object.fromEntries(Object.keys(PATHS).map(p=>[p,S.mastery[p].lvl]))};
+ const dust=Math.floor(Math.floor(threat/STAGE_THREAT)*CLEAR_DUST.dust*(1+talent('dust'))*away);R.quiet=true;S.gold+=g;S.dust+=dust;addXp(threat*xpFor(i));addMastery(wk,threat*4);if(!twoHanded())addMastery('shield',threat*0.5);
  const kept=RAR.map(()=>0);let salv=0,salvG=0,salvD=0;const n=Math.min(Math.round(threat*DROP_CHANCE),60);
  for(let k=0;k<n;k++){const it=makeItem(rollKind(),i,rollRarity(false));if(giveItem(it))kept[it.rar]++;else{salv++;salvG+=salvageGold(it.ilvl,it.rar);salvD+=salvageDust(it);}}
  R.quiet=false;const h=Math.floor(sec/3600),mn=Math.floor(sec%3600/60),mg=p=>S.mastery[p].lvl-m0[p];
@@ -51,7 +55,7 @@ function applyOffline(sec){sec=Math.min(sec,OFFLINE_CAP_S);if(sec<60)return;
  const chips=kept.map((c,r)=>c?`<span class="rchip" style="--rc:${RAR[r].c};color:${RAR[r].t}">${c} ${RAR[r].n}</span>`:'').reverse().join('')
   +(salv?`<span class="rchip">${salv} salvaged · +${fmt(salvG)} g · +${fmt(salvD)} ✦</span>`:'');
  showModal(`<div class="offh"><p class="sgrp">While you were away</p><h2 class="offt">${h}h ${mn}m</h2>
-   <p class="small">Farming ${stageLabel(i)} at ${OFFLINE_EFF*100}%${sec>=OFFLINE_CAP_S?` · ${OFFLINE_CAP_S/3600}h cap reached`:''}</p></div>
+   <p class="small">Farming ${stageLabel(i)} at ${Math.round(eff*100)}%${sec>=OFFLINE_CAP_S?` · ${OFFLINE_CAP_S/3600}h cap reached`:''}</p></div>
   <div class="sgrid">${tile('+'+fmt(g),'Gold',' gold')}${tile('+'+fmt(dust)+' ✦','Stardust',' dust')}${tile('+'+(S.level-lv0),`Levels (now ${S.level})`)}${tile(fmt(threat),'Enemies defeated')}
    ${tile('+'+mg(wk),`${PATHS[wk].n} mastery (now ${S.mastery[wk].lvl})${wk!=='shield'&&mg('shield')?` · Shield +${mg('shield')}`:''}`,' wide')}</div>
   <div class="offitems"><p class="sgrp">Items found · ${n}</p>${n?`<div class="rchips">${chips}</div>`:''}</div>

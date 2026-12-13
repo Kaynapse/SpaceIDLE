@@ -4,6 +4,15 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.7 (2026-12-13)
+
+- **Build:** Training is two cards, Strength (+10% damage per level) and Vitality (+10% max HP per level), with no cap. Level l costs 15 × 1.7^l gold. Every 10 levels a Breakthrough doubles the stat; that level costs 5 times a normal one. Cards show "now ×N", a bar to the next Breakthrough, and a Max button.
+- **Build:** Talents (Hero › Talents): a point at player level 10, then one every 5 levels. Three branches (Fury, Aegis, Fortune) of 5 talents and a capstone pair each; tier 2 opens at 5 points in the branch, tier 3 at 10, the capstone (one of two) at 15. Capstones: Rampage or Deathblow, Juggernaut or Bastion, Daylight or Moonlight. A dot on the tab and the Hero ▲ show a free point; level-ups that bring a point say so.
+- **Build:** Talent reset: the first is free, then 600 grunts' gold at your best stage, +50% for each further reset.
+- **Design:** Haste, Precision and Ferocity left Training (Swift Strikes, Keen Eye and Brutality are talents now). Saves: their gold is refunded; Strength and Vitality keep the levels their gold buys on the new curve, and the rest is refunded.
+- **Design:** Offline talents (Night Shift, Moonlight) raise the offline kill cap by the same factor as the speed, since most heroes farm at that cap.
+- **Code:** New Talents power bucket (plan shares: base 0.57, training 0.15, gear 0.08, mastery 0.10, talents 0.10). Save v20.
+
 ## v0.5.6.1 (2026-12-13)
 
 - **Tuning:** Every stage clear pays 2 Stardust ✦, first clears and farm repeats alike, on stages at most 10 below your best (lower stages pay none, so farming an easy old stage isn't the best source).

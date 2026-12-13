@@ -11,7 +11,7 @@ const R={hpShow:1,hpTrail:1,hurtT:0,hero:{x:ARENA_W/2,y:GROUND_MID,hp:1,atkCd:0,
 const bossLike=e=>!!(e.boss||e.elite||e.champ);
 // How long stuns last on it: bosses fully, elites and champions at most ELITE.stunMul, others by role
 const stunMulOf=e=>e.boss?1:Math.min(roleOf(e).stunMul??1,e.elite?ELITE.stunMul:1);
-function resetStage(){R.mom=0;R.momT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.champUp=false;R.bossSpawned=false;R.bossT=BOSS_TIME_S;R.timeUp=false;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
+function resetStage(){R.mom=0;R.momT=0;R.rage=0;R.rageT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.champUp=false;R.bossSpawned=false;R.bossT=BOSS_TIME_S*timerMult();R.timeUp=false;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
  R.hold=R.clear=R.death=false;if(R.intro)endIntro();// a stage end still waiting, or a boss's entrance, is dropped
  R.hero.hp=stats().hp;R.hpShow=R.hpTrail=1;}// every stage starts at full HP
 // The furthest stage you can go to: the one after your best, or any stage on the map in test mode
@@ -93,7 +93,10 @@ function spawnEnemy(boss,sx,sy,role='grunt',elite=false){const i=stageIdx(),[ex,
 function spawnChampion(){const i=stageIdx(),C=CHAMPION,h=R.hero,r=ENEMY_ROLES[C.sprite].r*C.size,hp=enemyHp(i)*C.hp;
  const far=[[h.x,GROUND_TOP+r],[ARENA_W-r,h.y],[h.x,ARENA_H-r],[r,h.y]].reduce((a,p)=>Math.hypot(p[0]-h.x,p[1]-h.y)>Math.hypot(a[0]-h.x,a[1]-h.y)?p:a);
  const e={x:far[0],y:far[1],r,hp,max:hp,dmg:enemyDmg(i)*C.dmg,spd:C.spd,boss:false,champ:true,role:C.sprite,atkCd:1,stun:0,sunder:0,bashT:0,bleeds:[],hue:0,dead:false};
- R.enemies.push(e);R.champ.e=e;R.champT=C.time;R.tally.champ++;}
+ R.enemies.push(e);R.champ.e=e;R.champT=C.time*timerMult();R.tally.champ++;}
+// Talents in a fight: Bastion's longer timers; Deathblow, Pressure and Rampage on the hero's main hits (talentHit)
+const timerMult=()=>1+talent('timer');
+const talentHit=t=>(1+(bossLike(t)?talent('bossDmg'):0))*(1+RAMPAGE.dmg*(R.rage||0));
 const atkOf=e=>e.boss?BOSS.atk:e.champ?CHAMPION.atk:roleOf(e).atk;
 // All enemy stuns go through here so resistance (stunMulOf) applies everywhere.
 function stunEnemy(e,s){e.stun=Math.max(e.stun,s*stunMulOf(e));}
@@ -157,8 +160,8 @@ function attack(t,st){const h=R.hero,P=PICK;h.swing=SWING_S;h.attacks++;const wk
  if(act('greatsword','guardbreak')&&h.attacks%P.guardbreak.every===0){dmg*=P.guardbreak.mult;stunEnemy(t,P.guardbreak.stun);}
  if(wk==='blunt'){h.hits++;if(act('blunt','crusher')&&h.hits%P.crusher.every===0)dmg*=P.crusher.mult;}
  if(act('greatsword','exec')){const big=bossLike(t);if(!big&&t.hp/t.max<P.exec.below)dmg=Math.max(dmg,t.hp+1);else if(big&&t.hp/t.max<P.exec.boss)dmg*=1+P.exec.dmg;}
- const tx=t.x,ty=t.y;play(crit?'crit':t.boss?'bossHit':'hit');
- {const s0=stats(S.equip,{mastery:true});R.dmgBase+=s0.dmg*(crit?s0.critMult:1)/(1+P.momentum.aspd*(R.mom||0));}// Momentum adds attacks, not damage: its extra ones are taken out
+ dmg*=talentHit(t);const tx=t.x,ty=t.y;play(crit?'crit':t.boss?'bossHit':'hit');
+ {const s0=stats(S.equip,{mastery:true});R.dmgBase+=s0.dmg*(crit?s0.critMult:1)*talentHit(t)/(1+P.momentum.aspd*(R.mom||0));}// Momentum adds attacks, not damage: its extra ones are taken out
  hit(t,dmg,{crit,src:'main'});
  if(crit&&act('greatsword','bleed')&&!t.dead){if(t.bleeds.length>=P.bleed.max)t.bleeds.shift();t.bleeds.push({dps:dmg*P.bleed.pct/P.bleed.dur,t:P.bleed.dur});}// a new one replaces the oldest
  if(wk==='blunt'){
@@ -170,12 +173,13 @@ function attack(t,st){const h=R.hero,P=PICK;h.swing=SWING_S;h.attacks++;const wk
  if(act('greatsword','whirl')&&h.attacks%P.whirl.every===0)aoe(h.x,h.y,P.whirl.r,st.dmg*P.whirl.pct,{src:'whirl'});}
 // What Bloodthirst, Momentum and Blood Frenzy do on a kill, and for every BOSS_HIT_KILL_S seconds of hitting a boss, elite or champion (see update)
 function killPerks(st){const P=PICK;
+ if(talent('rampage')){R.rage=Math.min(RAMPAGE.max,(R.rage||0)+1);R.rageT=RAMPAGE.dur;}
  if(act('greatsword','lifeKill'))R.hero.hp=Math.min(st.hp,R.hero.hp+st.hp*P.lifeKill.heal);
  if(act('greatsword','momentum')){R.mom=Math.min(P.momentum.max,R.mom+1);R.momT=P.momentum.dur;}
  if(act('greatsword','frenzy'))R.frenzy=Math.min(Math.round(P.frenzy.max/P.frenzy.dmg),R.frenzy+1);}
 // Rewards: bosses and champions by their tables; elites pay ×eliteMult in gold, XP and drop chance, and roll rarity twice (dropItem luck)
-function kill(e,o){e.dead=true;R.dying.push({e,ch:S.chapter,t:SPRITE_FX.fade});feelKill(e);play(e.boss?'bossDown':'kill');const i=stageIdx(),st=stats(),ro=roleOf(e),m=e.elite?eliteMult(i):1;
- S.gold+=goldFor(i)*(e.boss?BOSS.gold:e.champ?CHAMPION.gold:ro.loot*m);addXp(xpFor(i)*(e.boss?BOSS.xp:e.champ?CHAMPION.xp:ro.loot*m));
+function kill(e,o){e.dead=true;R.dying.push({e,ch:S.chapter,t:SPRITE_FX.fade});feelKill(e);play(e.boss?'bossDown':'kill');const i=stageIdx(),st=stats(),ro=roleOf(e),m=e.elite?eliteMult(i):1,live=1+talent('live');
+ S.gold+=goldFor(i)*(e.boss?BOSS.gold:e.champ?CHAMPION.gold:ro.loot*m)*(1+talent('gold'))*live;addXp(xpFor(i)*(e.boss?BOSS.xp:e.champ?CHAMPION.xp:ro.loot*m)*live);
  if(e.boss){const first=i>S.best,used=bossUsed(i);
   if(first||used<BOSS_DAILY){if(!first)S.bossDay.c[i]=used+1;dropItem(i,true,e.x,e.y);if(Math.random()<0.5)dropItem(i,true,e.x,e.y,1);}
   else if(Math.random()<DROP_CHANCE*2)dropItem(i,false,e.x,e.y);}// after the daily limit: 2x normal drop chance
@@ -197,7 +201,7 @@ function damageHero(e){const h=R.hero,st=stats(),P=PICK;
   if(act('shield','thorns'))hit(e,st.dmg*P.thorns.pct,{src:'thorns'});
   if(act('shield','bulwark')&&++h.blocks%P.bulwark.every===0)aoe(h.x,h.y,P.bulwark.r,st.dmg*P.bulwark.pct,{src:'bulwark'});
   return;}
- let dmg=e.dmg*(1-st.armour);// armour: less damage from every hit that gets past block
+ let dmg=e.dmg*(1-st.armour)*(bossLike(e)?1-talent('bossCut'):1);// armour: less damage from every hit that gets past block; Stand Firm
  if(act('greatsword','ironwill')&&R.enemies.filter(o=>!o.dead&&Math.hypot(o.x-h.x,o.y-h.y)<=st.range+o.r+4).length>=P.ironwill.near)dmg*=1-P.ironwill.cut;
  h.hp-=dmg;R.hurtT=0.45;feelHurt(e,dmg/st.hp);if(h.hitCd<=0){h.hitT=HERO_HIT_S;h.hitCd=SPRITE_FX.hitGap;}play('hurt');fxText(h.x,h.y-HERO_TXT_Y,'-'+dmgTxt(dmg),FX_COL.taken);
  if(h.hp>0&&h.hp<st.hp*P.secondwind.below&&act('greatsword','secondwind')&&(R.swCd||0)<=0){h.hp+=st.hp*P.secondwind.heal;R.swCd=P.secondwind.cd;fxText(h.x,h.y-HERO_TXT_Y-10,'Second Wind',FX_COL.heal,true);}
@@ -205,7 +209,7 @@ function damageHero(e){const h=R.hero,st=stats(),P=PICK;
 
 // Run stats: play time counts fight time while the game runs (never offline time)
 function update(dt){S.runStats.playT+=dt;sampleGold();if(R.hold){R.hold=false;endStage();}const h=R.hero,st=stats();
- if(isBoss()&&!R.bossSpawned){spawnEnemy(true);R.bossSpawned=true;R.bossT=BOSS_TIME_S;bossArrives(R.enemies[R.enemies.length-1]);}
+ if(isBoss()&&!R.bossSpawned){spawnEnemy(true);R.bossSpawned=true;R.bossT=BOSS_TIME_S*timerMult();bossArrives(R.enemies[R.enemies.length-1]);}
  // Boss timer runs on game time; when it hits 0 with the boss alive the attempt fails like a death.
  else if(R.bossSpawned&&!R.clear&&R.enemies.some(e=>e.boss&&!e.dead)&&(R.bossT-=dt)<=0){R.bossT=0;R.timeUp=true;}
  // Champion: the banner first, then it walks in; its timer runs on game time like the boss's, and running out restarts the stage (endStage)
@@ -218,7 +222,7 @@ function update(dt){S.runStats.playT+=dt;sampleGold();if(R.hold){R.hold=false;en
   if(pct>=R.hpTrail)R.hpTrail=R.hpShow;else if(R.hurtT<=0)R.hpTrail=Math.max(R.hpShow,R.hpTrail-dt*0.9);}
  if(h.immune>0)h.immune-=dt;
  h.hitT-=dt;h.hitCd-=dt;// flinch timers (looks only)
- if(R.swCd>0)R.swCd-=dt;if(R.momT>0&&(R.momT-=dt)<=0)R.mom=0;
+ if(R.swCd>0)R.swCd-=dt;if(R.rageT>0&&(R.rageT-=dt)<=0)R.rage=0;if(R.momT>0&&(R.momT-=dt)<=0)R.mom=0;
  if(act('shield','fortress')&&(h.fortT+=dt)>=PICK.fortress.every){h.fortT=0;h.immune=PICK.fortress.dur;}
  // Commit to a target until it dies; switch early only if it drifted out of reach while another enemy is in reach.
  if(!h.target||h.target.dead){h.target=pickTarget(st);h.retarget=0.4;}
@@ -263,7 +267,7 @@ function endStage(){
   if(i>S.best&&!(S.test&&i>S.best+1)){const back=Math.max(0,i-1);if(!up)toast(`You fell at ${stageLabel(i)}. Back to ${stageLabel(back)}, farming until you push again.`);S.autoPush=false;setIdx(back);}
   else{if(!up)toast(`You fell at ${stageLabel(i)}. Restarting the stage.`);resetStage();}// already-cleared stage: no step back
   dirty();}
- else if(R.clear){R.clear=false;const i=stageIdx();if(i>=S.best-CLEAR_DUST.range)S.dust+=CLEAR_DUST.dust;cleared(i);if(!isBoss())play('clear');// the boss has its own sound on the kill
+ else if(R.clear){R.clear=false;const i=stageIdx();if(i>=S.best-CLEAR_DUST.range)gainDust(CLEAR_DUST.dust*(1+talent('dust'))*(1+talent('live')));cleared(i);if(!isBoss())play('clear');// the boss has its own sound on the kill
   if(isBoss())toast(`${chapterLabel(S.chapter)} boss defeated!`);
   if(S.autoPush&&i+1<=reachIdx())setIdx(i+1);else resetStage();dirty();}}
 

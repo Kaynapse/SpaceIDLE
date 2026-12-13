@@ -19,7 +19,7 @@ WARMUP_S = 3
 
 # Mars 2 (chapter 7), a level-45 hero with a Rare item-level-62 greatsword and Bleed; then an Elite pack and a Swarm burst
 SCENE = """()=>{S=newState();S.sound=false;S.fx=true;S.level=45;S.best=70;S.autoPush=false;S.seenNotes=VERSION;
- S.equip.weapon=makeItem('greatsword',62,2);S.training={str:20,vit:20,haste:10,prec:15,fer:15};S.mastery.greatsword.lvl=30;S.picks.greatsword={5:'cleave',15:'bleed'};
+ S.equip.weapon=makeItem('greatsword',62,2);S.training={str:20,vit:20};S.talents={swift:5,keen:5,brutal:5};S.level=Math.max(S.level,60);S.mastery.greatsword.lvl=30;S.picks.greatsword={5:'cleave',15:'bleed'};
  document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));setIdx(62);R.column=true;R.elitePack=true;
  const t=DIRECTOR.target;DIRECTOR.target=()=>1e3;callEvent('elite');direct(0);callEvent('burst');direct(0);DIRECTOR.target=t;
  for(let k=0;R.enemies.length<30&&k<60;k++){const a=k*0.7;spawnEnemy(false,ARENA_W/2+Math.cos(a)*(60+k*2),ARENA_H/2+Math.sin(a)*(80+k*2),k%3?'swarmer':'grunt');}

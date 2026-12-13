@@ -217,15 +217,43 @@ Tier = the world the item dropped in (item level ÷ 50, T1 on Earth), at most T1
 
 ## Training
 
-Cost of the next level: `(k,l)=>TRAIN[k].c0*TRAIN[k].g**l` (l = levels already bought).
+Cost of the next level: `(k,l)=>TRAIN[k].c0*TRAIN[k].g**l*((l+1)%BRK.every?1:BRK.cost)` (l = levels already bought).
 
 | Training | Effect | Max | L1 | L2 | L3 | L4 | L5 | L6 | L7 | L8 | L9 | L10 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Strength | +10% damage per level | – | 15 | 24 | 38.4 | 61.44 | 98.3 | 157 | 252 | 403 | 644 | 1,031 |
-| Vitality | +10% max HP per level | – | 15 | 24 | 38.4 | 61.44 | 98.3 | 157 | 252 | 403 | 644 | 1,031 |
-| Haste | +5% attack speed per level | 10 | 40 | 76 | 144 | 274 | 521 | 990 | 1,882 | 3,575 | 6,793 | 12,908 |
-| Precision | +1% crit chance per level | 25 | 30 | 52.5 | 91.88 | 161 | 281 | 492 | 862 | 1,508 | 2,639 | 4,618 |
-| Ferocity | +10% crit damage per level | – | 30 | 51 | 86.7 | 147 | 251 | 426 | 724 | 1,231 | 2,093 | 3,558 |
+| Strength | +10% damage per level | none | 15 | 25.5 | 43.35 | 73.69 | 125 | 213 | 362 | 616 | 1,046 | 8,894 |
+| Vitality | +10% max HP per level | none | 15 | 25.5 | 43.35 | 73.69 | 125 | 213 | 362 | 616 | 1,046 | 8,894 |
+
+Every 10 levels a Breakthrough multiplies the stat by 2; the level that brings it costs 5 times a normal level.
+
+
+## Talents
+
+A talent point at player level 10, then one every 5 levels. Each rank costs a point. Tier 2 opens after 5 points in the branch, tier 3 after 10, the capstones (tier 4, one of two) after 15. Rampage: +2% damage per kill for 8 s, up to 25 stacks. Reset: the first is free, then 600 grunts of gold at your best stage × (1 + 0.5 × earlier paid resets).
+
+| Branch | Tier | Talent | Per rank | Ranks |
+|---|---|---|---|---|
+| Fury | 1 | Swift Strikes | +5% attack speed | 5 |
+| Fury | 1 | Keen Eye | +2% crit chance | 5 |
+| Fury | 2 | Brutality | +12% crit damage | 5 |
+| Fury | 2 | Sharpen | +4% damage | 5 |
+| Fury | 3 | Pressure | +5% damage to bosses, champions and elites | 3 |
+| Fury | 4 | Rampage | Each kill: +2% damage for 8 s, up to 25 times | 1 |
+| Fury | 4 | Deathblow | +40% damage to bosses, champions and elites | 1 |
+| Aegis | 1 | Toughness | +8% max HP | 5 |
+| Aegis | 1 | Plating | +2% armour | 5 |
+| Aegis | 2 | Shield Wall | +2% block (with a shield) | 5 |
+| Aegis | 2 | Recovery | +0.3% max HP regen per second | 5 |
+| Aegis | 3 | Stand Firm | 5% less damage from bosses, champions and elites | 3 |
+| Aegis | 4 | Juggernaut | +1% damage per 1% of your block plus armour | 1 |
+| Aegis | 4 | Bastion | Champion and boss timers last 30% longer | 1 |
+| Fortune | 1 | Prospector | +8% gold | 5 |
+| Fortune | 1 | Stargazer | +10% Stardust from stages | 5 |
+| Fortune | 2 | Scholar | +6% XP and mastery XP | 5 |
+| Fortune | 2 | Night Shift | +4 points offline speed | 5 |
+| Fortune | 3 | Night Owl | +10% gold and Stardust from time away | 3 |
+| Fortune | 4 | Daylight | +40% gold, XP and Stardust while the game is open | 1 |
+| Fortune | 4 | Moonlight | +15 points offline speed (100% with Night Shift) | 1 |
 
 ## Mutations
 
@@ -272,10 +300,11 @@ Each system is one bucket. Bonuses in the same bucket add up; buckets multiply. 
 
 | Bucket | Plan share | What's in it | Later |
 |---|---|---|---|
-| Base | 62% | hero level, weapon type, item main stats and substats | – |
-| Training | 20% | gold upgrades | – |
+| Base | 57% | hero level, weapon type, item main stats and substats | – |
+| Training | 15% | gold upgrades (Strength, Vitality, Breakthroughs) | – |
 | Gear lines | 8% | bonus lines on items | – |
 | Mastery | 10% | mutation picks (stat picks and combat picks) | – |
+| Talents | 10% | talent tree (stat talents and Juggernaut; boss damage and Rampage work in combat, see combatMult) | – |
 | Skills | – | – | yes |
 | Artifacts | – | – | yes |
 | Rebirth | – | – | yes |

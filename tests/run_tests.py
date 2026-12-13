@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 GAME = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 KEY = 'idleRpg_v0'
 now = lambda: int(time.time() * 1000)  # for a save's lastSave: one from over a minute ago opens the offline summary, which covers the buttons
-SAVE_V = 19  # current save format: migration tests expect old saves to end up here
+SAVE_V = 20  # current save format: migration tests expect old saves to end up here
 results = []
 _out = contextvars.ContextVar('out', default=None)  # each running test collects its own lines, printed in order
 
@@ -173,7 +173,7 @@ async def test_old_save_migrates(browser):
     st = await page.evaluate('({v:S.v,level:S.level,best:S.best,gold:S.gold,haste:S.training.haste,'
                              'gsMain:S.equip.weapon.main,gsHp:S.equip.weapon.hp,affs:S.inv.every(i=>i.lines&&i.lines.length===i.rar+(WEP[i.kind].twoHand?1:0))})')
     ok = (st['v'] >= 5 and st['level'] == 5 and st['best'] == 8 and st['gold'] >= 5000
-          and st['haste'] == 0 and st['gsMain'] > 0 and st.get('gsHp') is None and st['affs'])
+          and st.get('haste') is None and st['gsMain'] > 0 and st.get('gsHp') is None and st['affs'])
     check('old save (v2) migrates and keeps progress', ok and not errors, errors or st)
     await page.click('[data-tab=gear]')
     await page.click('#panel .grid .tile >> nth=0')
@@ -593,7 +593,7 @@ async def test_layout(browser):
                       return {n:els.length,minh:Math.min(...els.map(e=>e.getBoundingClientRect().height)),
                         out:els.filter(e=>{const r=e.getBoundingClientRect();return r.left<p.left-0.5||r.right>p.right+0.5}).length}})()'''))
         chk(f'layout {w}x{h}: training cards and Gear › Stats rows fit the panel, all at least 44px tall; the bag shows at least one row of tiles under the doll',
-              len(hero_fit) == 2 and all(x['n'] >= 5 and x['minh'] >= 44 - 1e-3 and not x['out'] for x in hero_fit) and bag_room and bag_room[0] >= bag_room[1] + 8, (hero_fit, bag_room))
+              len(hero_fit) == 2 and all(x['n'] >= 4 and x['minh'] >= 44 - 1e-3 and not x['out'] for x in hero_fit) and bag_room and bag_room[0] >= bag_room[1] + 8, (hero_fit, bag_room))
         bar = await page.evaluate(RECT, '.bagbar')
         tiles = await page.evaluate("[...document.querySelectorAll('#panel .grid .tile')].map(t=>t.getBoundingClientRect().width)")
         cols = await page.evaluate("getComputedStyle(document.querySelector('.grid')).gridTemplateColumns.split(' ').length")
@@ -674,7 +674,7 @@ async def test_v5_migrates_to_v6(browser):
     ok = (st['v'] >= 8 and locks == {'c': False, 'r': False, 'e': True, 'e2': True}
           and st['equip']['weapon'].get('locked') is False and st['equip']['offhand'].get('locked') is False
           and same_items(strip(st['inv']), save['inv']) and same_equip({k: strip([v])[0] for k, v in st['equip'].items()}, save['equip'])
-          and st['best'] == 15 and st['level'] == 7 and st['training'] == save['training'] and st['picks'] == save['picks'])
+          and st['best'] == 15 and st['level'] == 7 and st['training'] == {k: save['training'][k] for k in ('str', 'vit')} and st['picks'] == save['picks'])
     check('v5 save migrates: Epics locked, others unlocked, nothing else changed', ok and not errors, errors or st)
     await page.context.close()
 
@@ -685,7 +685,7 @@ async def test_training_marker(browser):
     await page.evaluate('update=()=>{};S.gold=0;R.trainSeen=new Set();')
     await page.click('[data-tab=hero]')
     await page.wait_for_timeout(150)
-    hero = await page.evaluate("({cards:document.querySelectorAll('#panel .tcard').length,n:Object.keys(TRAIN).length,seg:!!document.querySelector('#panel .seg')})")
+    hero = await page.evaluate("({cards:document.querySelectorAll('#panel .tcard').length,n:Object.keys(TRAIN).length,seg:[...document.querySelectorAll('#panel .seg button')].map(b=>b.textContent)})")
     badge = lambda: page.is_visible('#hbadge')
 
     async def gold(g):
@@ -701,16 +701,21 @@ async def test_training_marker(browser):
     gold_btns = await page.evaluate("document.querySelectorAll('.buy.afford').length")
     cleared = not await badge()
     await page.click('[data-tab=gear]')
-    await gold(25)  # more gold, nothing new affordable (next costs are 30 and 40)
+    await gold(25)  # more gold, nothing new affordable (level 1 costs 15 x 1.7 = 25.5)
     still = not await badge()
-    await gold(45)  # Precision, Ferocity (30 g) and Haste (40 g) are newly affordable
+    await page.evaluate("S.training.str=1;S.training.vit=1")
+    await gold(25)  # level 1 costs 25.5: nothing affordable
+    await gold(26)  # now it is: newly affordable
     back = await badge()
-    maxed = await page.evaluate("S.training.haste=TRAIN.haste.max;S.training.prec=TRAIN.prec.max;S.gold=1e15;"
-                                "!affordableTrain().includes('haste')&&!affordableTrain().includes('prec')")
-    ok = hero == {'cards': hero['n'], 'n': hero['n'], 'seg': False} and none and shown and gold_btns == 2 and cleared and still and back and maxed
-    check('training marker: Hero shows Training only (no Stats sub-tab), marker on new affordable training only, maxed never counts',
+    await page.evaluate("S.training.str=0;S.training.vit=0;S.gold=0;S.level=TALENT_PTS.first")
+    await page.wait_for_timeout(250)
+    talent = await badge()  # a free talent point shows the marker too
+    maxed = True
+    ok = (hero == {'cards': hero['n'], 'n': hero['n'], 'seg': ['Training', 'Talents']} and none and shown and gold_btns == 2 and cleared and still and back
+          and talent and maxed)
+    check('training marker: Hero shows Training | Talents, marker on new affordable training only and on a free talent point',
           ok and not errors, errors or dict(hero=hero, none=none, shown=shown, gold_btns=gold_btns, cleared=cleared,
-                                            still=still, back=back, maxed=maxed))
+                                            still=still, back=back, talent=talent))
     await page.context.close()
 
 
@@ -1172,8 +1177,8 @@ async def test_stats_tiles(browser):
 
 async def test_training_cards(browser):
     page, errors = await open_game(browser)
-    await page.evaluate("update=()=>{};S.training={str:22,vit:0,haste:10,prec:18,fer:3};"
-                        "S.gold=trainCost('str',22)+1;dirty();")  # Strength affordable, Precision not, Haste maxed
+    await page.evaluate("update=()=>{};S.training={str:22,vit:9};"
+                        "S.gold=trainCost('str',22)+1;dirty();")  # Strength affordable; Vitality's next level is a Breakthrough, not affordable
     await page.click('[data-tab=hero]')
     await page.wait_for_timeout(250)
     cards = await page.evaluate("""[...document.querySelectorAll('#panel .tcard')].map(c=>{const b=c.querySelector('.tbuy'),m=c.querySelector('.maxp');
@@ -1181,15 +1186,12 @@ async def test_training_cards(browser):
         btn:b?{t:b.textContent,dis:b.disabled,bg:getComputedStyle(b,'::after').backgroundImage}:null,max:m?m.textContent:null}})""")
     by = {c['k']: c for c in cards}
     gold = 'linear-gradient(rgb(255, 224, 138), rgb(242, 185, 59))'
-    ok = ([c['k'] for c in cards] == ['str', 'vit', 'haste', 'prec', 'fer']
-          and by['str']['lv'] == 'Lv 22' and by['str']['line'] == '+10% damage per level · now +220%'
-          and by['haste']['lv'] == 'Lv 10/10' and by['haste']['max'] == 'Max' and by['haste']['btn'] is None
-          and by['prec']['lv'] == 'Lv 18/25' and by['prec']['line'] == '+1% crit chance per level · now +18%'
-          and by['fer']['line'] == '+10% crit damage per level · now +30%' and by['vit']['line'].endswith('now +0%')
+    ok = ([c['k'] for c in cards] == ['str', 'vit']
+          and by['str']['lv'] == 'Lv 22' and by['str']['line'].startswith('+10% damage per level · now ×12.8')
+          and by['vit']['line'].startswith('+10% max HP per level · now ×1.9')
           and by['str']['btn']['t'].startswith('▲ ') and not by['str']['btn']['dis'] and by['str']['btn']['bg'] == gold
-          and by['prec']['btn']['dis'] and not by['prec']['btn']['t'].startswith('▲') and by['prec']['btn']['bg'] != gold
-          and ' g' not in by['prec']['btn']['t'])
-    check('training: cards show the level badge, effect "now +X%", and gold ▲ / grey / Max buttons', ok, cards)
+          and '×2' in by['vit']['btn']['t'] and by['str']['max'] is None)
+    check('training: cards show the level badge, effect "now ×X", the Breakthrough bar, a gold ▲ buy button and ×2 on a Breakthrough level', ok, cards)
     await page.click('[data-a=train][data-k=str]')
     await page.wait_for_timeout(150)
     after = await page.evaluate("({l:S.training.str,lv:document.querySelector('.tcard[data-k=str] .lvb').textContent})")
@@ -1252,7 +1254,7 @@ async def test_v6_migrates_to_v7(browser):
     rings = await page.locator('#panel .tile .tnew').count()
     want_inv = [{k: v for k, v in i.items() if k != 'fresh'} for i in save['inv']]
     ok = (st['v'] >= 8 and same_items(st['inv'], want_inv) and same_equip(st['equip'], save['equip'])
-          and st['best'] == 15 and st['level'] == 7 and st['gold'] >= 1234 and st['training'] == save['training'] and rings == 0)
+          and st['best'] == 15 and st['level'] == 7 and st['gold'] >= 1234 and st['training'] == {k: save['training'][k] for k in ('str', 'vit')} and rings == 0)
     check('v6 save migrates: no item counts as new, nothing else changed', ok and not errors, errors or dict(st=st, rings=rings))
     await page.context.close()
 
@@ -2794,7 +2796,7 @@ async def open_stats(page):
 STAT_ROWS = "Object.fromEntries([...document.querySelectorAll('#panel .statrow')].map(t=>[t.querySelector('.stn b').textContent,t.querySelector('.sv').textContent]))"
 
 
-MID_GAME = SET_L + """S=newState();S.level=30;S.training={str:10,vit:10,haste:10,prec:10,fer:10};for(const p in S.mastery)S.mastery[p].lvl=16;
+MID_GAME = SET_L + """S=newState();S.level=30;S.training={str:10,vit:10};for(const p in S.mastery)S.mastery[p].lvl=16;
   S.picks={greatsword:{5:'cleave',15:'bleed'},shield:{5:'shBlock',15:'thorns'},blunt:{5:'sunder',15:'stun'}};
   const SH=setL({id:'s',kind:'shield',slot:'offhand',ilvl:40,rar:2,main:1200,sub:0.14},{hp:0.08,block:0.03}),GEAR={
    gs:{...emptySlots(),weapon:setL({id:'w',kind:'greatsword',slot:'weapon',ilvl:40,rar:2,main:400,sub:1.2},{dmg:0.1,crit:0.04}),offhand:SH},
@@ -2806,7 +2808,7 @@ async def test_buckets(browser):
     r = await page.evaluate("""()=>{const live=BUCKETS.filter(b=>!b.later);return {sum:live.reduce((a,b)=>a+b.plan,0),ok:BUCKETS.every(b=>b.id&&b.n&&b.plan>=0),live:live.map(b=>b.id),
       later:BUCKETS.filter(b=>b.later).every(b=>b.plan===0)}}""")
     check('buckets: every one has an id, a name and a plan; the plans of the live ones add up to 1',
-          abs(r['sum'] - 1) < 1e-9 and r['ok'] and r['later'] and r['live'] == ['base', 'train', 'gear', 'mastery'] and not errors, (r, errors))
+          abs(r['sum'] - 1) < 1e-9 and r['ok'] and r['later'] and r['live'] == ['base', 'train', 'gear', 'mastery', 'talents'] and not errors, (r, errors))
     # Expected damage per second and toughness: v0.4.992
     r = await page.evaluate("()=>{" + MID_GAME + """const o={};for(const k in GEAR){S.equip=GEAR[k];const p=powerBuckets(),st=stats(),q=f=>p.buckets.reduce((a,b)=>a*b[f],1);
         const s=JSON.stringify(S),rnd=Math.random;let rolls=0;Math.random=()=>{rolls++;return rnd()};powerBuckets();Math.random=rnd;
@@ -2814,16 +2816,15 @@ async def test_buckets(browser):
          mult:Object.fromEntries(p.buckets.map(b=>[b.id,[b.off,b.def]])),power:Math.abs(p.power-dpsOf(st)*Math.sqrt(toughOf(st)))};}
       S=newState();Object.assign(S.equip.weapon,{main:10});const n=stats();o.plain=S.equip.weapon.lines.length;o.fresh=[dpsOf(n),toughOf(n)];o.unit=powerBuckets().buckets.map(b=>b.mult);return o}""")
     near = lambda got, want: all(abs(g / w - 1) < 1e-9 for g, w in zip(got, want))
-    # v0.4.992's numbers, without Swiftness (+25% attack speed, gone in v0.4.997), with the Hammer's damage at 1.60 instead of 1.40,
-    # and (v0.5.0) without the two-hander's HP: the greatsword hero has 100 base HP instead of 100 + 700 (mid-game) or 100 + 18 (new hero)
-    check('buckets: stats() gives the same damage and toughness as v0.4.992 (less Swiftness, Hammer ×1.60, no two-hander HP), mid-game and for a new hero',
-          near(r['gs']['stats'], [8367.975 / 1.25, 3920 / 8]) and near(r['blunt']['stats'], [4874.298912000002 * 1.6 / 1.4, 9424.109589041098]) and near(r['fresh'], [15.75, 100]) and r['plain'] == 0 and not errors, (r, errors))
+    # v0.5.7's numbers (Strength and Vitality 10 = x4 with one Breakthrough; Haste, Precision and Ferocity are talents now, none taken here)
+    check('buckets: stats() gives the same damage and toughness as v0.5.7, mid-game and for a new hero',
+          near(r['gs']['stats'], [7050.12, 980]) and near(r['blunt']['stats'], [5919.664128, 18848.219178082196]) and near(r['fresh'], [15.75, 100]) and r['plain'] == 0 and not errors, (r, errors))
     two = [r['gs'], r['blunt']]
     check('buckets: they multiply up to exactly power ÷ new hero, for both weapons against the same new hero, without rolling dice or touching the save',
           all(max(x['err']) < 1e-9 and x['pure'] and x['power'] < 1e-6 for x in two) and two[0]['anchor'] == two[1]['anchor'] and all(abs(m - 1) < 1e-9 for m in r['unit']), r)
     m = r['gs']['mult']
     check('buckets: each one only counts its own bonuses',
-          near(m['train'], [2 * 1.5 * (1 + .15 * 2) / (1 + .05), 2]) and near(m['mastery'], [1, 1]) and near(m['gear'], [1.1 * (1 + .19 * 2) / (1 + .15 * 2), 1])
+          near(m['train'], [4, 4]) and near(m['mastery'], [1, 1]) and near(m['talents'], [1, 1]) and near(m['gear'], [1.1 * (1 + .09) / (1 + .05), 1])
           and near(r['blunt']['mult']['mastery'], [1, (1 - .17) / (1 - .27)]), r)
     await page.context.close()
 
@@ -2875,7 +2876,7 @@ async def test_balance_bot(browser):
         r = json.loads(out.read_text(encoding='utf-8')) if out.exists() else {}
     rep = next((b['report'] for b in r.get('bosses', []) if b.get('report')), None)
     check('balance bot: --weapon blunt fights with hammers only, and the bucket report is printed and written to the JSON file',
-          p.returncode == 0 and list(r['seen']['weapons']) == ['blunt'] and r['weapon'] == 'blunt' and rep and [b['id'] for b in rep['buckets']] == ['base', 'train', 'gear', 'mastery']
+          p.returncode == 0 and list(r['seen']['weapons']) == ['blunt'] and r['weapon'] == 'blunt' and rep and [b['id'] for b in rep['buckets']] == ['base', 'train', 'gear', 'mastery', 'talents']
           and abs(sum(b['share'] for b in rep['buckets']) - 1) < 1e-9 and 'of par (off' in text and 'share' in text, (p.returncode, text[-800:]))
 
 
@@ -4018,6 +4019,52 @@ async def test_salvage_curve(browser):
     await page.context.close()
 
 
+async def test_hero_rework(browser):
+    """v0.5.7: Training is Strength and Vitality with Breakthroughs; talents: points by level, tier gates, one capstone, reset cost, stats and
+    combat effects; a v19 save's old training gold comes back."""
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""(()=>{update=()=>{};const o={};
+      o.mult=[trainMult('str',9),trainMult('str',10),trainMult('str',25)];o.cost=[trainCost('str',8)/trainCost('str',7),trainCost('str',9)/trainCost('str',8)];
+      o.pts=[talentPts(9),talentPts(10),talentPts(14),talentPts(15),talentPts(85)];
+      S.level=10;const d0=stats().dmg;o.free=talentFree();
+      const t=id=>TALENTS.find(x=>x.id===id);o.gate=canRank(t('brutal'));
+      S.level=95;S.talents={swift:5,keen:4};o.tier2=canRank(t('brutal'));o.tier3=canRank(t('pressure'));
+      S.talents={swift:5,keen:5,sharpen:5};o.cap=canRank(t('deathblow'));S.talents.deathblow=1;o.other=canRank(t('rampage'));
+      const s1=stats();o.dmg=s1.dmg/d0;o.crit=s1.crit;o.aps=s1.aps/WEP[S.equip.weapon.kind].aps;
+      o.reset=[respecCost()];S.respecs=1;o.reset.push(respecCost()/goldFor(Math.max(0,S.best)));S.respecs=3;o.reset.push(respecCost()/goldFor(Math.max(0,S.best)));
+      S.talents={tough:5,plating:5,wall:5,jugg:1};const s2=stats(),s3=stats(S.equip,{talents:true});o.jugg=s2.dmg/s3.dmg;o.ba=s2.block+s2.armour;
+      S.talents={bastion:1};resetStage();o.timer=R.bossT;S.talents={};resetStage();o.timer0=R.bossT;
+      S.best=3;S.talents={};let g=S.gold;applyOffline(3600);o.off0=S.gold-g;S.talents={night:5,moonlight:1};g=S.gold;applyOffline(3600);o.off1=(S.gold-g)/o.off0;$('modal').classList.remove('show');
+      return o;})()""")
+    near = lambda a, b: abs(a - b) < 1e-6
+    ok = (r['mult'] == [1.9, 4, 14] and near(r['cost'][0], 1.7) and near(r['cost'][1], 1.7 * 5) and r['pts'] == [0, 1, 1, 2, 16] and r['free'] == 1 and not r['gate']
+          and r['tier2'] and not r['tier3'] and r['cap'] and not r['other'] and near(r['dmg'], 1.2 * (1 + 0.05 * 94) / (1 + 0.05 * 9)) and near(r['crit'], 0.15) and near(r['aps'], 1.25)
+          and r['reset'][0] == 0 and near(r['reset'][1], 600) and near(r['reset'][2], 1200) and near(r['jugg'], 1 + r['ba']) and near(r['timer'], 1.3 * r['timer0']) and 1.45 < r['off1'] < 1.85)
+    check('hero rework: Breakthrough x2 every 10 levels (its level costs x5), points at level 10 then every 5, tier gates, one capstone per branch, '
+          'talent stats, Juggernaut, Bastion, offline talents raise the kill cap (100% = about x1.54 gold, drops vary), first reset free then 600 grunts of gold +50% each', ok and not errors, (r, errors))
+    await page.evaluate("S.level=40;S.gold=1e9;S.talents={};S.respecs=0;dirty();")
+    await page.click('[data-tab=hero]')
+    await tap(page, '.seg [data-k=talents]')
+    await tap(page, '[data-a=talent][data-id=swift]')
+    ui = await page.evaluate("""({r:S.talents.swift,dot:!!document.querySelector('.seg [data-k=talents] .dot'),locked:document.querySelectorAll('.tcard.tal.locked').length,
+      need:document.querySelector('.tneed')?.textContent,reset:document.querySelector('[data-a=respec]')?.textContent})""")
+    await tap(page, '[data-a=respec]')
+    after = await page.evaluate("({t:S.talents,n:S.respecs,gold:S.gold})")
+    check('hero rework: the Talents view ranks a talent, shows locked tiers and what they need, and a free first reset',
+          ui['r'] == 1 and ui['dot'] and ui['locked'] == 5 and ui['need'] == 'needs 5 in Fury' and ui['reset'] == 'Reset · free'
+          and after == {'t': {}, 'n': 1, 'gold': 1e9} and not errors, (ui, after, errors))
+    await page.context.close()
+    old = {'v': 19, 'build': '0.5.6.1', 'gold': 100, 'dust': 5, 'level': 30, 'xp': 0, 'chapter': 4, 'stage': 2, 'best': 31, 'autoPush': True,
+           'training': {'str': 10, 'vit': 2, 'haste': 3, 'prec': 0, 'fer': 1}, 'lastSave': now()}
+    page, errors = await open_game(browser, seed(old))
+    m = await page.evaluate("""(()=>{const sp=(c,g,l)=>c*(g**l-1)/(g-1),old=sp(15,1.6,10)+sp(15,1.6,2)+sp(40,1.9,3)+sp(30,1.7,1);
+      let now=0;for(const k in S.training)for(let l=0;l<S.training[k];l++)now+=trainCost(k,l);
+      return {v:S.v,t:S.training,tal:S.talents,back:S.gold-100+now-old}})()""")
+    check('v19 → v20: Haste, Precision and Ferocity are refunded; Strength and Vitality keep the levels their gold buys on the new curve, the rest comes back',
+          m['v'] == SAVE_V and sorted(m['t']) == ['str', 'vit'] and m['t']['str'] >= 7 and m['tal'] == {} and abs(m['back']) < 1e-6 * max(1, abs(m['back']) + 1e4) and not errors, (m, errors))
+    await page.context.close()
+
+
 TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
@@ -4031,7 +4078,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
          test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
-         test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art)
+         test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end
 TIMINGS = Path(__file__).resolve().parent / '.timings.json'

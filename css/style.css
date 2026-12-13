@@ -552,3 +552,11 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .sbtn2{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;gap:2px}
 .sbtn2 small{font:600 13px var(--f-body);letter-spacing:0;text-transform:none;color:var(--dim);display:flex;gap:8px;align-items:center}
 .sbtn2 small .g{color:var(--gold)}.sbtn2 small .d{color:var(--dust);display:inline-flex;gap:2px;align-items:center}
+/* Hero › Training (Breakthrough bar, Max) and Talents (v0.5.7) */
+.tbrk{display:flex;align-items:center;gap:8px;margin-top:4px}.tbrk .bar{height:4px;max-width:70px}
+.tbtns{flex:none;display:flex;flex-direction:column;gap:4px}.btn.tmax{min-height:44px;font-size:13px}
+.btn.tbuy.brk{--edge-c:var(--gold)}
+.thead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px}.tpts{color:var(--gold);font-size:18px}
+.btn.treset{flex:none;min-height:44px;font-size:13px}
+.bseg{margin-top:4px}.tbd{margin:8px 0 0}.tneed{color:var(--amber);text-transform:none;letter-spacing:0}
+.tcard.tal.locked .tinfo{opacity:.5}.tcard.tal.on .lvb{background:var(--accent-soft)}.tcard.tal .ptag{margin-top:4px;align-self:flex-start}.ptag.tt{color:var(--gold)}

@@ -29,7 +29,7 @@ READ = r"""(()=>{
   roles:Object.fromEntries(Object.entries(ENEMY_ROLES).map(([k,r])=>[k,{...r,threat:threatOf({role:k})}])),director:{...DIRECTOR,target:DIRECTOR.target.toString()},events:EVENTS,boss:BOSS,rar:RAR,aff:AFF,tier:{...TIER,mult:[...Array(TIER.max)].map((_,i)=>tierMult(i+1)),star:STAR_ROLL,spread:LINE_SPREAD,epic:EPIC_LINE,mainRoll:MAIN_ROLL},wep:WEP,bag:BAG,milestones:MILESTONES,
   slots:SLOTS.map(s=>({...s,kinds:s.kinds.map(k=>KIND_NAME[k])})),
   items:[0,10,20,30,40,50,60,70,80,90].map(il=>({il,growth:itemGrowth(il),...Object.fromEntries(SLOTS.map(s=>[s.id,item(s.kinds[0],il,0).main])),salv:salvageGold(il,0)})),
-  train:Object.entries(TRAIN).map(([k,t])=>({k,...t,costs:[...Array(10)].map((_,l)=>trainCost(k,l))})),
+  train:Object.entries(TRAIN).map(([k,t])=>({k,...t,costs:[...Array(10)].map((_,l)=>trainCost(k,l))})),brk:BRK,tpts:TALENT_PTS,tgate:TALENT_GATE,branches:BRANCHES,talents:TALENTS,ramp:RAMPAGE,respec:RESPEC,
   xpNeed:[1,5,10,15,20,25,30,35,40,45,50,55,60].map(l=>[l,xpNeed(l)]),
   mNeed:[0,5,10,15,20,25,30].map(l=>[l,mNeed(l)]),
   muts:Object.keys(PATHS).map(p=>({p,n:PATHS[p].n,src:PATHS[p].src,weapon:!!WEP[p],ms:msFor(p).map(m=>({m,opts:MUT[p][m].map(o=>[o[1],o[2]])}))})),
@@ -230,7 +230,15 @@ def render(d):
     add('\n## Training\n')
     add(f'Cost of the next level: `{f["trainCost"]}` (l = levels already bought).\n')
     add(table(['Training', 'Effect', 'Max'] + [f'L{n}' for n in range(1, 11)],
-              [[t['n'], t['d'], t.get('max') or '–'] + [num(x) for x in t['costs']] for t in d['train']]))
+              [[t['n'], f"+{num(t['p']*100)}% {t['stat']} per level", 'none'] + [num(x) for x in t['costs']] for t in d['train']]))
+    b = d['brk']
+    add(f'\nEvery {b["every"]} levels a Breakthrough multiplies the stat by {num(b["mult"])}; the level that brings it costs {num(b["cost"])} times a normal level.\n')
+    add('\n## Talents\n')
+    tp, g = d['tpts'], d['tgate']
+    add(f'A talent point at player level {tp["first"]}, then one every {tp["every"]} levels. Each rank costs a point. Tier 2 opens after {g[2]} points in the branch, '
+        f'tier 3 after {g[3]}, the capstones (tier 4, one of two) after {g[4]}. Rampage: +{num(d["ramp"]["dmg"]*100)}% damage per kill for {num(d["ramp"]["dur"])} s, '
+        f'up to {d["ramp"]["max"]} stacks. Reset: the first is free, then {num(d["respec"]["grunts"])} grunts of gold at your best stage × (1 + {num(d["respec"]["grow"])} × earlier paid resets).\n')
+    add(table(['Branch', 'Tier', 'Talent', 'Per rank', 'Ranks'], [[d['branches'][t['b']]['n'], t['t'], t['n'], t['d'], t['max']] for t in d['talents']]))
 
     add('\n## Mutations\n')
     add('At each milestone mastery level the player picks one of two mutations. Shield mutations work with one-handed weapons only; '

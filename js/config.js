@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.6.1';
+const GAME_NAME='Space IDLE', VERSION='0.5.7';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -293,21 +293,57 @@ const RECAL={dust:7,gold:2,subStep:0.005,subCap:0.25,forgeOff:0.15};
 // Offline pays the same per stage: enemies defeated (threat) ÷ STAGE_THREAT stages at your best stage.
 const CLEAR_DUST={dust:2,range:10};
 const itemGrowth=il=>1.08**il, xpNeed=l=>30*1.25**(l-1), mNeed=l=>100*1.15**l;
-// p = effect per level (0.1 = +10%), shown on the Training card as the total so far
-const TRAIN={str:{n:'Strength',d:'+10% damage per level',p:0.1,c0:15,g:1.6},vit:{n:'Vitality',d:'+10% max HP per level',p:0.1,c0:15,g:1.6},
- haste:{n:'Haste',d:'+5% attack speed per level',p:0.05,c0:40,g:1.9,max:10},prec:{n:'Precision',d:'+1% crit chance per level',p:0.01,c0:30,g:1.75,max:25},
- fer:{n:'Ferocity',d:'+10% crit damage per level',p:0.1,c0:30,g:1.7}};
-const trainCost=(k,l)=>TRAIN[k].c0*TRAIN[k].g**l;
+// Training (v0.5.7): p = effect per level (0.1 = +10%); every BRK.every levels a Breakthrough multiplies the stat by BRK.mult.
+// Level l costs c0 × g^l gold; a level that brings a Breakthrough (10, 20 ...) costs BRK.cost times that. No cap.
+const TRAIN={str:{n:'Strength',stat:'damage',p:0.1,c0:15,g:1.7},vit:{n:'Vitality',stat:'max HP',p:0.1,c0:15,g:1.7}};
+const BRK={every:10,mult:2,cost:5};
+const trainCost=(k,l)=>TRAIN[k].c0*TRAIN[k].g**l*((l+1)%BRK.every?1:BRK.cost);
+const trainMult=(k,l)=>(1+TRAIN[k].p*l)*BRK.mult**Math.floor(l/BRK.every);
+// Before v0.5.7 Training had five cards, each level costing c0 × g^l: the save migration refunds that gold (state.js)
+const OLD_TRAIN={str:[15,1.6],vit:[15,1.6],haste:[40,1.9],prec:[30,1.75],fer:[30,1.7]};
+// Talents (v0.5.7): a point at player level TALENT_PTS.first, then one every TALENT_PTS.every levels. Each rank costs one point. Tier t opens
+// after TALENT_GATE[t] points in its branch; tier 4 is the capstone pair: one of the two. fx = what one rank adds:
+// dmg, aspd, crit, cdmg, hp, armour, block, regen (stats), bossDmg (main hits on bosses, champions, elites), bossCut (less damage from them),
+// rampage (RAMPAGE), jugg (+1% damage per 1% block + armour), timer (champion and boss timers longer), gold, dust, xp (also mastery XP),
+// offline (offline efficiency, added; the offline kill cap grows by the same factor), away (gold and Stardust from time away), live (gold, XP and Stardust while the game is open).
+const TALENT_PTS={first:10,every:5}, TALENT_GATE=[0,0,5,10,15];
+const BRANCHES={fury:{n:'Fury',d:'Damage and speed'},aegis:{n:'Aegis',d:'Survive, and turn defence into damage'},fortune:{n:'Fortune',d:'Gold, Stardust, XP and time away'}};
+const TALENTS=[
+ {id:'swift',b:'fury',t:1,max:5,n:'Swift Strikes',fx:{aspd:0.05},d:'+5% attack speed'},
+ {id:'keen',b:'fury',t:1,max:5,n:'Keen Eye',fx:{crit:0.02},d:'+2% crit chance'},
+ {id:'brutal',b:'fury',t:2,max:5,n:'Brutality',fx:{cdmg:0.12},d:'+12% crit damage'},
+ {id:'sharpen',b:'fury',t:2,max:5,n:'Sharpen',fx:{dmg:0.04},d:'+4% damage'},
+ {id:'pressure',b:'fury',t:3,max:3,n:'Pressure',fx:{bossDmg:0.05},d:'+5% damage to bosses, champions and elites'},
+ {id:'rampage',b:'fury',t:4,max:1,n:'Rampage',fx:{rampage:1},d:'Each kill: +2% damage for 8 s, up to 25 times',tag:'horde'},
+ {id:'deathblow',b:'fury',t:4,max:1,n:'Deathblow',fx:{bossDmg:0.4},d:'+40% damage to bosses, champions and elites',tag:'hunter'},
+ {id:'tough',b:'aegis',t:1,max:5,n:'Toughness',fx:{hp:0.08},d:'+8% max HP'},
+ {id:'plating',b:'aegis',t:1,max:5,n:'Plating',fx:{armour:0.02},d:'+2% armour'},
+ {id:'wall',b:'aegis',t:2,max:5,n:'Shield Wall',fx:{block:0.02},d:'+2% block (with a shield)'},
+ {id:'recover',b:'aegis',t:2,max:5,n:'Recovery',fx:{regen:0.003},d:'+0.3% max HP regen per second'},
+ {id:'firm',b:'aegis',t:3,max:3,n:'Stand Firm',fx:{bossCut:0.05},d:'5% less damage from bosses, champions and elites'},
+ {id:'jugg',b:'aegis',t:4,max:1,n:'Juggernaut',fx:{jugg:1},d:'+1% damage per 1% of your block plus armour',tag:'race'},
+ {id:'bastion',b:'aegis',t:4,max:1,n:'Bastion',fx:{timer:0.3},d:'Champion and boss timers last 30% longer',tag:'time'},
+ {id:'prospect',b:'fortune',t:1,max:5,n:'Prospector',fx:{gold:0.08},d:'+8% gold'},
+ {id:'stargaze',b:'fortune',t:1,max:5,n:'Stargazer',fx:{dust:0.1},d:'+10% Stardust from stages'},
+ {id:'scholar',b:'fortune',t:2,max:5,n:'Scholar',fx:{xp:0.06},d:'+6% XP and mastery XP'},
+ {id:'night',b:'fortune',t:2,max:5,n:'Night Shift',fx:{offline:0.04},d:'+4 points offline speed'},
+ {id:'owl',b:'fortune',t:3,max:3,n:'Night Owl',fx:{away:0.1},d:'+10% gold and Stardust from time away'},
+ {id:'daylight',b:'fortune',t:4,max:1,n:'Daylight',fx:{live:0.4},d:'+40% gold, XP and Stardust while the game is open',tag:'active'},
+ {id:'moonlight',b:'fortune',t:4,max:1,n:'Moonlight',fx:{offline:0.15},d:'+15 points offline speed (100% with Night Shift)',tag:'offline'}];
+const RAMPAGE={dmg:0.02,dur:8,max:25};
+// Talent reset: the first is free, then each costs grunts × the gold of one grunt at your best stage × (1 + grow × earlier paid resets)
+const RESPEC={grunts:600,grow:0.5};
 
 // Balance tooling (measured by tools/boss_bot.py; only the caps touch the game)
 // Power buckets: each system is one bucket. Inside a bucket bonuses add; buckets multiply.
 // plan = planned share of the hero's power growth (log scale) from a new game to now. Shares of live buckets sum to 1.
 // The order is the order they are measured in (powerBuckets in state.js): don't change it.
 const BUCKETS=[
- {id:'base',n:'Base',plan:0.62,d:'hero level, weapon type, item main stats and substats'},
- {id:'train',n:'Training',plan:0.20,d:'gold upgrades'},
+ {id:'base',n:'Base',plan:0.57,d:'hero level, weapon type, item main stats and substats'},
+ {id:'train',n:'Training',plan:0.15,d:'gold upgrades (Strength, Vitality, Breakthroughs)'},
  {id:'gear',n:'Gear lines',plan:0.08,d:'bonus lines on items'},
  {id:'mastery',n:'Mastery',plan:0.10,d:'mutation picks (stat picks and combat picks)'},
+ {id:'talents',n:'Talents',plan:0.10,d:'talent tree (stat talents and Juggernaut; boss damage and Rampage work in combat, see combatMult)'},
  {id:'skills',n:'Skills',plan:0,later:true},
  {id:'artifacts',n:'Artifacts',plan:0,later:true},
  {id:'rebirth',n:'Rebirth',plan:0,later:true}];
@@ -362,6 +398,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.7',["Training is now Strength and Vitality, with no cap and cheaper levels","Every 10 levels a Breakthrough doubles that stat; Max buys as many levels as you can afford","New Talents in the Hero tab: a point at level 10, then one every 5 levels","Three branches (Fury, Aegis, Fortune), each ending in a choice of two capstones","Haste, Precision and Ferocity became talents; the gold you spent on them comes back","Resetting talents is free the first time, then costs gold"]],
  ['0.5.6.1',["Every stage you clear gives 2 Stardust ✦, on stages up to 10 below your best","Time away gives Stardust too: 2 ✦ per stage cleared, shown in the summary","Recalibrate costs 15% less Stardust per Upgrade level of the item"]],
  ['0.5.6',["Recalibrate: raise an item to your best stage's item level, in the Forge tab","Its main stat and substat grow; rolls, ★ lines, tiers, Upgrade level and rarity stay","Recalibrating costs Stardust and gold, more for a bigger level gap","The Forge tab opens on a hub: Upgrade, Evolve or Recalibrate; tap the tab again to go back","The Forge's +1..+5 step is now called Upgrade"]],
  ['0.5.5.2',["Compare: each line's change sits on its own row, in smaller text","Forge, Evolve and Gear now scroll as one list, so the bag is always reachable"]],

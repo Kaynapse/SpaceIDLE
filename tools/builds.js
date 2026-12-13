@@ -14,7 +14,7 @@ const MAIN_RAR=2;// every item's main stat counts as Rare, so a build's rarity o
 const BUILD_RAR=[[1,0.4],[2,0.4],[3,0.2]];// Commons have no lines, so they would test nothing
 const ALL_TRAINING=Object.keys(TRAIN);
 // Each profile spends the training gold on the cheapest stat of its first group, then (when nothing there fits any more) of the next
-const TRAIN_PROFILES={even:[ALL_TRAINING],offence:[['str','prec','fer','haste'],ALL_TRAINING],defence:[['vit'],ALL_TRAINING]};
+const TRAIN_PROFILES={even:[ALL_TRAINING],offence:[['str'],ALL_TRAINING],defence:[['vit'],ALL_TRAINING]};
 function pickCombos(w){const slots=pathsOf(w).flatMap(p=>msFor(p).map(ms=>({p,ms,opts:MUT[p][ms].map(o=>o[0])})));
  const total=slots.reduce((a,s)=>a*s.opts.length,1),rnd=buildRnd(1+Object.keys(WEP).indexOf(w)),seen=new Set(),out=[];
  const add=choose=>{const picks={},ids=slots.map(s=>(picks[s.p]??={},picks[s.p][s.ms]=choose(s.opts)));const key=ids.join();if(!seen.has(key)){seen.add(key);out.push(picks);}};
