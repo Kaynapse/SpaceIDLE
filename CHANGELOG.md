@@ -4,6 +4,11 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.11.2 (2026-12-13)
+
+- **Design:** Calmer Forge. The hub's three boxes are slimmer (72px, smaller icons and titles, softer edges and glow).
+- **Design:** Forge picker: Equipped and Bag are small dim labels with a hairline (no band or tick), the equipped row has no panel, the bag shows 6 tiles a row.
+
 ## v0.5.11.1 (2026-12-13)
 
 - **Design:** Calmer Gear tab. The doll loses its slot labels and Avg iL; Equip best is the one wide button (hidden while nothing in the bag is better), Stats and Collection are icon buttons beside it.

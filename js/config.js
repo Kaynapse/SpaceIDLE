@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.11.1';
+const GAME_NAME='Space IDLE', VERSION='0.5.11.2';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -420,6 +420,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.11.2',["Calmer Forge: slimmer Upgrade, Evolve and Recalibrate buttons","Quieter Equipped and Bag labels, 6 items a row"]],
  ['0.5.11.1',["Calmer Gear tab: no slot labels, a smaller bag header, 6 items a row","Equip best leads; Stats and Collection are icon buttons beside it","Auto-salvage is now in the Salvage screen","★ shows on an item's lines, not on its tile"]],
  ['0.5.11',["New: Collection (Gear › Collection), a card for every item type and rarity","Every item you find lights up its card; better tiers raise it","Claim new cards for Codex levels: +0.5% damage and HP each","Complete a row to win its trophy, a new effect like Aftershock or Echo"]],
  ['0.5.10',["Talents rebuilt: fewer points (one every 10 levels), each one worth more","New effect talents: Combo, Arc lightning, Barrier, Overcharge and Lucky Find","New capstones: Expose (hunter) and Unbreakable (outlast Enrage)","Your talent points come back, and your next reset is free"]],
