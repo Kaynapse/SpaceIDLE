@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.12';
+const GAME_NAME='Space IDLE', VERSION='0.5.13';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -87,7 +87,7 @@ function rollLines(kind,rar,n,tier){const pool=[...SLOT[slotOf(kind)].pool],a=[]
 const lineVals=it=>Object.fromEntries((it.lines||[]).map(l=>[l.key,lineVal(it,l)]));
 const KIND_NAME={greatsword:'Greatsword',blunt:'Hammer',shield:'Shield',armour:'Armour',helmet:'Helmet',boots:'Boots',ring:'Ring'};
 // src = where mastery XP comes from (Mastery tab header)
-const PATHS={greatsword:{n:'Greatsword',src:'From greatsword damage'},shield:{n:'Shield',src:'From blocked damage (one-handed weapons only)'},blunt:{n:'Blunt',src:'From hammer damage'}};
+const PATHS={greatsword:{n:'Greatsword',src:'From greatsword damage'},shield:{n:'Shield',src:'From blocked damage (one-handed weapons only)'},blunt:{n:'Blunt',src:'From hammer damage'}};// nebula colours: --neb-<path>-a/-b, line colour --mp-<path> (style.css)
 // What every mastery pick does: all its numbers (fractions: 0.3 = 30%). The pick texts below are built from them.
 // Kill-based picks (Momentum, Bloodthirst, Blood Frenzy) also count boss hits: every BOSS_HIT_KILL_S seconds of hitting a boss counts as one kill.
 const PICK={cleave:{pct:.15},focus:{after:.5,dmg:.8},momentum:{aspd:.03,dur:4,max:5},giant:{boss:.4,high:.7,at:.5},lifeKill:{heal:.03},bleed:{pct:1,dur:3,max:3},
@@ -422,6 +422,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.13',["Mastery is now a star chart: each weapon's path is a constellation over its own nebula","Milestones are stars that light up as your mastery grows","Picks are round orbs with their names, so you can see your build at a glance","The pick card is smaller; Reset is a link at the top"]],
  ['0.5.12',["Talents have a new look: each branch has its colour (Fury orange, Aegis cyan, Fortune gold)","Every talent has an icon; effect talents and capstones get bigger cards","A line down the side fills up as you spend points in a branch","A small gold + shows where your points can go"]],
  ['0.5.11.3',["Calmer Training: one Train button per stat, with a ×1 / Max switch on top (saved)","Your total bonus is the big number on each card"]],
  ['0.5.11.2',["Calmer Forge: slimmer Upgrade, Evolve and Recalibrate buttons","Quieter Equipped and Bag labels, 6 items a row"]],

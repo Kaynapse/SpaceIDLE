@@ -255,30 +255,27 @@ function talentsHtml(){const b=R.tb||'fury',free=talentFree(),c=respecCost(),sp=
   return `<div class="ttier"><span class="tgate${open?' open':''}" aria-label="${open?'Tier '+t+' open':'needs '+TALENT_GATE[t]+' in '+BRANCHES[b].n}"><b>${TALENT_GATE[t]||'·'}</b></span>`
    +(t===4?`<div class="tpair">${L.map(talentRow).join('')}</div>`:`${st.length>1?`<div class="tpair">${st.map(talentRow).join('')}</div>`:st.map(talentRow).join('')}${ef.map(talentRow).join('')}`)+'</div>';}).join('');
  return `${head}${bseg}<div class="scroll"><div class="tspine b-${b}" style="--fillh:${fill}%">${tiers}</div></div>`;}
-// Mastery tab: header, then the tree (a centre line with one row per milestone: level circle, the two mutations left
-// and right as icon nodes), then a card for the selected mutation. Node states: chosen / lost (the other option of a
+// Mastery tab: header (level, bar, next milestone, Reset link), then the path as a star chart over its weapon's nebula: one row per
+// milestone, a star on a centre line that lights up as mastery grows, the two mutations left and right as round orbs with their names
+// (Horde / Hunter under weapon picks), then a slim card for the selected mutation. Node states: chosen / lost (the other option of a
 // chosen pick) / avail (can be picked now) / locked. With no node tapped yet, a waiting pick's first option is selected.
 const mutIcon=(m,sz=30)=>`<svg width="${sz}" height="${sz}" ${SVG_OUT}>${m[3]}</svg>`;
-// Weapon milestones list their Horde pick first and their Hunter pick second (config.js); Shield picks get no tag
-const PICK_TAGS=[['horde','Horde · clears packs'],['hunter','Hunter · bosses']];
-function pickTag(p,ms,id){if(!WEP[p])return '';const [k,t]=PICK_TAGS[MUT[p][ms].findIndex(o=>o[0]===id)];return `<span class="ptag ${k}">${t}</span>`;}
+const MSTAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z" fill="currentColor"/></svg>';
 function mutState(p,ms,id){const pk=S.picks[p][ms];return pk===id?'chosen':pk?'lost':S.mastery[p].lvl>=ms?'avail':'locked';}
 function mutSel(p){if(R.mutSel?.p===p)return R.mutSel;const ms=msFor(p).find(ms=>S.mastery[p].lvl>=ms&&!S.picks[p][ms]);
  return ms?{p,ms,id:MUT[p][ms][0][0]}:null;}
-function masteryHtml(p){const m=S.mastery[p],on=p==='shield'?!twoHanded():S.equip.weapon.kind===p,next=msFor(p).find(ms=>ms>m.lvl),sel=mutSel(p);
- const node=(ms,mu)=>{const st=mutState(p,ms,mu[0]),isSel=sel&&sel.ms===ms&&sel.id===mu[0];
-  return `<button class="mnode ${st}${isSel?' sel':''}" data-a="mut" data-p="${p}" data-ms="${ms}" data-id="${mu[0]}" aria-label="${mu[1]} (${st})" aria-pressed="${!!isSel}">${mutIcon(mu)}</button>`;};
- const rows=msFor(p).map(ms=>{const [L,Rt]=MUT[p][ms],rs=S.picks[p][ms]?'done':m.lvl>=ms?'ready':'locked';
-  return `<div class="mrow ${rs}" data-ms="${ms}">${node(ms,L)}<i class="mcon"></i><span class="mlvl">${ms}</span><i class="mcon"></i>${node(ms,Rt)}</div>`;}).join('');
+function masteryHtml(p){const m=S.mastery[p],on=p==='shield'?!twoHanded():S.equip.weapon.kind===p,list=msFor(p),next=list.find(ms=>ms>m.lvl),sel=mutSel(p),any=Object.keys(S.picks[p]).length;
+ const node=(ms,mu,side)=>{const st=mutState(p,ms,mu[0]),isSel=sel&&sel.ms===ms&&sel.id===mu[0],tag=WEP[p]&&st!=='lost'?['Horde','Hunter'][side]:'';
+  return `<button class="mnode ${st}${isSel?' sel':''}" data-a="mut" data-p="${p}" data-ms="${ms}" data-id="${mu[0]}" aria-label="${mu[1]} (${st})" aria-pressed="${!!isSel}"><span class="morb">${mutIcon(mu,24)}</span><span class="mnm">${mu[1]}</span>${tag?`<span class="mtg">${tag}</span>`:''}</button>`;};
+ const rows=list.map((ms,i)=>{const [L,Rt]=MUT[p][ms],rs=S.picks[p][ms]?'done':m.lvl>=ms?'ready':'locked',nx=list[i+1],part=m.lvl>=ms&&nx&&m.lvl<nx?` style="--pp:${Math.round((m.lvl-ms)/(nx-ms)*100)}%"`:'';
+  return `<div class="mrow ${rs}" data-ms="${ms}"${part}>${node(ms,L,0)}<span class="mlvl">${MSTAR}<b>${ms}</b></span>${node(ms,Rt,1)}</div>`;}).join('');
  let card='';
  if(sel){const mu=MUT[p][sel.ms].find(x=>x[0]===sel.id),st=mutState(p,sel.ms,sel.id);
-  card=`<div class="mct">${mutIcon(mu)}<b>${mu[1]}</b><span class="small">Mastery ${sel.ms} · ${{avail:'pick 1 of 2',chosen:'chosen',lost:'not chosen',locked:'locked'}[st]}</span></div>
-   <div class="mcd">${pickTag(p,sel.ms,sel.id)}${mu[2]}</div>`;
-  card=`<div class="mcard ${st}">${card}${st==='avail'||Object.keys(S.picks[p]).length?`<div class="mcb">${st==='avail'?`<button class="btn gold" data-a="pick" data-p="${p}" data-ms="${sel.ms}" data-id="${sel.id}">Choose ${mu[1]}</button>`:''}${Object.keys(S.picks[p]).length?`<button class="btn" data-a="resetPicks" data-p="${p}">Reset picks</button>`:''}</div>`:''}</div>`;}
- else card='';
+  card=`<div class="mcard ${st}"><div class="mtx"><div class="mct"><b>${mu[1]}</b><span class="small">Mastery ${sel.ms} · ${{avail:'pick 1 of 2',chosen:'chosen',lost:'not chosen',locked:'locked'}[st]}</span></div>
+   <div class="mcd">${mu[2]}</div></div>${st==='avail'?`<button class="btn gold" data-a="pick" data-p="${p}" data-ms="${sel.ms}" data-id="${sel.id}">Choose</button>`:''}</div>`;}
  return `<div class="mhead"><b class="mlv">${m.lvl}</b><div class="mprog"><div class="bar"><i data-mbar="${p}"></i></div>
-   <div class="mmeta"><span>${PATHS[p].src}${on?'':' · inactive'}</span><span>${next?'Next at '+next:'All unlocked'}</span></div></div></div>
-  <div class="scroll mtree grp">${rows}</div>${card}`;}
+   <div class="mmeta">${on?'':'Inactive · '}${next?'Next at '+next:'All unlocked'}</div></div>${any?`<button class="mreset" data-a="resetPicks" data-p="${p}">Reset</button>`:''}</div>
+  <div class="scroll mtree n-${p}">${rows}</div>${card}`;}
 // Forge tab: a hub of three boxes (Upgrade, Evolve, Recalibrate; tapping the tab again comes back to it), then each screen with the bar
 // Upgrade | Evolve | Recalibrate: the picked item with its Upgrade pips, "Rare → Epic" and its fodder, or "iL 40 → 70", and the button;
 // pick from what you wear or your bag (the weapon until you pick). Evolve: tap a fodder tile, then a bag item to swap it in.

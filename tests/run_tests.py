@@ -1657,7 +1657,8 @@ TREE = """(()=>{const rows=[...document.querySelectorAll('#panel .mrow')].map(r=
   sub:c.querySelector('.mct .small')?.textContent,desc:c.querySelector('.mcd')?.textContent,
   btns:[...c.querySelectorAll('button')].map(b=>b.dataset.a+':'+b.textContent)},
   chips:[...document.querySelectorAll('.seg button')].map(b=>({t:b.textContent,dot:!!b.querySelector('.dot')})),
-  meta:document.querySelector('.mmeta').textContent,lv:document.querySelector('.mlv').textContent}})()"""
+  meta:document.querySelector('.mmeta').textContent,lv:document.querySelector('.mlv').textContent,reset:!!document.querySelector('.mhead [data-a=resetPicks]'),
+  names:[...document.querySelectorAll('#panel .mnode .mnm')].length,neb:getComputedStyle(document.querySelector('.mtree')).getPropertyValue('--neb-a').trim()}})()"""
 
 
 async def test_mastery_tree(browser):
@@ -1672,10 +1673,10 @@ async def test_mastery_tree(browser):
                  20: ('locked', ['locked', 'locked']), 25: ('locked', ['locked', 'locked']), 30: ('locked', ['locked', 'locked'])}
           and [r['lvl'] for r in t['rows']] == ['5', '10', '15', '20', '25', '30']
           and t['chips'] == [{'t': 'Greatsword 17', 'dot': True}, {'t': 'Shield 3', 'dot': False}, {'t': 'Blunt 0', 'dot': False}]
-          and t['lv'] == '17' and t['meta'] == 'From greatsword damageNext at 20'
-          and t['card']['name'] == 'Momentum' and t['card']['sub'] == 'Mastery 10 · pick 1 of 2' and t['card']['desc'] == 'Horde · clears packs' + desc
-          and t['card']['btns'] == ['pick:Choose Momentum', 'resetPicks:Reset picks'] and 'avail' in t['card']['cls'])
-    check('mastery tree: chosen / not chosen / available / locked per milestone; a waiting pick is preselected with Choose', ok, t)
+          and t['lv'] == '17' and t['meta'] == 'Next at 20' and t['reset'] and t['names'] == 12 and t['neb'] != ''
+          and t['card']['name'] == 'Momentum' and t['card']['sub'] == 'Mastery 10 · pick 1 of 2' and t['card']['desc'] == desc
+          and t['card']['btns'] == ['pick:Choose'] and 'avail' in t['card']['cls'])
+    check('mastery tree: a star chart (nebula per path) with chosen / not chosen / available / locked per milestone and every pick named; a waiting pick is preselected with Choose; Reset in the header', ok, t)
 
     await page.click('.mnode[data-id=secondwind]')
     await page.wait_for_timeout(80)
@@ -1685,7 +1686,7 @@ async def test_mastery_tree(browser):
     await page.wait_for_timeout(80)
     lost = (await page.evaluate(TREE))['card']
     check('mastery tree: tapping any node shows its full description; locked and not-chosen ones have no Choose',
-          lk['desc'] == 'Hunter · bosses' + full and lk['sub'] == 'Mastery 20 · locked' and lk['btns'] == ['resetPicks:Reset picks']
+          lk['desc'] == full and lk['sub'] == 'Mastery 20 · locked' and lk['btns'] == []
           and lost['sub'] == 'Mastery 5 · not chosen' and not any(b.startswith('pick') for b in lost['btns']), (lk, lost))
 
     await page.click('.mnode[data-id=giant]')
@@ -1701,7 +1702,7 @@ async def test_mastery_tree(browser):
           picked['p'] == {'5': 'cleave', '10': 'giant'} and 'Mutation chosen: Giant Slayer' in picked['toast'] and forged
           and row10['row'] == 'done' and [n['st'] for n in row10['nodes']] == ['lost', 'chosen sel']
           and t['card']['sub'] == 'Mastery 10 · chosen' and t['chips'][0]['dot'], (picked, row10, t['card']))
-    await page.click('.mcard [data-a=resetPicks]')
+    await page.click('.mhead [data-a=resetPicks]')
     await page.wait_for_timeout(100)
     reset = await page.evaluate("JSON.stringify(S.picks.greatsword)")
     check('mastery tree: Reset picks clears the path', reset == '{}', reset)
@@ -3464,7 +3465,7 @@ async def test_sections(browser):
     await page.evaluate("tab='gear';R.gearView='stats';showTabs();renderPanel()")
     st = await page.evaluate("({lists:document.querySelectorAll('#panel .stlist.grp').length,rows:document.querySelectorAll('#panel .grp>.statrow').length})")
     await page.evaluate("tab='mastery';R.gearView=null;showTabs();renderPanel()")
-    ms = await page.evaluate("!!document.querySelector('#panel .mtree.grp')")
+    ms = await page.evaluate("!!document.querySelector('#panel .mtree')")
     await page.evaluate("S.dust=1e6;tab='forge';R.fmode='forge';R.fsel=S.equip.weapon.id;showTabs();renderPanel()")
     q = """(()=>{const it=findItem(R.fsel),[,v,f]=STAT_ROW[SLOT[it.slot].main],g=document.querySelector('#panel .fsel .mv .fgain');
       return {g:g?.textContent,fg:getComputedStyle(g).color===getComputedStyle(document.documentElement).getPropertyValue('--ok').trim().replace(/^#(..)(..)(..)$/,(m,a,b,c)=>`rgb(${parseInt(a,16)}, ${parseInt(b,16)}, ${parseInt(c,16)})`),

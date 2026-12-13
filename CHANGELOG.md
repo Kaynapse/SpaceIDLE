@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.13 (2026-12-13)
+
+- **Design:** Mastery star chart. Each path is drawn over its own nebula (Hammer orange and violet, Greatsword blue, Shield green); milestones are stars on a centre line that lights up in the path colour, part of the way toward the next star.
+- **Design:** Picks are round orbs with their names under them (Horde / Hunter under weapon picks). Chosen orbs glow in the path colour, the other pick shrinks and is crossed out, a waiting pair glows gold.
+- **Design:** A slim card (name, milestone, text, gold Choose) only for a waiting or tapped pick; Reset picks is a small link in the header. The band header and "From hammer damage" are gone.
+
 ## v0.5.12 (2026-12-13)
 
 - **Design:** Talents rebuilt visually. Branch colours (Fury orange, Aegis cyan, Fortune gold) on the branch bar, icons, rank diamonds and learned cards; a line icon on every talent (config.js).
