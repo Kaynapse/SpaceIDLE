@@ -20,7 +20,7 @@ READ = r"""(()=>{
  const out={
   formulas:{enemyHp:enemyHp.toString(),enemyDmg:enemyDmg.toString(),goldFor:goldFor.toString(),xpFor:xpFor.toString(),
    itemGrowth:itemGrowth.toString(),salvageGold:salvageGold.toString(),xpNeed:xpNeed.toString(),mNeed:mNeed.toString(),trainCost:trainCost.toString()},
-  consts:{STAGES_PER_CHAPTER,STAGE_THREAT,BOSS_TIME_S,DROP_CHANCE,CLEAVE_R,BOSS_DAILY,
+  consts:{STAGES_PER_CHAPTER,STAGE_THREAT,BOSS_TIME_S,ENRAGE,DROP_CHANCE,CLEAVE_R,BOSS_DAILY,
    OFFLINE_CAP_S,OFFLINE_EFF,OFFLINE_MAX_TPS,HERO_HP_PER_LVL,SALVAGE_RAR,UPGRADE_MIN},
   stages:[...Array(10)].map((_,c)=>[c*10,c*10+9].map(i=>({i,hp:enemyHp(i),dmg:enemyDmg(i),gold:goldFor(i),xp:xpFor(i)}))),
   worlds:WORLDS.map((w,i)=>({n:w.long||w.name,label:w.name,from:i*CHAPTERS_PER_WORLD+1,places:w.places,scenes:!!w.scenes})),acts:ENEMY_PALETTE_ACTS,
@@ -151,7 +151,7 @@ def render(d):
     add('\n## Chapter bosses\n')
     add(f'- Relative to the base enemy of the boss stage: HP ×{num(B["hp"])}, hit ×{num(B["dmg"])} every {num(B["atk"])}s, '
         f'gold ×{num(B["gold"])}, XP ×{num(B["xp"])}. Speed {B["spd"]}, at most {B["adds"]} other enemies at once.')
-    add(f'- Timer: {c["BOSS_TIME_S"]}s. Not beaten in time counts as a fall.')
+    add(f'- Timer: {c["BOSS_TIME_S"]}s. Then it enrages: damage ×(1 + {c["ENRAGE"]["step"]} × n), n = 1 at once and +1 every {c["ENRAGE"]["every"]}s.')
     add(f'- Loot: the first kill always gives full loot. After that, {c["BOSS_DAILY"]} full-loot kills per boss per day '
         f'(resets at local midnight). Full loot = one item, a 50% chance of a second, rarity rolled twice (best kept). '
         f'After the daily limit: {num(c["DROP_CHANCE"] * 2 * 100)}% drop chance per kill.\n')

@@ -355,7 +355,7 @@ function updateHud(){const st=stats(),h=R.hero;placeTopToasts();$('update').hidd
  if(bs||cs){const hp=big?Math.max(0,big.hp):0,left=fightLeft(),t=Math.ceil(left);
   $('bossname').textContent=cs?'Champion':SPRITES.bosses[bossSlug(S.chapter)].name;
   $('bossbar').style.width=(big?hp/big.max*100:R.bossSpawned?0:100)+'%';$('bosshp').textContent=big?`${fmt(hp)} / ${fmt(big.max)}`:'';
-  $('bosstime').textContent=`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;$('bosstime').classList.toggle('urgent',left<urgentAt());}
+  const en=enrageOf(bs?R.bossEnr:R.champEnr);$('bosstime').textContent=en?`Rage ×${trim1(1+ENRAGE.step*en)}`:`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;$('bosstime').classList.toggle('urgent',left<urgentAt());}
  if(bs)$('sttxt').textContent=i>S.best?'First kill: full loot':`Full loot left: ${Math.max(0,BOSS_DAILY-bossUsed(i))}`;
  else{const p=Math.min(1,R.threat/STAGE_THREAT+1e-9)*100;$('stbar').style.width=p+'%';$('sttxt').textContent=Math.floor(p)+'%';}
  updateStrip(st,bs||cs);$('hpbar').style.width=R.hpShow*100+'%';$('hptrail').style.width=R.hpTrail*100+'%';$('hpwrap').classList.toggle('low',h.hp/st.hp<0.3);$('hptxt').textContent=`${fmt(Math.max(0,h.hp))} / ${fmt(st.hp)} HP`;

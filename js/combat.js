@@ -6,12 +6,12 @@
 const GROUND_TOP=ARENA_GROUND.horizon+ARENA_GROUND.gap, GROUND_MID=(GROUND_TOP+ARENA_H)/2;
 const R={hpShow:1,hpTrail:1,hurtT:0,hero:{x:ARENA_W/2,y:GROUND_MID,hp:1,atkCd:0,target:null,retarget:0,attacks:0,hits:0,blocks:0,fortT:0,immune:0,swing:0,face:0,moving:false,hitT:0,hitCd:0,focusOn:null,focusT:0},
  enemies:[],dying:[],fx:[],loot:[],flash:0,threat:0,spawnT:0,queue:[],pending:null,bossSpawned:false,clear:false,death:false,newCh:0,dmgBy:{},dmgBase:0,
- tally:{champ:0,champWin:0,champFail:0,elites:0}};// tally: champion attempts, wins and fails and elites killed since the page opened (for the balance bot)
+ tally:{champ:0,champWin:0,champFail:0,elites:0}};// tally: champion attempts, wins and fails (deaths) and elites killed since the page opened (for the balance bot)
 // Bosses, elites and champions count as bosses for Giant Slayer, Executioner and the kill-based picks
 const bossLike=e=>!!(e.boss||e.elite||e.champ);
 // How long stuns last on it: bosses fully, elites and champions at most ELITE.stunMul, others by role
 const stunMulOf=e=>e.boss?1:Math.min(roleOf(e).stunMul??1,e.elite?ELITE.stunMul:1);
-function resetStage(){R.mom=0;R.momT=0;R.rage=0;R.rageT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.champUp=false;R.bossSpawned=false;R.bossT=BOSS_TIME_S*timerMult();R.timeUp=false;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
+function resetStage(){R.mom=0;R.momT=0;R.rage=0;R.rageT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.bossSpawned=false;R.bossT=BOSS_TIME_S*timerMult();R.bossEnr=R.champEnr=null;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
  R.hold=R.clear=R.death=false;if(R.intro)endIntro();// a stage end still waiting, or a boss's entrance, is dropped
  R.hero.hp=stats().hp;R.hpShow=R.hpTrail=1;}// every stage starts at full HP
 // The furthest stage you can go to: the one after your best, or any stage on the map in test mode
@@ -96,6 +96,8 @@ function spawnChampion(){const i=stageIdx(),C=CHAMPION,h=R.hero,r=ENEMY_ROLES[C.
  R.enemies.push(e);R.champ.e=e;R.champT=C.time*timerMult();R.tally.champ++;}
 // Talents in a fight: Bastion's longer timers; Deathblow, Pressure and Rampage on the hero's main hits (talentHit)
 const timerMult=()=>1+talent('timer');
+// Enrage: once the boss's or the champion's timer runs out it fights on, its damage ×(1 + ENRAGE.step × n), n = 1 at once and +1 every ENRAGE.every seconds
+const enrageOf=t=>t==null?0:Math.floor(t/ENRAGE.every)+1, enrageMult=e=>1+ENRAGE.step*enrageOf(e.boss?R.bossEnr:R.champ?.e===e?R.champEnr:null);
 const talentHit=t=>(1+(bossLike(t)?talent('bossDmg'):0))*(1+RAMPAGE.dmg*(R.rage||0));
 const atkOf=e=>e.boss?BOSS.atk:e.champ?CHAMPION.atk:roleOf(e).atk;
 // All enemy stuns go through here so resistance (stunMulOf) applies everywhere.
@@ -201,7 +203,7 @@ function damageHero(e){const h=R.hero,st=stats(),P=PICK;
   if(act('shield','thorns'))hit(e,st.dmg*P.thorns.pct,{src:'thorns'});
   if(act('shield','bulwark')&&++h.blocks%P.bulwark.every===0)aoe(h.x,h.y,P.bulwark.r,st.dmg*P.bulwark.pct,{src:'bulwark'});
   return;}
- let dmg=e.dmg*(1-st.armour)*(bossLike(e)?1-talent('bossCut'):1);// armour: less damage from every hit that gets past block; Stand Firm
+ let dmg=e.dmg*enrageMult(e)*(1-st.armour)*(bossLike(e)?1-talent('bossCut'):1);// armour: less damage from every hit that gets past block; Stand Firm
  if(act('greatsword','ironwill')&&R.enemies.filter(o=>!o.dead&&Math.hypot(o.x-h.x,o.y-h.y)<=st.range+o.r+4).length>=P.ironwill.near)dmg*=1-P.ironwill.cut;
  h.hp-=dmg;R.hurtT=0.45;feelHurt(e,dmg/st.hp);if(h.hitCd<=0){h.hitT=HERO_HIT_S;h.hitCd=SPRITE_FX.hitGap;}play('hurt');fxText(h.x,h.y-HERO_TXT_Y,'-'+dmgTxt(dmg),FX_COL.taken);
  if(h.hp>0&&h.hp<st.hp*P.secondwind.below&&act('greatsword','secondwind')&&(R.swCd||0)<=0){h.hp+=st.hp*P.secondwind.heal;R.swCd=P.secondwind.cd;fxText(h.x,h.y-HERO_TXT_Y-10,'Second Wind',FX_COL.heal,true);}
@@ -211,9 +213,9 @@ function damageHero(e){const h=R.hero,st=stats(),P=PICK;
 function update(dt){S.runStats.playT+=dt;sampleGold();if(R.hold){R.hold=false;endStage();}const h=R.hero,st=stats();
  if(isBoss()&&!R.bossSpawned){spawnEnemy(true);R.bossSpawned=true;R.bossT=BOSS_TIME_S*timerMult();bossArrives(R.enemies[R.enemies.length-1]);}
  // Boss timer runs on game time; when it hits 0 with the boss alive the attempt fails like a death.
- else if(R.bossSpawned&&!R.clear&&R.enemies.some(e=>e.boss&&!e.dead)&&(R.bossT-=dt)<=0){R.bossT=0;R.timeUp=true;}
+ else if(R.bossSpawned&&!R.clear&&R.enemies.some(e=>e.boss&&!e.dead)&&(R.bossT-=dt)<=0){R.bossEnr=(R.bossEnr??-R.bossT-dt)+dt;R.bossT=0;}
  // Champion: the banner first, then it walks in; its timer runs on game time like the boss's, and running out restarts the stage (endStage)
- if(R.champ){const C=R.champ;if(!C.e){if((C.t-=dt)<=0)spawnChampion();}else if(!R.clear&&!C.e.dead&&(R.champT-=dt)<=0){R.champT=0;R.champUp=true;}}
+ if(R.champ){const C=R.champ;if(!C.e){if((C.t-=dt)<=0)spawnChampion();}else if(!R.clear&&!C.e.dead&&(R.champT-=dt)<=0){R.champEnr=(R.champEnr??-R.champT-dt)+dt;R.champT=0;}}
  else if(!isBoss())direct(dt);
  else{R.spawnT-=dt;if(R.enemies.length<=BOSS.packLow)R.spawnT=Math.min(R.spawnT,BOSS.packSoon);if(R.spawnT<=0)bossPack();}// few left: the next pack comes soon
  h.hp=Math.min(st.hp,h.hp+st.hp*st.regen*dt);
@@ -257,15 +259,12 @@ function update(dt){S.runStats.playT+=dt;sampleGold();if(R.hold){R.hold=false;en
 function cleared(i){if(i!==S.best+1)return;S.best=i;if((i+1)%STAGES_PER_CHAPTER===0){R.newCh=chap(i)+2;S.runStats.bossT[chap(i)+1]=Math.round(S.runStats.playT);}}// run stats: play time at each chapter boss's first kill
 // How the stage ends, if it does: checked after every tick.
 function endStage(){
- // A death, or a boss that outlasted the timer (R.timeUp), fails the attempt. Same rules for both; a death on the same tick wins.
- // A champion that outlasted its timer (R.champUp): stage 5 starts over, no step back. A death on the same tick goes on as a death.
- if(R.champUp&&!R.death&&!R.clear){R.champUp=false;R.tally.champFail++;play('fall');toast('Time\'s up! The champion held its ground. Stage 5 starts over.');resetStage();dirty();return;}
+ // A death fails the attempt (a boss or champion past its timer is enraged, not a fail).
  if(R.death&&R.champ?.e&&!R.champ.e.dead)R.tally.champFail++;
- if(R.death||(R.timeUp&&!R.clear)){const up=!R.death;play('fall');if(!up){const d=S.runStats.deaths;d[S.chapter]=(d[S.chapter]||0)+1;}R.fails=(R.fails||0)+1;R.death=R.timeUp=R.clear=false;const i=stageIdx();
-  if(up)toast(`Time's up! The ${chapterLabel(S.chapter)} boss survived.`);
+ if(R.death){play('fall');const d=S.runStats.deaths;d[S.chapter]=(d[S.chapter]||0)+1;R.fails=(R.fails||0)+1;R.death=R.clear=false;const i=stageIdx();
   // a fall on a new stage steps back one; a test-mode jump past it just restarts
-  if(i>S.best&&!(S.test&&i>S.best+1)){const back=Math.max(0,i-1);if(!up)toast(`You fell at ${stageLabel(i)}. Back to ${stageLabel(back)}, farming until you push again.`);S.autoPush=false;setIdx(back);}
-  else{if(!up)toast(`You fell at ${stageLabel(i)}. Restarting the stage.`);resetStage();}// already-cleared stage: no step back
+  if(i>S.best&&!(S.test&&i>S.best+1)){const back=Math.max(0,i-1);toast(`You fell at ${stageLabel(i)}. Back to ${stageLabel(back)}, farming until you push again.`);S.autoPush=false;setIdx(back);}
+  else{toast(`You fell at ${stageLabel(i)}. Restarting the stage.`);resetStage();}// already-cleared stage: no step back
   dirty();}
  else if(R.clear){R.clear=false;const i=stageIdx();if(i>=S.best-CLEAR_DUST.range)gainDust(CLEAR_DUST.dust*(1+talent('dust'))*(1+talent('live')));cleared(i);if(!isBoss())play('clear');// the boss has its own sound on the kill
   if(isBoss())toast(`${chapterLabel(S.chapter)} boss defeated!`);

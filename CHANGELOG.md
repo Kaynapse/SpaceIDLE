@@ -4,6 +4,11 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.9 (2026-12-13)
+
+- **Design:** Enrage replaces the timer fail. A boss (60 s) or champion (20 s) past its timer fights on with damage ×(1 + 0.5 × n): n = 1 at once, +1 every 5 s. Only a death ends the attempt. The banner shows "Rage ×1.5" instead of the clock. Bastion still stretches the timer, so it delays Enrage.
+- **Tuning:** Bots (engaged, 3 h a day): Greatsword walls at Jupiter 5-4 by day 8 (was Jupiter 3-4, day 7); Hammer + shield reaches Saturn 1 by day 10 (was walled at Ceres 5-4). 3 h build_compare gap 19 → 21-24 stages (Hammer still slower early). Hammer damage unchanged (×1.84 tested: early gap 9, but it pulls well ahead later).
+
 ## v0.5.8 (2026-12-13)
 
 - **Build:** Cost buttons show the action centred with the cost under it: Train / Breakthrough, talent Reset, bag slots, Upgrade +N, Evolve, Recalibrate (Compare's Upgrade keeps its stat change as a third line). Affordable buttons no longer add ▲; the gold fill shows it.

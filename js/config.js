@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.8';
+const GAME_NAME='Space IDLE', VERSION='0.5.9';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -40,7 +40,9 @@ const championStage=i=>i%STAGES_PER_CHAPTER===4;
 const BAG={base:30,row:5,maxRows:10,c0:2000,g:4};
 const invCap=()=>BAG.base+BAG.row*S.bagRows, bagCost=()=>BAG.c0*BAG.g**S.bagRows;
 const OFFLINE_CAP_S=24*3600, OFFLINE_EFF=0.65, OFFLINE_MAX_TPS=0.15;// TPS: threat (grunts' worth of enemies) per second
-const BOSS_TIME_S=60;// a boss not beaten within this many seconds of game time counts as a fall
+const BOSS_TIME_S=60;// after this many seconds of game time the boss enrages (ENRAGE)
+// Enrage: a boss or champion that outlasts its timer fights on with ×(1 + step × n) damage, n = 1 at once, +1 every `every` seconds
+const ENRAGE={every:5,step:0.5};
 const DROP_CHANCE=0.03, CLEAVE_R=50, BOSS_DAILY=5, MILESTONES=[5,15,30];
 // Two-handed weapons have no Shield tree, so their path gets twice the milestones (6 picks, like weapon + shield).
 const msFor=p=>p==='greatsword'?[5,10,15,20,25,30]:MILESTONES;
@@ -400,6 +402,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.9',["Bosses and champions no longer win when their timer runs out","Instead they enrage: +50% damage at once, and +50% more every 5 seconds","Tough heroes (Hammer and shield) can now outlast a boss they used to lose to"]],
  ['0.5.8',["Cleaner screens: less text, one clear number where there were two","Buttons that cost something show the action, with the cost under it","Talents show how many points you have to spend","Very big numbers keep their short form past Qi (Sx, Sp, Oc and on)"]],
  ['0.5.7',["Training is now Strength and Vitality, with no cap and cheaper levels","Every 10 levels a Breakthrough doubles that stat; Max buys as many levels as you can afford","New Talents in the Hero tab: a point at level 10, then one every 5 levels","Three branches (Fury, Aegis, Fortune), each ending in a choice of two capstones","Haste, Precision and Ferocity became talents; the gold you spent on them comes back","Resetting talents is free the first time, then costs gold"]],
  ['0.5.6.1',["Every stage you clear gives 2 Stardust ✦, on stages up to 10 below your best","Time away gives Stardust too: 2 ✦ per stage cleared, shown in the summary","Recalibrate costs 15% less Stardust per Upgrade level of the item"]],

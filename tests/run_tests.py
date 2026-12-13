@@ -218,22 +218,18 @@ async def boss_case(browser, best):
     page, errors = await open_game(browser, seed(save))
     r = await page.evaluate(f'''()=>{{const step={STEP};{BOSS_SETUP}resetStage();R.hero.immune=1e9;
       step(59);const at59={{stage:S.stage,t:R.bossT}};
-      step(2);const boss=R.enemies.find(e=>e.boss);
-      return {{at59,stage:S.chapter+'-'+S.stage,push:S.autoPush,t:R.bossT,
+      step(2);const boss=R.enemies.find(e=>e.boss),m1=enrageMult(boss);updateHud();const txt=document.getElementById('bosstime').textContent;step(5);
+      return {{at59,stage:S.chapter+'-'+S.stage,push:S.autoPush,t:R.bossT,m1,m2:enrageMult(boss),txt,alive:!boss.dead,
         bossFull:!boss||boss.hp>boss.max*0.999,toast:document.getElementById('toasts').innerText}};}}''')
     await page.context.close()
     return r, errors
 
 
 async def test_boss_timer(browser):
-    r, err = await boss_case(browser, 8)  # boss 1-10 never cleared
-    ok = (r['at59']['stage'] == 10 and r['stage'] == '1-9' and r['push'] is False
-          and "Time's up! The Earth 1 boss survived." in r['toast'])
-    check('boss timer: never-cleared boss sends you back one stage in Farming', ok and not err, err or r)
-    r, err = await boss_case(browser, 9)  # boss 1-10 already cleared
-    ok = (r['at59']['stage'] == 10 and r['stage'] == '1-10' and r['push'] is True and r['t'] > 55
-          and r['bossFull'] and "Time's up!" in r['toast'])
-    check('boss timer: already-cleared boss restarts the stage', ok and not err, err or r)
+    r, err = await boss_case(browser, 8)  # boss 1-10 never cleared; the hero is immune, so only the timer matters
+    ok = (r['at59']['stage'] == 10 and r['stage'] == '1-10' and r['push'] is True and r['t'] == 0 and r['alive']
+          and r['m1'] == 1.5 and r['m2'] == 2 and r['txt'] == 'Rage ×1.5' and "Time's up" not in r['toast'])
+    check('boss timer: past 60 s the boss enrages (damage ×1.5 at once, ×2 five seconds later, "Rage ×1.5" on the banner) and the fight goes on', ok and not err, err or r)
 
 
 async def test_boss_banner(browser):
@@ -398,7 +394,7 @@ async def test_threat(browser):
       R.threat=18;updateHud();o.width=document.getElementById('stbar').style.width;
       R.death=true;S.best=60;endStage();o.death=[R.threat,stageIdx()];R.threat=12;S.best=25;S.autoPush=true;R.death=true;endStage();o.fall=[R.threat,stageIdx(),S.autoPush];
       wipe();S.best=60;S.autoPush=true;setIdx(30);R.threat=29.5;kill1('grunt');endStage();o.clear=[stageIdx(),R.threat];
-      o.help=HELP_HTML.includes('Defeat enemies to fill the threat meter; tougher ones fill it more; glowing elites drop better loot. Stage 5 has a champion (beat it in 20s), stage 10 a boss (60s).');
+      o.help=HELP_HTML.includes('Defeat enemies to fill the threat meter; elites drop better loot. Stage 5 has a champion, stage 10 a boss; past its timer (20s, 60s) it <b>enrages</b> and hits harder every 5s.');
       // elites: ×6 threat, ×10 from stage index 70 (a grunt 6 and a brute 18; 10 and 30 late), in the meter too; the meter flashes on an elite kill
       S.autoPush=false;const el=(i,role)=>{setIdx(i);R.threat=0;spawnEnemy(false,100,100,role,true);const e=R.enemies.at(-1);R.live=true;
         document.getElementById('stwrap').classList.remove('flash');kill(e,{});R.live=false;return [threatOf(e),+R.threat.toFixed(9),document.getElementById('stwrap').classList.contains('flash')]};
@@ -3264,11 +3260,11 @@ async def test_champion(browser):
           near(r['gold'], 12) and r['items'] == 1 and r['luck'] is True and r['clear'] and r['next'] == 35 and not errors, r)
     # Timeout: the meter resets and stage 5 starts over, also on a new stage (no fall-back). A death falls back as usual.
     r = await page.evaluate("""()=>{const o={};S.autoPush=true;S.best=33;S.equip.weapon.main=1e-9;setIdx(34);R.threat=STAGE_THREAT;R.champ={t:0,e:null};
-      let t=0;while(t<25&&R.champ){R.hero.immune=9;R.hero.hp=stats().hp;update(.05);t+=.05;}o.up=[+t.toFixed(1),stageIdx(),R.threat,!!R.champ,S.autoPush];
+      let t=0;while(t<25&&R.champ){R.hero.immune=9;R.hero.hp=stats().hp;update(.05);t+=.05;}o.up=[+t.toFixed(1),stageIdx(),!!R.champ?.e,S.autoPush,enrageMult(R.champ.e)];
       setIdx(34);R.champ={t:0,e:null};update(.05);R.death=true;endStage();o.death=[stageIdx(),S.autoPush];
       S.best=60;S.autoPush=true;setIdx(34);R.champ={t:0,e:null};update(.05);R.death=true;endStage();o.farmDeath=[stageIdx()];return o}""")
-    check('champion: when its 20 s run out the meter resets and stage 5 starts over with no fall-back; a death falls back as usual',
-          19.9 <= r['up'][0] <= 20.2 and r['up'][1:] == [34, 0, False, True] and r['death'] == [33, False] and r['farmDeath'] == [34] and not errors, r)
+    check('champion: past its 20 s it enrages (×1.5 at once, +0.5 every 5 s) and the fight goes on; a death falls back as usual',
+          r['up'] == [25, 34, True, True, 1.5] and r['death'] == [33, False] and r['farmDeath'] == [34] and not errors, r)
     await page.context.close()
 
 
