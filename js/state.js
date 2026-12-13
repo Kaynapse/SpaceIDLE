@@ -13,8 +13,8 @@ function makeItem(kind,ilvl,rar){const sl=SLOT[slotOf(kind)];
 function rollKind(){let r=Math.random()*SLOTS.reduce((a,s)=>a+s.drop,0);const sl=SLOTS.find(s=>(r-=s.drop)<0)||SLOTS[SLOTS.length-1];return sl.kinds[Math.random()*sl.kinds.length|0];}
 const plain=it=>(it.lines=[],it);// the starter greatsword is plain Common, without the two-hander's extra line
 const emptySlots=()=>Object.fromEntries(SLOTS.map(s=>[s.id,null]));
-const SAVE_V=22;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
-function newState(){return{v:SAVE_V,build:VERSION,sound:true,volume:VOLUME_DEFAULT,fx:true,seenNotes:PATCH_NOTES[0][0],gold:0,dust:0,level:1,xp:0,chapter:1,stage:1,best:-1,autoPush:true,training:{str:0,vit:0},talents:{},respecs:0,codex:{},autoSalvR:[false,false,false,false],autoSalvL:0,bagSort:'best',bagSlot:'all',bagRar:[true,true,true,true],bagRows:0,test:false,
+const SAVE_V=23;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
+function newState(){return{v:SAVE_V,build:VERSION,sound:true,volume:VOLUME_DEFAULT,fx:true,seenNotes:PATCH_NOTES[0][0],gold:0,dust:0,level:1,xp:0,chapter:1,stage:1,best:-1,autoPush:true,training:{str:0,vit:0},buyMax:false,talents:{},respecs:0,codex:{},autoSalvR:[false,false,false,false],autoSalvL:0,bagSort:'best',bagSlot:'all',bagRar:[true,true,true,true],bagRows:0,test:false,
  runStats:{playT:0,bossT:{},deaths:{}},
  mastery:{greatsword:{lvl:0,xp:0},shield:{lvl:0,xp:0},blunt:{lvl:0,xp:0}},picks:{greatsword:{},shield:{},blunt:{}},
  bossDay:{d:'',c:{}},equip:{...emptySlots(),weapon:plain(makeItem('greatsword',0,0)),offhand:makeItem('shield',0,0)},inv:[makeItem('blunt',0,0)],lastSave:Date.now()};}
@@ -76,7 +76,8 @@ function withDefaults(x){const d=newState();for(const k in d)if(x[k]===undefined
    if(TRAIN[k]){let n=0;while(trainCost(k,n)<=left){left-=trainCost(k,n);n++;}T[k]=n;}else delete T[k];back+=left;}
   x.gold=(x.gold||0)+back;x.training=T;x.v=20;}
  if(x.v<21){x.talents={};x.respecs=0;x.v=21;}
- if(x.v<22){x.codex={};for(const it of[...Object.values(x.equip||{}),...(x.inv||[])])if(it&&KIND_NAME[it.kind])codexAdd(it,x);x.v=22;}// v0.5.11 Collection: what you own fills it, ready to claim// v0.5.10 talents rebuilt (effects, fewer points): every point comes back, and the next reset is free
+ if(x.v<22){x.codex={};for(const it of[...Object.values(x.equip||{}),...(x.inv||[])])if(it&&KIND_NAME[it.kind])codexAdd(it,x);x.v=22;}// v0.5.11 Collection: what you own fills it, ready to claim
+ if(x.v<23){x.buyMax=false;x.v=23;}// v0.5.11.3 Training's ×1 / Max switch starts on ×1
  for(const k in d.training)if(x.training[k]===undefined)x.training[k]=0;
  return x;}
 S=S?withDefaults(S):newState();

@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 GAME = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 KEY = 'idleRpg_v0'
 now = lambda: int(time.time() * 1000)  # for a save's lastSave: one from over a minute ago opens the offline summary, which covers the buttons
-SAVE_V = 22  # current save format: migration tests expect old saves to end up here
+SAVE_V = 23  # current save format: migration tests expect old saves to end up here
 results = []
 _out = contextvars.ContextVar('out', default=None)  # each running test collects its own lines, printed in order
 
@@ -1182,20 +1182,37 @@ async def test_training_cards(browser):
     await page.click('[data-tab=hero]')
     await page.wait_for_timeout(250)
     cards = await page.evaluate("""[...document.querySelectorAll('#panel .tcard')].map(c=>{const b=c.querySelector('.tbuy'),m=c.querySelector('.maxp');
-      return {k:c.dataset.k,lv:c.querySelector('.lvb').textContent,line:c.querySelector('.tinfo .small').textContent,
+      return {k:c.dataset.k,lv:c.querySelector('.lvb').textContent,line:c.querySelector('.tval').textContent,icon:!!c.querySelector('.tic svg'),
         btn:b?{t:b.textContent,dis:b.disabled,bg:getComputedStyle(b,'::after').backgroundImage}:null,max:m?m.textContent:null}})""")
     by = {c['k']: c for c in cards}
     gold = 'linear-gradient(rgb(255, 224, 138), rgb(242, 185, 59))'
     ok = ([c['k'] for c in cards] == ['str', 'vit']
-          and by['str']['lv'] == 'Lv 22' and by['str']['line'] == '×12.8 damage · +10% a level'
-          and by['vit']['line'] == '×1.9 max HP · +10% a level'
+          and by['str']['lv'] == 'Lv 22' and by['str']['line'] == '×12.8damage' and by['str']['icon']
+          and by['vit']['line'] == '×1.9max HP'
           and by['str']['btn']['t'] == 'Train'+await page.evaluate("fmt(trainCost('str',22))")+' g' and not by['str']['btn']['dis'] and by['str']['btn']['bg'] == gold
           and by['vit']['btn']['t'].startswith('Breakthrough') and by['str']['max'] is None)
-    check('training: cards show the level badge, the total ×X, the Breakthrough bar, a gold Train button with its cost under it and Breakthrough on a Breakthrough level', ok, cards)
+    check('training: cards show an icon, the level, the total ×X as the lead number, the Breakthrough bar, a gold Train button with its cost under it and Breakthrough on a Breakthrough level', ok, cards)
     await page.click('[data-a=train][data-k=str]')
     await page.wait_for_timeout(150)
     after = await page.evaluate("({l:S.training.str,lv:document.querySelector('.tcard[data-k=str] .lvb').textContent})")
     check('training: buying from a card levels up and redraws it', after == {'l': 23, 'lv': 'Lv 23'} and not errors, (after, errors))
+    # The ×1 / Max switch: one Train button per card; on Max it buys every level you can afford; the choice is saved
+    await page.evaluate("S.gold=trainCost('str',23)+trainCost('str',24)+trainCost('str',25)+1;dirty();")
+    await page.wait_for_timeout(150)
+    await page.click('.tsw [data-a=buyMode][data-k=max]')
+    await page.wait_for_timeout(150)
+    mx = await page.evaluate("({on:document.querySelector('.tsw [data-k=max]').classList.contains('on'),save:S.buyMax,head:document.querySelector('.tcard[data-k=str] .tbuy .ch').textContent,n:document.querySelectorAll('.tcard .tbuy').length})")
+    await page.click('[data-a=train][data-k=str]')
+    await page.wait_for_timeout(150)
+    mx['l'] = await page.evaluate('S.training.str')
+    check('training: a ×1 / Max switch on top (saved); on Max one Train button buys every level you can afford',
+          mx == {'on': True, 'save': True, 'head': 'Train max', 'n': 2, 'l': 26} and not errors, (mx, errors))
+    await page.context.close()
+    old = {'v': 22, 'build': '0.5.11', 'gold': 100, 'dust': 5, 'level': 30, 'xp': 0, 'chapter': 1, 'stage': 1, 'best': 5, 'autoPush': True,
+           'training': {'str': 4, 'vit': 2}, 'talents': {}, 'respecs': 0, 'codex': {}, 'lastSave': now(), 'inv': []}
+    page, errors = await open_game(browser, seed(old))
+    m = await page.evaluate("({v:S.v,max:S.buyMax,str:S.training.str,gold:S.gold})")
+    check('v22 -> v23: Training\'s switch starts on ×1, nothing else changes', m == {'v': SAVE_V, 'max': False, 'str': 4, 'gold': 100} and not errors, (m, errors))
     await page.context.close()
 
 

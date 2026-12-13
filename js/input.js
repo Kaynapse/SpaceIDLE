@@ -9,8 +9,8 @@ let wipeArmed=0;
 function onAction(el){const a=el.dataset.a;
  if(a.startsWith('map')){mapAction(el);return;}// map.js
  if(a==='test'){toggleTest();saveGame();return;}
- if(a==='train'){if(buyTrain(el.dataset.k))play('buy');}
- else if(a==='trainMax'){let n=0;while(n<1000&&buyTrain(el.dataset.k))n++;if(n)play('buy');}
+ if(a==='train'){let n=0;while(n<(S.buyMax?1000:1)&&buyTrain(el.dataset.k))n++;if(n)play('buy');}// ×1 or Max (the switch on top)
+ else if(a==='buyMode'){S.buyMax=el.dataset.k==='max';dirty();return;}
  else if(a==='talent'){const x=TALENTS.find(y=>y.id===el.dataset.id);if(!x||!canRank(x))return;S.talents[x.id]=(S.talents[x.id]||0)+1;play('mutation');if(x.t===4)toast(`Capstone chosen: ${x.n}`);}
  else if(a==='tbranch'){R.tb=el.dataset.k;dirty();return;}
  else if(a==='respec'){const c=respecCost();if(!talentSpent()||S.gold<c)return;S.gold-=c;R.spent=(R.spent||0)+c;S.talents={};S.respecs++;toast(`Talents reset: ${talentPts()} points to spend`);}
@@ -83,7 +83,7 @@ function onAction(el){const a=el.dataset.a;
  else if(a==='closeModal'){R.codeSave=null;$('modal').classList.remove('show');return;}
  saveGame();dirty();}
 document.addEventListener('click',e=>{if(e.target.id==='gsheet'){R.gs=null;dirty();return;}// a tap outside a gear sheet closes it
- const el=e.target.closest('[data-a]');if(el){if(!['train','trainMax','talent','buyBag','pick'].includes(el.dataset.a))play('tap');onAction(el);}});// those three have their own sound
+ const el=e.target.closest('[data-a]');if(el){if(!['train','talent','buyBag','pick'].includes(el.dataset.a))play('tap');onAction(el);}});// those three have their own sound
 for(const t of document.querySelectorAll('.tab[data-tab]'))t.addEventListener('click',()=>{play('tap');
  const k=t.dataset.tab,again=panelShown()&&tab===k;
  if(k==='forge'&&!(again&&!['forge','evolve','recal'].includes(R.fmode))){R.fmode=null;R.fswap=null;if(again){dirty();return;}}// the Forge tab opens on its hub; tapping it again goes back there

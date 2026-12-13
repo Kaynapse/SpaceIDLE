@@ -227,14 +227,14 @@ function statsHtml(){return `<div class="gtop"><button class="btn back" data-a="
 const multTxt=x=>x<1000?trim1(x):fmt(x);
 // A cost button's inside: the headline, the cost under it
 const costIn=(h,c)=>`<span class="ch">${h}</span><span class="cc">${c}</span>`;
-// Hero tab › Training: one card per training (level badge, total bonus, the bar to the next Breakthrough, buy and Max buttons).
-// The level that brings a Breakthrough shows ×2 on its button.
+// Hero tab › Training: the ×1 / Max switch (saved), then one card per training: icon, name and level, the total bonus as the lead
+// number, the bar to the next Breakthrough, one Train button (Breakthrough on the level that brings one).
+const trainSwitch=()=>`<div class="tsw">Buy<span class="tseg">${[['1','×1'],['max','Max']].map(([k,n])=>`<button class="${(k==='max')===!!S.buyMax?'on':''}" data-a="buyMode" data-k="${k}" aria-pressed="${(k==='max')===!!S.buyMax}">${n}</button>`).join('')}</span></div>`;
 function trainCard(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l),n=Math.floor(l/BRK.every),brk=(l+1)%BRK.every===0,step=l%BRK.every;
- return `<div class="tcard" data-k="${k}"><div class="tinfo"><span class="tname"><b>${t.n}</b><span class="lvb">Lv ${l}</span></span>
-  <span class="small"><span class="nw">×${multTxt(trainMult(k,l))}</span> ${t.stat} · +${t.p*100}% a level</span>
-  <span class="tbrk"><span class="bar"><i style="width:${step/BRK.every*100}%"></i></span><span class="small">×${BRK.mult} at Lv ${(n+1)*BRK.every}</span></span></div>
-  <div class="tbtns"><button class="btn buy tbuy cost${brk?' brk':''}" data-a="train" data-k="${k}" data-cost="${c}" data-label="${fmt(c)} g">${costIn(brk?'Breakthrough':'Train',fmt(c)+' g')}</button>
-  <button class="btn tmax" data-a="trainMax" data-k="${k}"${S.gold<c?' disabled':''}>Max</button></div></div>`;}
+ return `<div class="tcard trc" data-k="${k}"><span class="tic">${lineIcon(t.ic,18)}</span><div class="tinfo"><span class="tname"><b>${t.n}</b><span class="lvb">Lv ${l}</span></span>
+  <span class="tval">×${multTxt(trainMult(k,l))}<small>${t.stat}</small></span>
+  <span class="tbrk"><span class="bar"><i style="width:${step/BRK.every*100}%"></i></span><span class="small">×${BRK.mult} at ${(n+1)*BRK.every}</span></span></div>
+  <button class="btn buy tbuy cost${brk?' brk':''}" data-a="train" data-k="${k}" data-cost="${c}" data-label="${fmt(c)} g">${costIn(brk?'Breakthrough':S.buyMax?'Train max':'Train',fmt(c)+' g')}</button></div>`;}
 // Hero tab › Talents: points (free / earned, the level of the next one) and Reset, the branch bar, then the branch's talents by tier;
 // a locked tier says how many points it needs. Capstones: one of the two.
 const talentNext=()=>Math.max(TALENT_PTS.first,TALENT_PTS.first+TALENT_PTS.every*Math.ceil((S.level-TALENT_PTS.first+1)/TALENT_PTS.every));
@@ -317,7 +317,7 @@ function forgeHtml(){if(!['forge','evolve','recal'].includes(R.fmode))return hub
 function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
- if(tab==='hero')html=segHtml('hero')+(sub==='talents'?talentsHtml():'<div class="scroll"><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>');
+ if(tab==='hero')html=segHtml('hero')+(sub==='talents'?talentsHtml():trainSwitch()+'<div class="scroll"><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>');
  else if(tab==='mastery')html=segHtml('mastery')+masteryHtml(sub);
  else if(tab==='forge')html=forgeHtml();
  else if(R.gearView==='stats'&&!R.salv)html=statsHtml();

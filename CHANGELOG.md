@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.11.3 (2026-12-13)
+
+- **Design:** Calmer Training. One Train button per stat (Breakthrough on its level); a ×1 / Max switch on top replaces each card's Max button, and Max buys every level you can afford.
+- **Design:** Cards lead with the total bonus (×83.2 damage) and a line icon per stat; "+10% a level" is gone; the Breakthrough bar is gold and thinner.
+- **Code:** Save v23: the switch is saved (buyMax), starting on ×1.
+
 ## v0.5.11.2 (2026-12-13)
 
 - **Design:** Calmer Forge. The hub's three boxes are slimmer (72px, smaller icons and titles, softer edges and glow).

@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.11.2';
+const GAME_NAME='Space IDLE', VERSION='0.5.11.3';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -299,7 +299,9 @@ const CLEAR_DUST={dust:2,range:10};
 const itemGrowth=il=>1.08**il, xpNeed=l=>30*1.25**(l-1), mNeed=l=>100*1.15**l;
 // Training (v0.5.7): p = effect per level (0.1 = +10%); every BRK.every levels a Breakthrough multiplies the stat by BRK.mult.
 // Level l costs c0 × g^l gold; a level that brings a Breakthrough (10, 20 ...) costs BRK.cost times that. No cap.
-const TRAIN={str:{n:'Strength',stat:'damage',p:0.1,c0:15,g:1.7},vit:{n:'Vitality',stat:'max HP',p:0.1,c0:15,g:1.7}};
+// ic = the inside of a 24×24 line icon on its card
+const TRAIN={str:{n:'Strength',stat:'damage',p:0.1,c0:15,g:1.7,ic:'<path d="M5 19L15 9M14 4l6 6-3 1-4-4zM4 16l4 4"/>'},
+ vit:{n:'Vitality',stat:'max HP',p:0.1,c0:15,g:1.7,ic:'<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.5-7 10-7 10z"/>'}};
 const BRK={every:10,mult:2,cost:5};
 const trainCost=(k,l)=>TRAIN[k].c0*TRAIN[k].g**l*((l+1)%BRK.every?1:BRK.cost);
 const trainMult=(k,l)=>(1+TRAIN[k].p*l)*BRK.mult**Math.floor(l/BRK.every);
@@ -420,6 +422,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.11.3',["Calmer Training: one Train button per stat, with a ×1 / Max switch on top (saved)","Your total bonus is the big number on each card"]],
  ['0.5.11.2',["Calmer Forge: slimmer Upgrade, Evolve and Recalibrate buttons","Quieter Equipped and Bag labels, 6 items a row"]],
  ['0.5.11.1',["Calmer Gear tab: no slot labels, a smaller bag header, 6 items a row","Equip best leads; Stats and Collection are icon buttons beside it","Auto-salvage is now in the Salvage screen","★ shows on an item's lines, not on its tile"]],
  ['0.5.11',["New: Collection (Gear › Collection), a card for every item type and rarity","Every item you find lights up its card; better tiers raise it","Claim new cards for Codex levels: +0.5% damage and HP each","Complete a row to win its trophy, a new effect like Aftershock or Echo"]],
