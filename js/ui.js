@@ -144,7 +144,7 @@ function slotView(sid){const it=S.equip[sid],sl=SLOT[sid];
 // and one small Power line: the new total and the change.
 function cmpCard(it,o,lab,cls){if(!it)return `<div class="ccard ${cls}"><span class="lab">${lab}</span><span class="cempty">Empty</span></div>`;
  const nw=cls==='nw',ok=new Set((o?.lines||[]).map(l=>l.key)),mine=new Set((it.lines||[]).map(l=>l.key)),ov=o?lineVals(o):{};
- const rows=(it.lines||[]).map(l=>lineHtml(it,l,o&&!ok.has(l.key)?'only':'',nw?dl(lineVal(it,l)-(ov[l.key]||0),v1):'')).join('')
+ const rows=(it.lines||[]).map(l=>lineHtml(it,l,o&&!ok.has(l.key)?'only':'',nw?dl(lineVal(it,l)-(ov[l.key]||0),v1)||'<span class="dl"></span>':'')).join('')
   +(nw&&o?(o.lines||[]).filter(l=>!mine.has(l.key)).map(l=>`<span class="ln lost"><b>—</b><span class="nm">${LINE_N[l.key]}</span>${dl(-ov[l.key],v1)}</span>`).join(''):'');
  return `<div class="ccard ${cls}"><span class="lab">${lab}</span>${tileBox(it,'big',48)}<b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${nw?mainHtml(it,o):mainHtml(it)}<div class="lns">${rows}</div></div>`;}
 function cmpView(v){const it=findItem(v.id),cur=S.equip[it.slot],p0=powerOf(stats()),p1=powerOf(stats({...S.equip,[it.slot]:it})),d=Math.round(p1-p0);
@@ -260,14 +260,14 @@ function forgeHtml(){const it=findItem(R.fsel)||S.equip.weapon,f=it.forge||0,wor
   +fod.map((x,i)=>ftile(x,sw&&R.fswap===i,'',`data-a="fswap" data-i="${i}"`)).join('')
   +Array.from({length:n-fod.length},(_,k)=>`<button class="gap${sw&&R.fswap===fod.length+k?' fon':''}" data-a="fswap" data-i="${fod.length+k}" aria-label="Empty fodder slot"></button>`).join('')+'</div>':'';
  const bagTile=x=>!evo?ftile(x,x.id===it.id):sw&&evoOk(it,x)&&!ids.has(x.id)?ftile(x,false,' fcan',`data-a="fpick" data-id="${x.id}"`):ftile(x,x.id===it.id,sw||ids.has(x.id)?' ffod':'');
- return `${seg}
+ return `${seg}<div class="scroll fall">
  <div class="fsel">${tileBox(it,'',40)}<div class="eqi"><b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${mainHtml(it).replace('</small>','</small>'+gain)}
   ${evo?`<div class="eva">${it.rar<RAR.length-1?`${rarName(it.rar)}<span class="ar">→</span>${rarName(it.rar+1)}`:rarName(it.rar)}${evoLine(it)?'<span class="fgain ln">+1 line</span>':''}</div>`
    :`<div class="fpips" role="img" aria-label="Forge level ${f} of ${FORGE.max}">${Array.from({length:FORGE.max},(_,i)=>`<i${i<f?' class="on"':''}></i>`).join('')}</div>`}</div></div>
  ${fodRow}${evo?evoBtn(it,fod):forgeBtn(it,'fgo')}
  <p class="sgrp">Equipped</p><div class="frow grp">${worn.map(x=>ftile(x,x.id===it.id)).join('')}</div>
- <p class="sgrp">Bag</p><div class="scroll"><div class="fgrid">${S.inv.map(bagTile).join('')}</div></div>`;}
-function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),old=P.querySelector('.scroll');
+ <p class="sgrp">Bag</p><div class="fgrid">${S.inv.map(bagTile).join('')}</div></div>`;}
+function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
  if(tab==='hero')html='<div class="scroll"><p class="sgrp">Training</p><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>';
@@ -287,7 +287,7 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
    <div class="bagbar"><button class="btn" data-a="salvCancel">Cancel</button><button class="btn red" data-a="salvDo" ${n?'':'disabled'}>${n?`Salvage ${n} · ${fmt(gold)} g · ${fmt(dust)} ${dustIcon(13)}`:'Select items'}</button></div>`;}
   else{const full=S.inv.length>=invCap(),col=ids=>`<div class="dcol">${ids.map(slotTile).join('')}</div>`;
    // phones: one column (header, doll, Equip best | Stats, bag header, bag); from 900px wide: doll left, bag right (style.css)
-   html=`<div class="gleft"><div class="ghead"><h2>Equipment</h2><span class="pwl">Power <b>${fmt(powerOf(st))}</b></span><button class="xbtn" data-a="gearClose" aria-label="Close equipment">${uiIcon('x')}</button></div>
+   html=`<div class="scroll gall"><div class="gleft"><div class="ghead"><h2>Equipment</h2><span class="pwl">Power <b>${fmt(powerOf(st))}</b></span><button class="xbtn" data-a="gearClose" aria-label="Close equipment">${uiIcon('x')}</button></div>
     <div class="doll grp">${col(['helmet','armour','boots'])}
     <div class="dmid"><i class="leo" style="background-image:url(${SPRITE_DIR+SPRITES.hero[heroSheet(S.equip.weapon.kind)].file})" aria-hidden="true"></i><span class="avgil">Avg iL<b>${avgIlvl()}</b></span></div>
     ${col(['weapon','offhand','ring'])}</div>
@@ -296,10 +296,10 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
     <button class="chip sort" data-a="gsSort" aria-label="Sort and filter: ${SORTS.find(x=>x[0]===S.bagSort)[1]}"><span>${uiIcon('sort')}</span></button>
     <button class="chip asel" data-a="gsAuto"><span>Auto-salvage</span></button>
     <button class="btn salvb" data-a="salvMode">Salvage</button></div>
-   <div class="scroll">${empty}${grid}${hid?`<p class="small">${hid} item${hid>1?'s':''} hidden by Sort &amp; filter</p>`:''}</div></div>`;}}
+   <div class="gbag">${empty}${grid}${hid?`<p class="small">${hid} item${hid>1?'s':''} hidden by Sort &amp; filter</p>`:''}</div></div></div>`;}}
  if(tab==='gear')$('sheettitle').textContent=gearTitle();
  const pw=$('shpow'),pon=tab==='gear'&&!R.salv&&R.gearView!=='stats';pw.hidden=!pon;if(pon)pw.innerHTML=`Power <b>${fmt(powerOf(st))}</b>`;
- P.innerHTML=html;R.panelKey=tab+'/'+sub+(R.salv?'/salv':R.gearView?'/'+R.gearView:'');const sc=P.querySelector('.scroll');if(sc)sc.scrollTop=R.scrollPos[R.panelKey]||0;
+ P.innerHTML=html;R.panelKey=tab+'/'+sub+(R.salv?'/salv':R.gearView?'/'+R.gearView:'');const sc=scEl();if(sc)sc.scrollTop=R.scrollPos[R.panelKey]||0;
  isDirty=false;}
 // Settings rows that show saved values (opened, or after a change)
 function syncSettings(){$('autosalvv').textContent=autoLabel();

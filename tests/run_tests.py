@@ -809,7 +809,7 @@ async def test_gear_grid(browser):
     order = await page.evaluate("[...document.querySelectorAll('#panel .grid .tile[data-id]')].map(t=>findItem(t.dataset.id).ilvl)")
     await tap(page, '#gsbox [data-a=bagSlot][data-k=offhand]')
     await tap(page, '#gsbox [data-a=bagRar][data-k="0"]')
-    filt = await page.evaluate("""({ids:[...document.querySelectorAll('#panel .grid .tile[data-id]')].map(t=>t.dataset.id),note:document.querySelector('#panel .scroll>p.small')?.textContent,
+    filt = await page.evaluate("""({ids:[...document.querySelectorAll('#panel .grid .tile[data-id]')].map(t=>t.dataset.id),note:document.querySelector('#panel .gbag>p.small')?.textContent,
       saved:[S.bagSort,S.bagSlot,S.bagRar.join()]})""")
     await tap(page, '#gsbox [data-a=bagSlot][data-k=all]')
     await tap(page, '#gsbox [data-a=bagRar][data-k="0"]')
@@ -3445,11 +3445,25 @@ async def test_sections(browser):
     ev = await page.evaluate(q)
     await page.evaluate("const it=makeItem('blunt',5,1);it.id='CX';S.inv.push(it);R.gs=[{v:'cmp',id:'CX'}];renderGs()")
     cmp = await page.evaluate("!!document.querySelector('#gsbox .cfrow .fbtn .f2')")
+    # v0.5.5.2: Compare keeps each change on its line's row; Forge and Gear scroll as one list (Evolve reaches the bag at 360x640)
+    await page.evaluate("const o=makeItem('blunt',5,2);o.id='CY';o.lines=[{key:'dmg',roll:.5,tier:2},{key:'crit',roll:.99,tier:2}];S.inv.push(o);R.gs=[{v:'cmp',id:'CY'}];renderGs()")
+    row = await page.evaluate("""[...document.querySelectorAll('#gsbox .ccard.nw .ln')].every(l=>{const r=l.getBoundingClientRect(),d=l.querySelector('.dl'),s=l.querySelector('.lst');
+      const mid=e=>{const b=e.getBoundingClientRect();return b.top+b.height/2;};return d&&Math.abs(mid(d)-(r.top+r.height/2))<3&&(!s||Math.abs(mid(s)-(r.top+r.height/2))<3)&&r.height<30;})""")
+    await page.evaluate("R.gs=null;renderGs()")
+    await page.set_viewport_size({'width': 360, 'height': 640})
+    await page.evaluate("for(let i=0;i<12;i++){const x=makeItem('ring',5,1);x.id='F'+i;S.inv.push(x);}tab='forge';R.fmode='evolve';showTabs();renderPanel()")
+    await page.wait_for_timeout(100)
+    reach = await page.evaluate("""(()=>{const f=document.querySelector('#panel .fall');f.scrollTop=1e5;const t=[...f.querySelectorAll('.fgrid .tile')].pop().getBoundingClientRect(),b=f.getBoundingClientRect();
+      return {forge:t.bottom<=b.bottom+1&&t.top>=b.top&&!f.querySelector('.scroll')}})()""")
+    await page.evaluate("tab='gear';showTabs();renderPanel()")
+    await page.wait_for_timeout(100)
+    reach['gear'] = await page.evaluate("""(()=>{const g=document.querySelector('#panel .gall'),d=document.querySelector('#panel .doll').getBoundingClientRect().top;g.scrollTop=200;
+      return g.scrollHeight>g.clientHeight&&document.querySelector('#panel .doll').getBoundingClientRect().top<d})()""")
     ok = (h['hd'] == 'Training' and h['cards'] == h['n'] and st['lists'] == 2 and st['rows'] == 8 and ms
           and fg['g'] == fg['want'] and fg['fg'] and not fg['f2'] and fg['btn'].startswith('Forge +0 → +1') and fg['worn']
-          and ev['g'] == ev['want'] and not ev['f2'] and ev['btn'].startswith('Evolve ·') and ev['ln'] in ('', '+1 line') and cmp and not errors)
+          and ev['g'] == ev['want'] and not ev['f2'] and ev['btn'].startswith('Evolve ·') and ev['ln'] in ('', '+1 line') and cmp and row and reach['forge'] and reach['gear'] and not errors)
     check('sections: Training and Stats rows sit in flat groups under banded headers; Forge/Evolve show the gain in green beside the main stat, '
-          'the button shows only level and cost; Compare keeps its gain line', ok, (h, st, ms, fg, ev, cmp, errors))
+          'the button shows only level and cost; Compare keeps its gain line, each change and ★ centred on its row; Forge and Gear scroll as one list', ok, (h, st, ms, fg, ev, cmp, row, reach, errors))
     await page.context.close()
 
 

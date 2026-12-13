@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.5.2 (2026-12-13)
+
+- **Fix:** Compare on phones: a line's ▲/▼ change stays on the line's row (it wrapped below and pushed rows down); the change keeps one width, so ★ and the tier tag line up and sit centred. Line text 14px (names 13px in Compare); long names trim with "…".
+- **Fix:** Forge tab: everything under Forge | Evolve | Recalibrate scrolls as one list, so Evolve's bag can be reached on short phones.
+- **Design:** Gear tab on phones: the doll, Equip best | Stats, the bag header and the bag scroll together. PC keeps the doll left and the bag scrolling on the right.
+
 ## v0.5.5.1 (2026-12-13)
 
 - **Design:** Menus get layers: section headers sit on a fading band with a cyan tick; Training, Stats, the Mastery tree, the Forge's worn row and the gear doll each sit in one flat panel, with grey lines between rows instead of a box per row. Only things you can press keep an outline.

@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.5.1';
+const GAME_NAME='Space IDLE', VERSION='0.5.5.2';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -354,6 +354,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.5.2',["Compare: each line's change sits on its own row, in smaller text","Forge, Evolve and Gear now scroll as one list, so the bag is always reachable"]],
  ['0.5.5.1',["Clearer sections and headers in every menu","Forge and Evolve show the gain next to the item, in green"]],
  ['0.5.5',["Evolve: raise an item one rarity, up to Epic, in the Forge tab","Evolving costs Stardust and items of the same slot and rarity","An evolved item keeps its rolls and Forge level and gains a new line","Tap a fodder item to swap it; forged fodder gives Stardust back","Forge and Evolve buttons are now solid purple"]],
  ['0.5.4',["New Forge tab: spend Stardust to raise an item's main stat, up to +5","Salvaging gives Stardust ✦; a forged item gives most of its Stardust back","Forge right from Compare too","Compare shows Power in one small line"]],
