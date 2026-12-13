@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 GAME = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 KEY = 'idleRpg_v0'
 now = lambda: int(time.time() * 1000)  # for a save's lastSave: one from over a minute ago opens the offline summary, which covers the buttons
-SAVE_V = 20  # current save format: migration tests expect old saves to end up here
+SAVE_V = 21  # current save format: migration tests expect old saves to end up here
 results = []
 _out = contextvars.ContextVar('out', default=None)  # each running test collects its own lines, printed in order
 
@@ -4019,17 +4019,49 @@ async def test_declutter(browser):
     """v0.5.8: number suffixes past Qi, cost buttons (headline over cost), talent points header."""
     page, errors = await open_game(browser)
     r = await page.evaluate("""(()=>{update=()=>{};const f=[1.5e18,2.3e19,1e25,9.99e65,1.2e66].map(fmt);
-      S.level=40;S.talents={swift:3};S.gold=1e12;dirty();renderPanel();return {f};})()""")
+      S.level=50;S.talents={swift:1};S.gold=1e12;dirty();renderPanel();return {f};})()""")
     await page.click('[data-tab=hero]')
     await page.click('[data-k=talents]')
     await page.wait_for_timeout(200)
     h = await page.evaluate("""({pts:document.querySelector('.thead .tpill').textContent,next:document.querySelector('.thead>.small').textContent,
       reset:[...document.querySelectorAll('.treset>span')].map(e=>e.className),tbd:!!document.querySelector('.tbd'),
       swift:document.querySelector('[data-id=swift] .small').textContent})""")
-    ok = (r['f'] == ['1.50Qi', '23.0Qi', '10.0Sp', '999Vg', '1.20e66'] and h['pts'] == '4 points to spend' and h['next'] == 'next at Lv 45'
-          and h['reset'] == ['ch', 'cc'] and not h['tbd'] and h['swift'] == '+15% attack speed' and not errors)
-    check('declutter: suffixes past Qi (Sp, Vg, then 1.20e66); talents header "4 points to spend · next at Lv 45"; Reset is headline over cost; ranked talent shows its total', ok, (r, h, errors))
+    ok = (r['f'] == ['1.50Qi', '23.0Qi', '10.0Sp', '999Vg', '1.20e66'] and h['pts'] == '4 points to spend' and h['next'] == 'next at Lv 60'
+          and h['reset'] == ['ch', 'cc'] and not h['tbd'] and h['swift'] == '+8% attack speed' and not errors)
+    check('declutter: suffixes past Qi (Sp, Vg, then 1.20e66); talents header "4 points to spend · next at Lv 60"; Reset is headline over cost; ranked talent shows its total', ok, (r, h, errors))
     await page.close()
+
+
+async def test_talent_effects(browser):
+    """v0.5.10: effect talents (Combo, Arc, Expose, Barrier, Overcharge, Unbreakable, Lucky Find) and the v20 -> v21 talent reset."""
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""(()=>{const U=update;update=()=>{};const o={},F=TALENT_FX,big=(x,y,el)=>{spawnEnemy(false,x,y,'brute');const e=R.enemies.at(-1);e.hp=e.max=1e12;e.elite=!!el;return e;};
+      S.level=200;const st={...stats(),crit:0};resetStage();R.live=false;
+      S.talents={combo:1};let t=big(130,200);R.hero.attacks=F.combo.every-1;R.dmgBy={};attack(t,st);o.combo=R.dmgBy.combo/R.dmgBy.main;
+      R.dmgBy={};attack(t,st);o.combo2=R.dmgBy.combo||0;
+      resetStage();S.talents={arc:1};t=big(130,200);big(150,205);big(140,230);big(400,400);R.dmgBy={};const fx0=R.fx.filter(f=>f.k==='l').length;
+      attack(t,{...st,crit:1});o.arc=R.dmgBy.arc/R.dmgBy.main;o.bolts=R.fx.filter(f=>f.k==='l').length-fx0;
+      resetStage();S.talents={expose:1};t=big(130,200,true);for(let k=0;k<70;k++)attack(t,st);o.expose=t.expose;const plain=big(130,200);o.exHit=talentHit(t)/talentHit(plain);
+      resetStage();S.talents={barrier:1};R.hero.hp=stats().hp;update0(0.01);o.bar=R.barrier/stats().hp;const hp0=R.hero.hp,e=big(130,200);e.dmg=stats().hp*0.1;
+      const rnd=Math.random;Math.random=()=>0.99;damageHero(e);o.barHit=[R.hero.hp===hp0,R.barrier/stats().hp];
+      resetStage();S.talents={overcharge:1};const e2=big(120,200);R.hero.hp=stats().hp;R.dmgBy={};e2.dmg=stats().hp*0.6;damageHero(e2);R.hero.hp=stats().hp;damageHero(e2);o.over=R.dmgBy.overcharge/(st.dmg*F.overcharge.pct);
+      resetStage();S.talents={unbreak:1};spawnEnemy(true);const b=R.enemies.find(x=>x.boss);R.bossEnr=20;o.unb=[enrageMult(b,true),enrageMult(b),talentHit(b)];
+      resetStage();S.talents={lucky:1};Math.random=()=>0;const g=S.gold;const g1=big(130,200);g1.hp=1;kill(g1,{});o.lucky=(S.gold-g)/goldFor(stageIdx());Math.random=rnd;
+      return o;})()""".replace('update0(0.01)', 'R.hero.immune=0;U(0.01)'))
+    near = lambda a, b: abs(a - b) < 1e-6
+    ok = (near(r['combo'], 1) and r['combo2'] == 0 and near(r['arc'], 0.8) and r['bolts'] == 2 and r['expose'] == 60 and near(r['exHit'], 1.6)
+          and near(r['bar'], 0.25) and r['barHit'][0] and near(r['barHit'][1], 0.15) and r['over'] >= 1 and r['unb'] == [1.5, 3.5, 2]
+          and r['lucky'] > 25 and not errors)
+    check('talent effects: Combo (every 5th attack +2 hits at 50%), Arc (crit jumps to the 2 nearest for 40% each, 2 bolts), Expose (+1% per hit, max 60), '
+          'Barrier (25% max HP absorbs hits), Overcharge (blasts at max HP taken), Unbreakable (Enrage ×1.5 at most, +20% damage per step), Lucky Find (25 kills of gold)', ok, (r, errors))
+    await page.context.close()
+    old = {'v': 20, 'build': '0.5.9', 'gold': 100, 'dust': 5, 'level': 60, 'xp': 0, 'chapter': 4, 'stage': 2, 'best': 31, 'autoPush': True,
+           'training': {'str': 10, 'vit': 2}, 'talents': {'swift': 5, 'sharpen': 3, 'deathblow': 1}, 'respecs': 2, 'lastSave': now()}
+    page, errors = await open_game(browser, seed(old))
+    m = await page.evaluate("({v:S.v,tal:S.talents,rs:S.respecs,free:talentFree(),cost:respecCost(),gold:S.gold})")
+    check('v20 -> v21: talents start empty with every point back (level 60 = 6) and the next reset free; nothing else changes',
+          m == {'v': SAVE_V, 'tal': {}, 'rs': 0, 'free': 6, 'cost': 0, 'gold': 100} and not errors, (m, errors))
+    await page.context.close()
 
 
 async def test_hero_rework(browser):
@@ -4038,23 +4070,22 @@ async def test_hero_rework(browser):
     page, errors = await open_game(browser)
     r = await page.evaluate("""(()=>{update=()=>{};const o={};
       o.mult=[trainMult('str',9),trainMult('str',10),trainMult('str',25)];o.cost=[trainCost('str',8)/trainCost('str',7),trainCost('str',9)/trainCost('str',8)];
-      o.pts=[talentPts(9),talentPts(10),talentPts(14),talentPts(15),talentPts(85)];
+      o.pts=[talentPts(9),talentPts(10),talentPts(19),talentPts(20),talentPts(85)];
       S.level=10;const d0=stats().dmg;o.free=talentFree();
       const t=id=>TALENTS.find(x=>x.id===id);o.gate=canRank(t('brutal'));
-      S.level=95;S.talents={swift:5,keen:4};o.tier2=canRank(t('brutal'));o.tier3=canRank(t('pressure'));
-      S.talents={swift:5,keen:5,sharpen:5};o.cap=canRank(t('deathblow'));S.talents.deathblow=1;o.other=canRank(t('rampage'));
+      S.level=95;S.talents={swift:2};o.gate2=canRank(t('brutal'));S.talents={swift:3};o.tier2=canRank(t('brutal'));o.tier3=canRank(t('pressure'));
+      S.talents={swift:3,keen:3,brutal:2};o.cap=canRank(t('expose'));S.talents.expose=1;o.other=canRank(t('rampage'));
       const s1=stats();o.dmg=s1.dmg/d0;o.crit=s1.crit;o.aps=s1.aps/WEP[S.equip.weapon.kind].aps;
       o.reset=[respecCost()];S.respecs=1;o.reset.push(respecCost()/goldFor(Math.max(0,S.best)));S.respecs=3;o.reset.push(respecCost()/goldFor(Math.max(0,S.best)));
-      S.talents={tough:5,plating:5,wall:5,jugg:1};const s2=stats(),s3=stats(S.equip,{talents:true});o.jugg=s2.dmg/s3.dmg;o.ba=s2.block+s2.armour;
-      S.talents={bastion:1};resetStage();o.timer=R.bossT;S.talents={};resetStage();o.timer0=R.bossT;
-      S.best=3;S.talents={};let g=S.gold;applyOffline(3600);o.off0=S.gold-g;S.talents={night:5,moonlight:1};g=S.gold;applyOffline(3600);o.off1=(S.gold-g)/o.off0;$('modal').classList.remove('show');
+      S.talents={tough:3,plating:3,wall:3,jugg:1};const s2=stats(),s3=stats(S.equip,{talents:true});o.jugg=s2.dmg/s3.dmg;o.ba=s2.block+s2.armour;
+      S.best=3;S.talents={};let g=S.gold;applyOffline(3600);o.off0=S.gold-g;S.talents={night:2,moonlight:1};g=S.gold;applyOffline(3600);o.off1=(S.gold-g)/o.off0;$('modal').classList.remove('show');
       return o;})()""")
     near = lambda a, b: abs(a - b) < 1e-6
-    ok = (r['mult'] == [1.9, 4, 14] and near(r['cost'][0], 1.7) and near(r['cost'][1], 1.7 * 5) and r['pts'] == [0, 1, 1, 2, 16] and r['free'] == 1 and not r['gate']
-          and r['tier2'] and not r['tier3'] and r['cap'] and not r['other'] and near(r['dmg'], 1.2 * (1 + 0.05 * 94) / (1 + 0.05 * 9)) and near(r['crit'], 0.15) and near(r['aps'], 1.25)
-          and r['reset'][0] == 0 and near(r['reset'][1], 600) and near(r['reset'][2], 1200) and near(r['jugg'], 1 + r['ba']) and near(r['timer'], 1.3 * r['timer0']) and 1.45 < r['off1'] < 1.85)
-    check('hero rework: Breakthrough x2 every 10 levels (its level costs x5), points at level 10 then every 5, tier gates, one capstone per branch, '
-          'talent stats, Juggernaut, Bastion, offline talents raise the kill cap (100% = about x1.54 gold, drops vary), first reset free then 600 grunts of gold +50% each', ok and not errors, (r, errors))
+    ok = (r['mult'] == [1.9, 4, 14] and near(r['cost'][0], 1.7) and near(r['cost'][1], 1.7 * 5) and r['pts'] == [0, 1, 1, 2, 8] and r['free'] == 1 and not r['gate']
+          and not r['gate2'] and r['tier2'] and not r['tier3'] and r['cap'] and not r['other'] and near(r['dmg'], (1 + 0.05 * 94) / (1 + 0.05 * 9)) and near(r['crit'], 0.14) and near(r['aps'], 1.24)
+          and r['reset'][0] == 0 and near(r['reset'][1], 600) and near(r['reset'][2], 1200) and near(r['jugg'], 1 + r['ba']) and 1.25 < r['off1'] < 1.7)
+    check('hero rework: Breakthrough x2 every 10 levels (its level costs x5), points at level 10 then every 10, tier gates 3/6/8, one capstone per branch, '
+          'talent stats, Juggernaut, offline talents raise the kill cap (+27 points = about x1.42 gold, drops vary), first reset free then 600 grunts of gold +50% each', ok and not errors, (r, errors))
     await page.evaluate("S.level=40;S.gold=1e9;S.talents={};S.respecs=0;dirty();")
     await page.click('[data-tab=hero]')
     await tap(page, '.seg [data-k=talents]')
@@ -4064,7 +4095,7 @@ async def test_hero_rework(browser):
     await tap(page, '[data-a=respec]')
     after = await page.evaluate("({t:S.talents,n:S.respecs,gold:S.gold})")
     check('hero rework: the Talents view ranks a talent, shows locked tiers and what they need, and a free first reset',
-          ui['r'] == 1 and ui['dot'] and ui['locked'] == 5 and ui['need'] == 'needs 5 in Fury' and ui['reset'] == 'ResetFree'
+          ui['r'] == 1 and ui['dot'] and ui['locked'] == 6 and ui['need'] == 'needs 3 in Fury' and ui['reset'] == 'ResetFree'
           and after == {'t': {}, 'n': 1, 'gold': 1e9} and not errors, (ui, after, errors))
     await page.context.close()
     old = {'v': 19, 'build': '0.5.6.1', 'gold': 100, 'dust': 5, 'level': 30, 'xp': 0, 'chapter': 4, 'stage': 2, 'best': 31, 'autoPush': True,
@@ -4090,7 +4121,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

@@ -114,6 +114,10 @@ function draw(){const c=cx,h=R.hero,V=VIEW,now=performance.now(),ch=S.chapter;
   if(e.bleeds.length){c.fillStyle=SPRITE_FX.bleed;for(const s of[-1,1]){const k=(now/500+(s>0?.5:0))%1;c.fillRect(sx+Math.round(s*e.r*.5*V.k/V.s)*V.s,fy-Math.round((1-k)*e.r*V.k/V.s)*V.s,2*V.s,2*V.s);}}}
  worldView();
  if(h.immune>0){c.strokeStyle=FX_COL.guard;c.lineWidth=2;c.beginPath();c.arc(h.x,h.y-6,22,0,7);c.stroke();}
+ if(R.barrier>0){c.globalAlpha=0.55;c.strokeStyle=FX_COL.guard;c.lineWidth=1.5;c.beginPath();c.arc(h.x,h.y-6,19,0,7);c.stroke();c.globalAlpha=1;}// Barrier talent
+ // Arc talent: a zigzag bolt from the crit to each enemy it jumps to
+ for(const f of R.fx)if(f.k==='l'){const dx=f.x2-f.x,dy=f.y2-f.y,L=Math.hypot(dx,dy)||1,nx=-dy/L*4,ny=dx/L*4;c.globalAlpha=Math.min(1,f.life/0.15);c.strokeStyle=f.c;c.lineWidth=2;c.beginPath();c.moveTo(f.x,f.y);
+  for(let k=1;k<4;k++){const s=k%2?1:-1;c.lineTo(f.x+dx*k/4+nx*s,f.y+dy*k/4+ny*s);}c.lineTo(f.x2,f.y2);c.stroke();c.globalAlpha=1;}
  for(const f of R.fx)if(f.k==='r'&&f.life<=0.35){c.globalAlpha=f.life/0.35;c.strokeStyle=f.c;c.lineWidth=3;c.beginPath();c.arc(f.x,f.y,f.r*(1.2-f.life),0,7);c.stroke();c.globalAlpha=1;}
  screenView();drawParticles(c,V);worldView();
  // damage numbers (colours in FX_COL): small white hits, bigger yellow crits (with a dark outline), red for damage to the hero; they pop in and fade out

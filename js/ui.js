@@ -229,12 +229,12 @@ function trainCard(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l),n=Math.f
 // Hero tab › Talents: points (free / earned, the level of the next one) and Reset, the branch bar, then the branch's talents by tier;
 // a locked tier says how many points it needs. Capstones: one of the two.
 const talentNext=()=>Math.max(TALENT_PTS.first,TALENT_PTS.first+TALENT_PTS.every*Math.ceil((S.level-TALENT_PTS.first+1)/TALENT_PTS.every));
-const TAL_TAGS={horde:'Horde · clears packs',hunter:'Hunter · bosses',race:'Race the timer',time:'Stretch the timer',active:'Active play',offline:'Time away'};
+const TAL_TAGS={horde:'Horde · clears packs',hunter:'Hunter · bosses',race:'Race the timer',time:'Outlast Enrage',active:'Active play',offline:'Time away'};
 function talentRow(x){const r=S.talents[x.id]||0,open=talentOpen(x),can=canRank(x),cap=x.t===4,sum=Object.entries(x.fx)[0],tot=x.max>1?x.d.replace(/[\d.]+/,m=>trim1(+m*r)):'';
  const lost=cap&&!r&&TALENTS.some(y=>y.b===x.b&&y.t===4&&S.talents[y.id]);
- return `<div class="tcard tal${r?' on':''}${open?'':' locked'}" data-id="${x.id}"><div class="tinfo"><span class="tname"><b>${x.n}</b><span class="lvb">${r}/${x.max}</span></span>
+ return `<div class="tcard tal${r?' on':''}${open?'':' locked'}${x.eff?' eff':''}" data-id="${x.id}"><div class="tinfo"><span class="tname"><b>${x.n}</b>${x.max>1?`<span class="lvb">${r}/${x.max}</span>`:''}</span>
   <span class="small">${r&&x.max>1?tot:x.d+(x.max>1?' per rank':'')}</span>${x.tag?`<span class="ptag ${x.tag==='horde'||x.tag==='hunter'?x.tag:'tt'}">${TAL_TAGS[x.tag]}</span>`:''}</div>
-  ${r>=x.max?'<span class="maxp">'+(cap?'Chosen':'Max')+'</span>':lost?'<span class="maxp">Not chosen</span>':`<button class="btn buy tbuy${can?' gold':''}" data-a="talent" data-id="${x.id}"${can?'':' disabled'}>${cap?'Choose':'+1'}</button>`}</div>`;}
+  ${r>=x.max?'<span class="maxp">'+(cap?'Chosen':x.max>1?'Max':'Learned')+'</span>':lost?'<span class="maxp">Not chosen</span>':`<button class="btn buy tbuy${can?' gold':''}" data-a="talent" data-id="${x.id}"${can?'':' disabled'}>${cap?'Choose':x.max>1?'+1':'Learn'}</button>`}</div>`;}
 function talentsHtml(){const b=R.tb||'fury',free=talentFree(),c=respecCost(),sp=talentSpent();
  const head=`<div class="thead"><span class="tpill"><b class="tpts">${free}</b> point${free===1?'':'s'} to spend</span><span class="small">next at Lv ${talentNext()}</span>
   ${sp?`<button class="btn treset cost" data-a="respec"${S.gold<c?' disabled':''}>${costIn('Reset',c?fmt(c)+' g':'Free')}</button>`:''}</div>`;

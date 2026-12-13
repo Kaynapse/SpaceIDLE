@@ -13,7 +13,7 @@ function makeItem(kind,ilvl,rar){const sl=SLOT[slotOf(kind)];
 function rollKind(){let r=Math.random()*SLOTS.reduce((a,s)=>a+s.drop,0);const sl=SLOTS.find(s=>(r-=s.drop)<0)||SLOTS[SLOTS.length-1];return sl.kinds[Math.random()*sl.kinds.length|0];}
 const plain=it=>(it.lines=[],it);// the starter greatsword is plain Common, without the two-hander's extra line
 const emptySlots=()=>Object.fromEntries(SLOTS.map(s=>[s.id,null]));
-const SAVE_V=20;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
+const SAVE_V=21;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
 function newState(){return{v:SAVE_V,build:VERSION,sound:true,volume:VOLUME_DEFAULT,fx:true,seenNotes:PATCH_NOTES[0][0],gold:0,dust:0,level:1,xp:0,chapter:1,stage:1,best:-1,autoPush:true,training:{str:0,vit:0},talents:{},respecs:0,autoSalvR:[false,false,false,false],autoSalvL:0,bagSort:'best',bagSlot:'all',bagRar:[true,true,true,true],bagRows:0,test:false,
  runStats:{playT:0,bossT:{},deaths:{}},
  mastery:{greatsword:{lvl:0,xp:0},shield:{lvl:0,xp:0},blunt:{lvl:0,xp:0}},picks:{greatsword:{},shield:{},blunt:{}},
@@ -75,6 +75,7 @@ function withDefaults(x){const d=newState();for(const k in d)if(x[k]===undefined
   for(const k in OLD_TRAIN){const l=T[k]||0;if(!TRAIN[k])delete T[k];if(!l)continue;let left=spent(k,l);
    if(TRAIN[k]){let n=0;while(trainCost(k,n)<=left){left-=trainCost(k,n);n++;}T[k]=n;}else delete T[k];back+=left;}
   x.gold=(x.gold||0)+back;x.training=T;x.v=20;}
+ if(x.v<21){x.talents={};x.respecs=0;x.v=21;}// v0.5.10 talents rebuilt (effects, fewer points): every point comes back, and the next reset is free
  for(const k in d.training)if(x.training[k]===undefined)x.training[k]=0;
  return x;}
 S=S?withDefaults(S):newState();
@@ -111,11 +112,11 @@ function stats(eq=S.equip,off={}){const base=off.base?starterEquip():eq,w=base.w
  const A={};if(!off.gear)for(const it of items)for(const l of it.lines||[])A[l.key]=(A[l.key]||0)+lineVal(it,l);const f=k=>A[k]||0;
  const M=k=>items.reduce((t,it)=>t+(SLOT[it.slot].main===k?mainOf(it):0),0),U=k=>items.reduce((t,it)=>t+(SLOT[it.slot].sub===k?it.sub:0),0);
  const block=shield?Math.min(CAPS.block,U('block')+(a('shield','shBlock')?PICK.shBlock.block:0)+f('block')+tl('block')):0,armour=Math.min(CAPS.armour,U('armour')+f('armour')+tl('armour'));
- return{dmg:mainOf(w)*wd.mult*(1+0.05*(lvl-1))*trainMult('str',T.str)*(1+f('dmg'))*(1+tl('dmg'))*(1+tl('jugg')*(block+armour)),
+ return{dmg:mainOf(w)*wd.mult*(1+0.05*(lvl-1))*trainMult('str',T.str)*(1+f('dmg'))*(1+tl('jugg')*(block+armour)),
   aps:Math.min(wd.aps*(1+CAPS.aspd),wd.aps*(1+tl('aspd'))*(1+f('aspd'))),range:wd.range,two,
   hp:(100+M('hpFlat'))*(1+HERO_HP_PER_LVL*(lvl-1))*trainMult('vit',T.vit)*(a('shield','shHp')?1+PICK.shHp.hp:1)*(1+f('hp'))*(1+tl('hp')),
   block,armour,crit:Math.min(CAPS.crit,0.05+tl('crit')+U('crit')+f('crit')),critMult:2+tl('cdmg')+M('cdmg')+f('cdmg'),
-  regen:0.02+U('regen')+f('regen')+tl('regen')};}
+  regen:0.02+U('regen')+f('regen')};}
 const dpsOf=st=>st.dmg*st.aps*(1+st.crit*(st.critMult-1)), toughOf=st=>st.hp/((1-st.block)*(1-st.armour)), powerOf=st=>dpsOf(st)*Math.sqrt(toughOf(st));
 // How much each power bucket multiplies the hero, switched on one at a time in BUCKETS order, starting from a new hero (anchor).
 // The product of all mult is exactly power / anchor. Combat picks (Cleave, Bleed ...) aren't in here: see combatMult() in combat.js.

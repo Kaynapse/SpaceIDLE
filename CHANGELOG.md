@@ -4,6 +4,13 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.10 (2026-12-13)
+
+- **Build:** Talents rebuilt around effects. A point at level 10, then one every 10 levels (was 5); tier gates 3 / 6 / 8 points in the branch. Stat talents have 2-3 bigger ranks; each branch has two one-point effect talents (names in cyan): Combo (every 5th attack strikes twice more at 50%), Arc (crits jump to the 2 nearest enemies for 40%, drawn as lightning), Barrier (a 25% max HP shield, back after 6 s without a hit), Overcharge (damage taken charges a 300% nova around Leo), Lucky Find (3% of kills drop a gold cache worth 25 kills).
+- **Build:** New capstones: Expose replaces Deathblow (each hit on a boss, champion or elite: +1% damage taken, up to +60%); Unbreakable replaces Bastion (Enrage hits you at most ×1.5, and each Enrage step gives +20% damage). Sharpen and Recovery are gone.
+- **Design:** Save v21: talents start empty with every point back, and the next reset is free.
+- **Tuning:** Bots (engaged, 10 days): Greatsword Saturn 1-9 by day 8; Hammer + shield Jupiter 5-4 by day 10 (single runs, noisy).
+
 ## v0.5.9 (2026-12-13)
 
 - **Design:** Enrage replaces the timer fail. A boss (60 s) or champion (20 s) past its timer fights on with damage ×(1 + 0.5 × n): n = 1 at once, +1 every 5 s. Only a death ends the attempt. The banner shows "Rage ×1.5" instead of the clock. Bastion still stretches the timer, so it delays Enrage.

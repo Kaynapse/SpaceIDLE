@@ -229,31 +229,34 @@ Every 10 levels a Breakthrough multiplies the stat by 2; the level that brings i
 
 ## Talents
 
-A talent point at player level 10, then one every 5 levels. Each rank costs a point. Tier 2 opens after 5 points in the branch, tier 3 after 10, the capstones (tier 4, one of two) after 15. Rampage: +2% damage per kill for 8 s, up to 25 stacks. Reset: the first is free, then 600 grunts of gold at your best stage × (1 + 0.5 × earlier paid resets).
+A talent point at player level 10, then one every 10 levels. Each rank costs a point. Tier 2 opens after 3 points in the branch, tier 3 after 6, the capstones (tier 4, one of two) after 8. Rampage: +2% damage per kill for 8 s, up to 25 stacks. Reset: the first is free, then 600 grunts of gold at your best stage × (1 + 0.5 × earlier paid resets).
 
 | Branch | Tier | Talent | Per rank | Ranks |
 |---|---|---|---|---|
-| Fury | 1 | Swift Strikes | +5% attack speed | 5 |
-| Fury | 1 | Keen Eye | +2% crit chance | 5 |
-| Fury | 2 | Brutality | +12% crit damage | 5 |
-| Fury | 2 | Sharpen | +4% damage | 5 |
-| Fury | 3 | Pressure | +5% damage to bosses, champions and elites | 3 |
+| Fury | 1 | Swift Strikes | +8% attack speed | 3 |
+| Fury | 1 | Keen Eye | +3% crit chance | 3 |
+| Fury | 2 | Combo | Every 5th attack strikes twice more, at half damage | 1 |
+| Fury | 2 | Brutality | +20% crit damage | 3 |
+| Fury | 3 | Arc | Crits arc lightning to 2 nearby enemies for 40% | 1 |
+| Fury | 3 | Pressure | +10% damage to bosses, champions and elites | 2 |
 | Fury | 4 | Rampage | Each kill: +2% damage for 8 s, up to 25 times | 1 |
-| Fury | 4 | Deathblow | +40% damage to bosses, champions and elites | 1 |
-| Aegis | 1 | Toughness | +8% max HP | 5 |
-| Aegis | 1 | Plating | +2% armour | 5 |
-| Aegis | 2 | Shield Wall | +2% block (with a shield) | 5 |
-| Aegis | 2 | Recovery | +0.3% max HP regen per second | 5 |
-| Aegis | 3 | Stand Firm | 5% less damage from bosses, champions and elites | 3 |
+| Fury | 4 | Expose | Each hit on a boss, champion or elite: it takes +1% damage, up to +60% | 1 |
+| Aegis | 1 | Toughness | +12% max HP | 3 |
+| Aegis | 1 | Plating | +3% armour | 3 |
+| Aegis | 2 | Barrier | A shield of 25% max HP, back after 6 s without being hit | 1 |
+| Aegis | 2 | Shield Wall | +3% block (with a shield) | 3 |
+| Aegis | 3 | Overcharge | Damage taken charges a nova; at your max HP it blasts all nearby for 300% | 1 |
+| Aegis | 3 | Stand Firm | 8% less damage from bosses, champions and elites | 2 |
 | Aegis | 4 | Juggernaut | +1% damage per 1% of your block plus armour | 1 |
-| Aegis | 4 | Bastion | Champion and boss timers last 30% longer | 1 |
-| Fortune | 1 | Prospector | +8% gold | 5 |
-| Fortune | 1 | Stargazer | +10% Stardust from stages | 5 |
-| Fortune | 2 | Scholar | +6% XP and mastery XP | 5 |
-| Fortune | 2 | Night Shift | +4 points offline speed | 5 |
-| Fortune | 3 | Night Owl | +10% gold and Stardust from time away | 3 |
+| Aegis | 4 | Unbreakable | Enrage hits you no harder than ×1.5, and each Enrage step gives you +20% damage | 1 |
+| Fortune | 1 | Prospector | +12% gold | 3 |
+| Fortune | 1 | Stargazer | +15% Stardust from stages | 3 |
+| Fortune | 2 | Lucky Find | 3% of kills drop a gold cache worth 25 kills | 1 |
+| Fortune | 2 | Scholar | +10% XP and mastery XP | 3 |
+| Fortune | 3 | Night Shift | +6 points offline speed | 2 |
+| Fortune | 3 | Night Owl | +15% gold and Stardust from time away | 2 |
 | Fortune | 4 | Daylight | +40% gold, XP and Stardust while the game is open | 1 |
-| Fortune | 4 | Moonlight | +15 points offline speed (100% with Night Shift) | 1 |
+| Fortune | 4 | Moonlight | +15 points offline speed | 1 |
 
 ## Mutations
 

@@ -568,3 +568,4 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .tpill{display:flex;align-items:baseline;gap:6px;font-weight:600;font-size:15px}.tpill .tpts{font:700 24px/1 var(--f-title)}
 .thead>.small{margin-right:auto}
 .fbtn .fcost{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.tcard.tal.eff .tname b{color:var(--accent)}

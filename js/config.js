@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.9';
+const GAME_NAME='Space IDLE', VERSION='0.5.10';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -305,35 +305,43 @@ const trainCost=(k,l)=>TRAIN[k].c0*TRAIN[k].g**l*((l+1)%BRK.every?1:BRK.cost);
 const trainMult=(k,l)=>(1+TRAIN[k].p*l)*BRK.mult**Math.floor(l/BRK.every);
 // Before v0.5.7 Training had five cards, each level costing c0 × g^l: the save migration refunds that gold (state.js)
 const OLD_TRAIN={str:[15,1.6],vit:[15,1.6],haste:[40,1.9],prec:[30,1.75],fer:[30,1.7]};
-// Talents (v0.5.7): a point at player level TALENT_PTS.first, then one every TALENT_PTS.every levels. Each rank costs one point. Tier t opens
+// Talents (v0.5.10): a point at player level TALENT_PTS.first, then one every TALENT_PTS.every levels. Each rank costs one point. Tier t opens
 // after TALENT_GATE[t] points in its branch; tier 4 is the capstone pair: one of the two. fx = what one rank adds:
-// dmg, aspd, crit, cdmg, hp, armour, block, regen (stats), bossDmg (main hits on bosses, champions, elites), bossCut (less damage from them),
-// rampage (RAMPAGE), jugg (+1% damage per 1% block + armour), timer (champion and boss timers longer), gold, dust, xp (also mastery XP),
+// aspd, crit, cdmg, hp, armour, block (stats), bossDmg (main hits on bosses, champions, elites), bossCut (less damage from them),
+// rampage (RAMPAGE), jugg (+1% damage per 1% block + armour), combo, arc, expose, barrier, overcharge, unbreak, lucky (TALENT_FX), gold, dust, xp (also mastery XP),
 // offline (offline efficiency, added; the offline kill cap grows by the same factor), away (gold and Stardust from time away), live (gold, XP and Stardust while the game is open).
-const TALENT_PTS={first:10,every:5}, TALENT_GATE=[0,0,5,10,15];
-const BRANCHES={fury:{n:'Fury',d:'Damage and speed'},aegis:{n:'Aegis',d:'Survive, and turn defence into damage'},fortune:{n:'Fortune',d:'Gold, Stardust, XP and time away'}};
+const TALENT_PTS={first:10,every:10}, TALENT_GATE=[0,0,3,6,8];
+const BRANCHES={fury:{n:'Fury'},aegis:{n:'Aegis'},fortune:{n:'Fortune'}};
+// eff marks an effect talent: a new attack or behaviour instead of a stat.
 const TALENTS=[
- {id:'swift',b:'fury',t:1,max:5,n:'Swift Strikes',fx:{aspd:0.05},d:'+5% attack speed'},
- {id:'keen',b:'fury',t:1,max:5,n:'Keen Eye',fx:{crit:0.02},d:'+2% crit chance'},
- {id:'brutal',b:'fury',t:2,max:5,n:'Brutality',fx:{cdmg:0.12},d:'+12% crit damage'},
- {id:'sharpen',b:'fury',t:2,max:5,n:'Sharpen',fx:{dmg:0.04},d:'+4% damage'},
- {id:'pressure',b:'fury',t:3,max:3,n:'Pressure',fx:{bossDmg:0.05},d:'+5% damage to bosses, champions and elites'},
+ {id:'swift',b:'fury',t:1,max:3,n:'Swift Strikes',fx:{aspd:0.08},d:'+8% attack speed'},
+ {id:'keen',b:'fury',t:1,max:3,n:'Keen Eye',fx:{crit:0.03},d:'+3% crit chance'},
+ {id:'combo',b:'fury',t:2,max:1,n:'Combo',fx:{combo:1},d:'Every 5th attack strikes twice more, at half damage',eff:true},
+ {id:'brutal',b:'fury',t:2,max:3,n:'Brutality',fx:{cdmg:0.2},d:'+20% crit damage'},
+ {id:'arc',b:'fury',t:3,max:1,n:'Arc',fx:{arc:1},d:'Crits arc lightning to 2 nearby enemies for 40%',eff:true},
+ {id:'pressure',b:'fury',t:3,max:2,n:'Pressure',fx:{bossDmg:0.1},d:'+10% damage to bosses, champions and elites'},
  {id:'rampage',b:'fury',t:4,max:1,n:'Rampage',fx:{rampage:1},d:'Each kill: +2% damage for 8 s, up to 25 times',tag:'horde'},
- {id:'deathblow',b:'fury',t:4,max:1,n:'Deathblow',fx:{bossDmg:0.4},d:'+40% damage to bosses, champions and elites',tag:'hunter'},
- {id:'tough',b:'aegis',t:1,max:5,n:'Toughness',fx:{hp:0.08},d:'+8% max HP'},
- {id:'plating',b:'aegis',t:1,max:5,n:'Plating',fx:{armour:0.02},d:'+2% armour'},
- {id:'wall',b:'aegis',t:2,max:5,n:'Shield Wall',fx:{block:0.02},d:'+2% block (with a shield)'},
- {id:'recover',b:'aegis',t:2,max:5,n:'Recovery',fx:{regen:0.003},d:'+0.3% max HP regen per second'},
- {id:'firm',b:'aegis',t:3,max:3,n:'Stand Firm',fx:{bossCut:0.05},d:'5% less damage from bosses, champions and elites'},
+ {id:'expose',b:'fury',t:4,max:1,n:'Expose',fx:{expose:1},d:'Each hit on a boss, champion or elite: it takes +1% damage, up to +60%',tag:'hunter'},
+ {id:'tough',b:'aegis',t:1,max:3,n:'Toughness',fx:{hp:0.12},d:'+12% max HP'},
+ {id:'plating',b:'aegis',t:1,max:3,n:'Plating',fx:{armour:0.03},d:'+3% armour'},
+ {id:'barrier',b:'aegis',t:2,max:1,n:'Barrier',fx:{barrier:1},d:'A shield of 25% max HP, back after 6 s without being hit',eff:true},
+ {id:'wall',b:'aegis',t:2,max:3,n:'Shield Wall',fx:{block:0.03},d:'+3% block (with a shield)'},
+ {id:'overcharge',b:'aegis',t:3,max:1,n:'Overcharge',fx:{overcharge:1},d:'Damage taken charges a nova; at your max HP it blasts all nearby for 300%',eff:true},
+ {id:'firm',b:'aegis',t:3,max:2,n:'Stand Firm',fx:{bossCut:0.08},d:'8% less damage from bosses, champions and elites'},
  {id:'jugg',b:'aegis',t:4,max:1,n:'Juggernaut',fx:{jugg:1},d:'+1% damage per 1% of your block plus armour',tag:'race'},
- {id:'bastion',b:'aegis',t:4,max:1,n:'Bastion',fx:{timer:0.3},d:'Champion and boss timers last 30% longer',tag:'time'},
- {id:'prospect',b:'fortune',t:1,max:5,n:'Prospector',fx:{gold:0.08},d:'+8% gold'},
- {id:'stargaze',b:'fortune',t:1,max:5,n:'Stargazer',fx:{dust:0.1},d:'+10% Stardust from stages'},
- {id:'scholar',b:'fortune',t:2,max:5,n:'Scholar',fx:{xp:0.06},d:'+6% XP and mastery XP'},
- {id:'night',b:'fortune',t:2,max:5,n:'Night Shift',fx:{offline:0.04},d:'+4 points offline speed'},
- {id:'owl',b:'fortune',t:3,max:3,n:'Night Owl',fx:{away:0.1},d:'+10% gold and Stardust from time away'},
+ {id:'unbreak',b:'aegis',t:4,max:1,n:'Unbreakable',fx:{unbreak:1},d:'Enrage hits you no harder than ×1.5, and each Enrage step gives you +20% damage',tag:'time'},
+ {id:'prospect',b:'fortune',t:1,max:3,n:'Prospector',fx:{gold:0.12},d:'+12% gold'},
+ {id:'stargaze',b:'fortune',t:1,max:3,n:'Stargazer',fx:{dust:0.15},d:'+15% Stardust from stages'},
+ {id:'lucky',b:'fortune',t:2,max:1,n:'Lucky Find',fx:{lucky:1},d:'3% of kills drop a gold cache worth 25 kills',eff:true},
+ {id:'scholar',b:'fortune',t:2,max:3,n:'Scholar',fx:{xp:0.1},d:'+10% XP and mastery XP'},
+ {id:'night',b:'fortune',t:3,max:2,n:'Night Shift',fx:{offline:0.06},d:'+6 points offline speed'},
+ {id:'owl',b:'fortune',t:3,max:2,n:'Night Owl',fx:{away:0.15},d:'+15% gold and Stardust from time away'},
  {id:'daylight',b:'fortune',t:4,max:1,n:'Daylight',fx:{live:0.4},d:'+40% gold, XP and Stardust while the game is open',tag:'active'},
- {id:'moonlight',b:'fortune',t:4,max:1,n:'Moonlight',fx:{offline:0.15},d:'+15 points offline speed (100% with Night Shift)',tag:'offline'}];
+ {id:'moonlight',b:'fortune',t:4,max:1,n:'Moonlight',fx:{offline:0.15},d:'+15 points offline speed',tag:'offline'}];
+// Effect talents: Combo (every nth attack, extra hits at pct), Arc (n nearest enemies within r, pct of the crit), Expose (per hit, max stacks),
+// Barrier (hp share, refills after wait s without a hit), Overcharge (nova radius and damage), Unbreakable (Enrage cap, damage per step), Lucky Find
+const TALENT_FX={combo:{every:5,hits:2,pct:0.5},arc:{n:2,pct:0.4,r:90},expose:{per:0.01,max:60},barrier:{hp:0.25,wait:6},overcharge:{r:90,pct:3},
+ unbreak:{cap:1.5,dmg:0.2},lucky:{chance:0.03,kills:25}};
 const RAMPAGE={dmg:0.02,dur:8,max:25};
 // Talent reset: the first is free, then each costs grunts × the gold of one grunt at your best stage × (1 + grow × earlier paid resets)
 const RESPEC={grunts:600,grow:0.5};
@@ -402,6 +410,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.10',["Talents rebuilt: fewer points (one every 10 levels), each one worth more","New effect talents: Combo, Arc lightning, Barrier, Overcharge and Lucky Find","New capstones: Expose (hunter) and Unbreakable (outlast Enrage)","Your talent points come back, and your next reset is free"]],
  ['0.5.9',["Bosses and champions no longer win when their timer runs out","Instead they enrage: +50% damage at once, and +50% more every 5 seconds","Tough heroes (Hammer and shield) can now outlast a boss they used to lose to"]],
  ['0.5.8',["Cleaner screens: less text, one clear number where there were two","Buttons that cost something show the action, with the cost under it","Talents show how many points you have to spend","Very big numbers keep their short form past Qi (Sx, Sp, Oc and on)"]],
  ['0.5.7',["Training is now Strength and Vitality, with no cap and cheaper levels","Every 10 levels a Breakthrough doubles that stat; Max buys as many levels as you can afford","New Talents in the Hero tab: a point at level 10, then one every 5 levels","Three branches (Fury, Aegis, Fortune), each ending in a choice of two capstones","Haste, Precision and Ferocity became talents; the gold you spent on them comes back","Resetting talents is free the first time, then costs gold"]],
