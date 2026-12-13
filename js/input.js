@@ -20,6 +20,7 @@ function onAction(el){const a=el.dataset.a;
  else if(a==='fswap'){const i=+el.dataset.i;R.fswap=R.fswap===i?null:i;dirty();return;}// tap a fodder tile, then a bag item to swap it in
  else if(a==='fpick'){const it=findItem(R.fsel)||S.equip.weapon,x=findItem(el.dataset.id),ids=evoFodder(it).map(y=>y.id);
   if(!x||R.fswap==null||!evoOk(it,x)||ids.includes(x.id))return;ids[R.fswap]=x.id;R.fod={id:it.id,ids:ids.filter(Boolean)};R.fswap=null;dirty();return;}
+ else if(a==='recal'){const it=findItem(el.dataset.id);if(!it||!recalibrate(it))return;play('buy');toast(`Recalibrated: ${itemName(it)} iL ${it.ilvl}`);}
  else if(a==='evolve'){const it=findItem(el.dataset.id);if(!it||!evolve(it))return;R.fod=null;R.fswap=null;play('buy');toast(`Evolved: ${itemName(it)}`);}// Compare closes itself once its item is gone (renderGs)
  else if(a==='lock'){const it=findItem(el.dataset.id);if(it){it.locked=!it.locked;if(R.salv)R.salv.delete(it.id);}}
  else if(a==='buyBag'){const c=bagCost();if(S.bagRows>=BAG.maxRows||S.gold<c)return;S.gold-=c;R.spent=(R.spent||0)+c;S.bagRows++;play('buy');toast(`Bag expanded to ${invCap()} slots`);}
@@ -75,7 +76,9 @@ function onAction(el){const a=el.dataset.a;
 document.addEventListener('click',e=>{if(e.target.id==='gsheet'){R.gs=null;dirty();return;}// a tap outside a gear sheet closes it
  const el=e.target.closest('[data-a]');if(el){if(!['train','buyBag','pick'].includes(el.dataset.a))play('tap');onAction(el);}});// those three have their own sound
 for(const t of document.querySelectorAll('.tab[data-tab]'))t.addEventListener('click',()=>{play('tap');
- if(!WIDE_MQ.matches)panelOpen=!(panelOpen&&tab===t.dataset.tab);tab=t.dataset.tab;showTabs();});
+ const k=t.dataset.tab,again=panelShown()&&tab===k;
+ if(k==='forge'&&!(again&&!['forge','evolve','recal'].includes(R.fmode))){R.fmode=null;R.fswap=null;if(again){dirty();return;}}// the Forge tab opens on its hub; tapping it again goes back there
+ if(!WIDE_MQ.matches)panelOpen=!(panelOpen&&tab===k);tab=k;showTabs();});
 // Volume slider: live while dragging, with a short preview sound (rate-limited); saved when let go
 $('volume').addEventListener('input',e=>{S.volume=+e.target.value/100;$('volv').textContent=e.target.value+'%';play('clear');});
 $('volume').addEventListener('change',()=>saveGame());

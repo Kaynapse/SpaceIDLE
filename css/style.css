@@ -48,6 +48,7 @@
  --m-lock:#31465a;--m-lockicon:#6d8ba0;--amber:#f0c46a;--amber-soft:rgba(240,196,106,.12);
  --grp:rgba(111,230,255,.10);--band:rgba(111,230,255,.16);--hair:rgba(143,179,199,.10);--btn2:rgba(111,230,255,.18);--btn2-edge:rgba(111,230,255,.75);--sheet:#02050a;
  --gain-bg:rgba(91,227,122,.14);
+ --neb1:rgba(124,77,255,.28);--neb2:rgba(77,163,255,.22);--neb3:rgba(111,230,255,.14);--star:rgba(230,246,255,.85);--star2:rgba(201,184,255,.7);
  --star1:rgba(255,255,255,.8);--star2:rgba(255,255,255,.55);--star3:rgba(255,255,255,.4);
  /* item tier tags, one per world (T1 Earth has none) */
  --t2:#e8784e;--t3:#c9b896;--t4:#e3a463;--t5:#e9d08c;--t6:#7fe3e0;--t7:#5f86f2;--t8:#d2a2e6;--t9:#ff6fae;--t10:#ffffff;--lost:rgba(255,77,94,.6)}
@@ -523,6 +524,25 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 /* Forge and Evolve buttons (v0.5.5): solid purple while they can be pressed; Evolve: rarity step, fodder row, fodder and swap tiles */
 .fgo:not(:disabled),.cfrow .fbtn:not(:disabled){--edge-c:var(--evo-edge);--fill:color-mix(in srgb,var(--evo) 46%,var(--panel-solid))}
 .fgo:not(:disabled) .f2,.cfrow .fbtn:not(:disabled) .f2,.fgo:not(:disabled) .ar,.cfrow .fbtn:not(:disabled) .ar{color:var(--evo-ink)}.fgo:not(:disabled) .fc,.cfrow .fbtn:not(:disabled) .fc{color:var(--evo-hi)}
+/* Recalibrate: substat gain, gold cost (red when short), "iL 40" dim when calibrated */
+.fgain.sb{font-size:13px;margin-left:6px;vertical-align:0}
+.fbtn .fg{display:flex;align-items:center;gap:3px;color:var(--gold)}.fbtn .fg.no{color:var(--blood)}.fbtn.poor .fc.ok{color:var(--dust)}.eva.up{color:var(--dim)}
+/* Forge hub: three centred boxes on nebula, stars and orbits */
+.hub{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:16px 8px;overflow:hidden;
+ background:radial-gradient(ellipse 60% 40% at 15% 20%,var(--neb1),transparent 70%),radial-gradient(ellipse 55% 35% at 90% 85%,var(--neb2),transparent 70%),radial-gradient(ellipse 40% 30% at 70% 40%,var(--neb3),transparent 70%)}
+.hub::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.9;background-image:
+ radial-gradient(1.2px 1.2px at 12% 14%,var(--star),transparent),radial-gradient(1px 1px at 33% 72%,var(--star),transparent),radial-gradient(1.5px 1.5px at 81% 22%,var(--star2),transparent),
+ radial-gradient(1px 1px at 57% 9%,var(--star),transparent),radial-gradient(1.3px 1.3px at 92% 58%,var(--star),transparent),radial-gradient(1px 1px at 6% 52%,var(--star2),transparent),
+ radial-gradient(1px 1px at 46% 46%,var(--star),transparent),radial-gradient(1.4px 1.4px at 24% 92%,var(--star),transparent),radial-gradient(1px 1px at 72% 95%,var(--star2),transparent),
+ radial-gradient(1px 1px at 64% 63%,var(--star),transparent),radial-gradient(1.2px 1.2px at 3% 82%,var(--star),transparent),radial-gradient(1px 1px at 97% 6%,var(--star),transparent)}
+.hub>.orb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.hub .o1{stroke:var(--accent);opacity:.18}.hub .o2{stroke:var(--evo-edge);opacity:.12}
+.hbox{--hc:var(--accent);position:relative;z-index:1;width:min(100%,300px);min-height:118px;flex:0 1 auto;display:flex;align-items:center;gap:16px;padding:12px 20px;border:0;color:var(--ink);background:none;isolation:isolate;cursor:pointer}
+.hbox::after{content:'';position:absolute;inset:0;z-index:-2;background:linear-gradient(110deg,color-mix(in srgb,var(--hc) 22%,transparent),color-mix(in srgb,var(--panel-solid) 88%,transparent) 65%);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.hbox::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--hc);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px,0 12px,1.5px calc(12px + .6px),1.5px calc(100% - 1.5px),calc(100% - 12px - .6px) calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 12px - .6px),calc(100% - 1.5px) 1.5px,calc(12px + .6px) 1.5px,1.5px calc(12px + .6px),0 12px);filter:drop-shadow(0 0 6px var(--hc))}
+.hbox .hi{flex:none;width:80px;height:80px;color:var(--hc);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--hc) 60%,transparent))}
+.hbox b{font:700 23px/1.1 var(--f-title);letter-spacing:.08em;text-transform:uppercase}
+.hbox.ev{--hc:var(--evo-edge)}.hbox.rc{--hc:var(--sky)}
+@media (max-height:600px){.hub{gap:8px}.hbox{min-height:88px}.hbox .hi{width:60px;height:60px}}
 .eva{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:600}.eva .ar{color:var(--dim)}
 .fodh{display:flex;justify-content:space-between;align-items:baseline}.fodh b{font-size:13px;color:var(--ink)}.fodh b.poor{color:var(--blood)}
 .fod{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.fod .tile{width:100%}

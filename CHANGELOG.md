@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.6 (2026-12-13)
+
+- **Build:** Recalibrate (Forge tab): raise an item's level to your best stage's item level. The main stat grows like a drop of that level (rings' flat crit damage stays); the substat gains +0.5% per level gained, at most +25% over its rarity's top roll (a weapon's attack speed stays). Rolls, ★ lines, line tiers, Upgrade level, rarity and lock stay. Cost: 7 ✦ per level of gap plus 2 × gap × the item's salvage gold at the new level. Repeatable. The screen shows "iL 40 → 70", green ▲ tags on main stat and substat, and greyed "Calibrated" when the item is at your level.
+- **Build:** The Forge tab opens on a hub of three boxes (Upgrade, Evolve, Recalibrate) on a starfield; the Upgrade | Evolve | Recalibrate bar stays inside, and tapping the tab again returns to the hub.
+- **Design:** The Forge's +1..+5 step is now called Upgrade: "Upgrade +3 → +4", "Upgraded +5", also in Compare. "Forge" stays only as the tab's name.
+
 ## v0.5.5.2 (2026-12-13)
 
 - **Fix:** Compare on phones: a line's ▲/▼ change stays on the line's row (it wrapped below and pushed rows down); the change keeps one width, so ★ and the tier tag line up and sit centred. Line text 14px (names 13px in Compare); long names trim with "…".

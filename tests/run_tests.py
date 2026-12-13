@@ -3393,10 +3393,12 @@ async def test_forge(browser):
     # Forge tab: the weapon is picked first; too little Stardust = disabled button
     await page.click('[data-tab=forge]')
     await page.wait_for_timeout(150)
+    hub = await page.evaluate("[...document.querySelectorAll('#panel .hub .hbox')].map(b=>b.textContent)")
+    await tap(page, '#panel .hbox[data-k=forge]')
     t = await page.evaluate("""(()=>{const q=s=>document.querySelector('#panel '+s);return {title:document.getElementById('sheettitle').textContent,
       seg:[...document.querySelectorAll('#panel .seg button')].map(b=>[b.textContent,b.disabled]),btn:q('.fgo').innerText.replace(/\\s+/g,' '),dis:q('.fgo').disabled,
       pips:document.querySelectorAll('#panel .fpips i').length,worn:document.querySelectorAll('#panel .frow .tile').length,bag:document.querySelectorAll('#panel .fgrid .tile').length}})()""")
-    tab_ok = (t['title'] == 'Forge' and t['seg'] == [['Forge', False], ['Evolve', False], ['Recalibrate', True]] and t['btn'].startswith('Forge +0 → +1 · 20')
+    tab_ok = (hub == ['Upgrade', 'Evolve', 'Recalibrate'] and t['title'] == 'Forge' and t['seg'] == [['Upgrade', False], ['Evolve', False], ['Recalibrate', False]] and t['btn'].startswith('Upgrade +0 → +1 · 20')
               and t['dis'] and t['pips'] == 5 and t['worn'] == 3 and t['bag'] >= 2)
     # forge the weapon to +5 (costs 50/100/200/400/800); +4% main stat per level
     await page.evaluate("S.dust=2000;dirty();")
@@ -3405,7 +3407,7 @@ async def test_forge(browser):
     f = await page.evaluate("""(()=>({forge:S.equip.weapon.forge,dust:S.dust,dmg:stats().dmg,btn:document.querySelector('#panel .fgo').innerText,dis:document.querySelector('#panel .fgo').disabled,
       on:document.querySelectorAll('#panel .fpips i.on').length,name:document.querySelector('#panel .fsel b').textContent,tag:document.querySelector('#panel .frow .tile .tfg')?.textContent,
       hud:document.getElementById('dust').textContent}))()""")
-    forge_ok = (f['forge'] == 5 and f['dust'] == 2000 - 620 and abs(f['dmg'] / m['dmg'] - 1.2) < 1e-9 and f['btn'] == 'Forged +5' and f['dis'] and f['on'] == 5
+    forge_ok = (f['forge'] == 5 and f['dust'] == 2000 - 620 and abs(f['dmg'] / m['dmg'] - 1.2) < 1e-9 and f['btn'] == 'Upgraded +5' and f['dis'] and f['on'] == 5
                 and f['name'].endswith('+5') and f['tag'] == '+5' and f['hud'] == '1,380' or f['hud'] == '1.38K')
     # pick a bag item; forge it from Compare; salvaging it refunds 70% of what was spent, plus its rarity's Stardust
     await tap(page, '#panel .fgrid .tile[data-id=e]')
@@ -3417,10 +3419,10 @@ async def test_forge(browser):
     s1 = await page.evaluate("({forge:findItem('e').forge,dust:S.dust,give:salvageDust(findItem('e')),btn:document.querySelector('#gsbox [data-a=forge]').innerText.replace(/\\s+/g,' ')})")
     await tap(page, '#gsbox [data-a=salv]')
     s2 = await page.evaluate("({gone:!findItem('e'),dust:S.dust,c:salvageDust(findItem('c'))})")
-    salv_ok = (s1['forge'] == 2 and s1['dust'] == 1380 - 60 and s1['give'] == 15 + 42 and s1['btn'].startswith('Forge +2 → +3') and s2['gone']
+    salv_ok = (s1['forge'] == 2 and s1['dust'] == 1380 - 60 and s1['give'] == 15 + 42 and s1['btn'].startswith('Upgrade +2 → +3') and s2['gone']
                and s2['dust'] == 1320 + 57 and s2['c'] == 1 and pick.startswith('Epic boots'))
-    check('Forge: v18 → v19 adds Stardust 0 and keeps items (+0); Forge tab (Forge | Evolve | Recalibrate, Recalibrate greyed; weapon picked; 5 pips; worn and bag tiles); '
-          'forging costs 20/40/80/160/320, +4% main stat per level, max +5 ("Forged +5"); name and tile show +5; Compare forges too; salvage refunds 70% plus rarity Stardust',
+    check('Forge: v18 → v19 adds Stardust 0 and keeps items (+0); Forge tab hub, then Upgrade (Upgrade | Evolve | Recalibrate; weapon picked; 5 pips; worn and bag tiles); '
+          'upgrading costs 20/40/80/160/320, +4% main stat per level, max +5 ("Upgraded +5"); name and tile show +5; Compare forges too; salvage refunds 70% plus rarity Stardust',
           mig and tab_ok and forge_ok and salv_ok and not errors, errors or dict(m=m, t=t, f=f, pick=pick, s1=s1, s2=s2))
     await page.context.close()
 
@@ -3460,10 +3462,53 @@ async def test_sections(browser):
     reach['gear'] = await page.evaluate("""(()=>{const g=document.querySelector('#panel .gall'),d=document.querySelector('#panel .doll').getBoundingClientRect().top;g.scrollTop=200;
       return g.scrollHeight>g.clientHeight&&document.querySelector('#panel .doll').getBoundingClientRect().top<d})()""")
     ok = (h['hd'] == 'Training' and h['cards'] == h['n'] and st['lists'] == 2 and st['rows'] == 8 and ms
-          and fg['g'] == fg['want'] and fg['fg'] and not fg['f2'] and fg['btn'].startswith('Forge +0 → +1') and fg['worn']
+          and fg['g'] == fg['want'] and fg['fg'] and not fg['f2'] and fg['btn'].startswith('Upgrade +0 → +1') and fg['worn']
           and ev['g'] == ev['want'] and not ev['f2'] and ev['btn'].startswith('Evolve ·') and ev['ln'] in ('', '+1 line') and cmp and row and reach['forge'] and reach['gear'] and not errors)
     check('sections: Training and Stats rows sit in flat groups under banded headers; Forge/Evolve show the gain in green beside the main stat, '
           'the button shows only level and cost; Compare keeps its gain line, each change and ★ centred on its row; Forge and Gear scroll as one list', ok, (h, st, ms, fg, ev, cmp, row, reach, errors))
+    await page.context.close()
+
+
+async def test_recalibrate(browser):
+    """v0.5.6 Recalibrate: an item's iL rises to the best stage (S.best); main stat × 1.08^gap (ring's flat main stays), substat +0.5% per iL gained,
+    at most +25% over the rarity's top roll (weapon attack speed stays); keeps rolls, lines, tiers, Upgrade level, rarity; cost 7 ✦ per iL + 2 × gap × salvage gold
+    at the new iL; repeatable; "Calibrated" at the top. The Forge tab opens on its hub; tapping the tab again goes back to it."""
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""(()=>{const o={};S.best=70;S.dust=1e6;S.gold=1e12;
+      const b=makeItem('boots',40,2);b.forge=2;b.lines=[{key:'hp',roll:.95,tier:1}];b.locked=false;const m0=b.main,s0=b.sub,l0=JSON.stringify(b.lines),c=recalCost(b);
+      o.cost=c;o.want={d:7*30,g:Math.round(2*30*salvageGold(70,2))};const d0=S.dust;o.ok=recalibrate(b);
+      o.b={ilvl:b.ilvl,main:b.main/m0,sub:b.sub/s0,lines:JSON.stringify(b.lines)===l0,forge:b.forge,rar:b.rar,paid:d0-S.dust};
+      o.again=recalibrate(b);o.gap=recalGap(b);
+      // the substat cap: +25% over the rarity's top roll, however many times
+      const s=makeItem('shield',0,3);S.best=300;S.gold=1e30;recalibrate(s);o.cap=s.sub/(SLOT.offhand.subR[3]*(1+MAIN_ROLL));
+      // ring: main flat, substat grows; weapon: damage grows, attack speed stays
+      const rg=makeItem('ring',10,1),rm=rg.main,rs=rg.sub;S.best=30;recalibrate(rg);o.ring={main:rg.main===rm,sub:rg.sub/rs};
+      const w=makeItem('blunt',10,1),wm=w.main,ws=w.sub;recalibrate(w);o.wep={main:w.main/wm,sub:w.sub===ws};
+      // too poor: nothing changes
+      const p=makeItem('helmet',10,1);S.dust=0;o.poor=recalibrate(p)||p.ilvl!==10;return o;})()""")
+    logic = (r['cost'] == r['want'] and r['ok'] and r['b']['ilvl'] == 70 and abs(r['b']['main'] - 1.08 ** 30) < 1e-9 and abs(r['b']['sub'] - 1.15) < 1e-9
+             and r['b']['lines'] and r['b']['forge'] == 2 and r['b']['rar'] == 2 and r['b']['paid'] == 210 and not r['again'] and r['gap'] == 0
+             and abs(r['cap'] - 1.25) < 1e-9 and r['ring']['main'] and abs(r['ring']['sub'] - 1.1) < 1e-9 and abs(r['wep']['main'] - 1.08 ** 20) < 1e-9 and r['wep']['sub'] and not r['poor'])
+    # UI: hub, Recalibrate screen (iL 40 → 70, ▲ on main and substat, button with ✦ and gold), Calibrated after; tab tap goes back to the hub
+    await page.evaluate("""(()=>{S.best=70;S.dust=1000;S.gold=1e12;const b=Object.assign(makeItem('armour',40,2),{id:'A0'});S.equip.armour=b;R.fsel='A0';
+      tab='hero';panelOpen=false;showTabs();})()""")
+    await page.click('[data-tab=forge]')
+    await page.wait_for_timeout(150)
+    hub = await page.evaluate("document.querySelectorAll('#panel .hub .hbox').length")
+    await tap(page, '#panel .hbox[data-k=recal]')
+    q = """(()=>{const q=s=>document.querySelector('#panel '+s);return {seg:q('.seg button.on')?.textContent,eva:q('.eva')?.textContent,tags:document.querySelectorAll('#panel .fsel .fgain').length,
+      sb:!!q('.fsel .sv .fgain.sb'),btn:q('.fgo').innerText.replace(/\\s+/g,' ').trim(),dis:q('.fgo').disabled,hub:!!q('.hub'),wide:document.documentElement.scrollWidth<=innerWidth}})()"""
+    u1 = await page.evaluate(q)
+    await tap(page, '#panel .fgo')
+    u2 = await page.evaluate(q)
+    await page.click('[data-tab=forge]')
+    await page.wait_for_timeout(150)
+    u3 = await page.evaluate(q.replace("btn:q('.fgo').innerText.replace(/\\s+/g,' ').trim(),dis:q('.fgo').disabled,", ''))
+    ui = (hub == 3 and u1['seg'] == 'Recalibrate' and u1['eva'] == 'iL 40→70' and u1['tags'] == 2 and u1['sb'] and u1['btn'].startswith('Recalibrate · 210')
+          and not u1['dis'] and u1['wide'] and u2['eva'] == 'iL 70' and u2['tags'] == 0 and u2['btn'] == 'Calibrated' and u2['dis'] and u3['hub'])
+    check('Recalibrate: iL to best stage; main × 1.08^gap (ring flat), substat +0.5%/iL up to +25% over top roll (weapon speed stays); keeps lines, Upgrade level, rarity; '
+          'cost 7 ✦/iL + 2 × gap × salvage gold; "Calibrated" at the top; UI: hub boxes, iL 40 → 70, ▲ on main and substat, tab tap returns to the hub',
+          logic and ui and not errors, errors or dict(r=r, hub=hub, u1=u1, u2=u2, u3=u3))
     await page.context.close()
 
 
@@ -3504,7 +3549,7 @@ async def test_evolve(browser):
     # UI: Evolve segment; Rare -> Epic; fodder row 1/3 with gaps; disabled button; swap by tapping a fodder tile then a bag tile; Epic max
     await page.evaluate("""(()=>{const w=Object.assign(makeItem('ring',40,2),{id:'R0'});S.equip.ring=w;
       S.inv=[Object.assign(makeItem('ring',30,2),{id:'R1',locked:false,lines:[]}),Object.assign(makeItem('ring',20,2),{id:'R2',locked:false,lines:[{key:'dmg',roll:.95,tier:1}]})];
-      S.dust=1000;R.fsel='R0';R.fod=null;tab='forge';panelOpen=true;showTabs();renderPanel();})()""")
+      S.dust=1000;R.fsel='R0';R.fod=null;tab='forge';R.fmode='forge';panelOpen=true;showTabs();renderPanel();})()""")
     await rtap(page, '#panel .seg [data-k=evolve]')
     q = """(()=>{const q=s=>document.querySelector('#panel '+s);return {eva:q('.eva')?.textContent,fod:q('.fodh b')?.textContent,poor:!!q('.fodh b.poor'),
       tiles:[...document.querySelectorAll('#panel .fod .tile')].length,gaps:document.querySelectorAll('#panel .fod .gap').length,btn:q('.fgo').innerText.replace(/\\s+/g,' '),dis:q('.fgo').disabled,
@@ -3973,7 +4018,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_evolve, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_evolve, test_recalibrate, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

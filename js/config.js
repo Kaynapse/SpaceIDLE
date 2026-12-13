@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.5.2';
+const GAME_NAME='Space IDLE', VERSION='0.5.6';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -47,7 +47,7 @@ const RAR=[{n:'Common',c:'#a8a196',t:'#cfc9bf',m:1,w:70},{n:'Uncommon',c:'#4fb86
 const WEP={greatsword:{n:'Greatsword',aps:1.2,mult:1.25,range:30,twoHand:true},blunt:{n:'Hammer',aps:0.8,mult:1.6,range:26}};
 const twoHanded=()=>!!WEP[S.equip.weapon.kind].twoHand;
 // Bonus lines: each rarity adds one random line (Common none, Epic three); two-handed weapons roll one more. An item stores each line as
-// {key, roll, tier}: its value = (min + roll × (max − min)) × tierMult(tier), worked out when needed (the Forge, v0.5.4, multiplies main stats only).
+// {key, roll, tier}: its value = (min + roll × (max − min)) × tierMult(tier), worked out when needed (Upgrade, v0.5.4, multiplies main stats only).
 // mid = [Uncommon, Rare] middle value at T1; each range is mid ± LINE_SPREAD; Epic = Rare × EPIC_LINE (Epic substats too, see SLOTS).
 const LINE_SPREAD=0.05, EPIC_LINE=1.1;
 const AFF_MID={dmg:['damage',.06,.09],aspd:['attack speed',.04,.06],crit:['crit chance',.02,.03],cdmg:['crit damage',.15,.225],
@@ -276,14 +276,18 @@ const enemyHp=i=>12*1.11**i*1.4**chap(i), enemyDmg=i=>1.6*1.08**i*1.35**chap(i),
 // Salvage gold follows the same curve as kill gold, so it stays about 15% of income at every stage (measured with every drop
 // salvaged: 18% at stage index 10, 14% at 50, 13% at 100; later roles drop fewer items per gold). SALVAGE_RAR: × by rarity.
 const SALVAGE_K=5, SALVAGE_RAR=[1,1.3,1.7,2.3], salvageGold=(ilvl,rar)=>SALVAGE_K*1.10**ilvl*SALVAGE_RAR[rar];
-// The Forge (v0.5.4): each level (+1..+5) adds step to the item's main stat; it never fails. Stardust comes from salvaging (dust by rarity),
-// and salvaging a forged item gives back refund of the Stardust spent on it (rounded down).
+// Upgrade (the Forge tab, v0.5.4): each level (+1..+5) adds step to the item's main stat; it never fails. Stardust comes from salvaging (dust by rarity),
+// and salvaging an upgraded item gives back refund of the Stardust spent on it (rounded down).
 const FORGE={step:0.04,max:5,cost:[20,40,80,160,320],refund:0.7,dust:[1,2,5,15]};
 const forgeSpent=f=>FORGE.cost.slice(0,f).reduce((a,b)=>a+b,0), salvageDust=it=>FORGE.dust[it.rar]+Math.floor(FORGE.refund*forgeSpent(it.forge||0));
 // Evolve (v0.5.5): raise an item one rarity, up to Epic. cost[r] = [fodder items, Stardust] from rarity r; fodder = bag items of the same slot and rarity, used up.
-// The item keeps its rolls, Forge level and tier, takes the new rarity's values and one new bonus line rolled at most lineMax (never ★).
-// Forged fodder takes FORGE.refund of its Forge Stardust off the price (any rest is paid back).
+// The item keeps its rolls, Upgrade level and tier, takes the new rarity's values and one new bonus line rolled at most lineMax (never ★).
+// Upgraded fodder takes FORGE.refund of its Upgrade Stardust off the price (any rest is paid back).
 const EVOLVE={cost:[[1,15],[2,80],[3,400]],lineMax:0.7};
+// Recalibrate (v0.5.6): raise an item's level to your best stage (gap = iL gained). The main stat grows like a drop's (itemGrowth; flat main stats
+// stay), the substat by subStep per iL gained, at most subCap over its rarity's top roll (the weapon's attack speed stays). Rolls, ★ lines, tiers,
+// Upgrade level and rarity stay. Cost: dust ✦ per iL of gap + gold × gap × the item's salvage gold at the new level. Repeatable; no Stardust back.
+const RECAL={dust:7,gold:2,subStep:0.005,subCap:0.25};
 const itemGrowth=il=>1.08**il, xpNeed=l=>30*1.25**(l-1), mNeed=l=>100*1.15**l;
 // p = effect per level (0.1 = +10%), shown on the Training card as the total so far
 const TRAIN={str:{n:'Strength',d:'+10% damage per level',p:0.1,c0:15,g:1.6},vit:{n:'Vitality',d:'+10% max HP per level',p:0.1,c0:15,g:1.6},
@@ -354,6 +358,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.6',["Recalibrate: raise an item to your best stage's item level, in the Forge tab","Its main stat and substat grow; rolls, ★ lines, tiers, Upgrade level and rarity stay","Recalibrating costs Stardust and gold, more for a bigger level gap","The Forge tab opens on a hub: Upgrade, Evolve or Recalibrate; tap the tab again to go back","The Forge's +1..+5 step is now called Upgrade"]],
  ['0.5.5.2',["Compare: each line's change sits on its own row, in smaller text","Forge, Evolve and Gear now scroll as one list, so the bag is always reachable"]],
  ['0.5.5.1',["Clearer sections and headers in every menu","Forge and Evolve show the gain next to the item, in green"]],
  ['0.5.5',["Evolve: raise an item one rarity, up to Epic, in the Forge tab","Evolving costs Stardust and items of the same slot and rarity","An evolved item keeps its rolls and Forge level and gains a new line","Tap a fodder item to swap it; forged fodder gives Stardust back","Forge and Evolve buttons are now solid purple"]],
