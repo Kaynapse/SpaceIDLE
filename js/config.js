@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.10';
+const GAME_NAME='Space IDLE', VERSION='0.5.11';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -342,6 +342,16 @@ const TALENTS=[
 // Barrier (hp share, refills after wait s without a hit), Overcharge (nova radius and damage), Unbreakable (Enrage cap, damage per step), Lucky Find
 const TALENT_FX={combo:{every:5,hits:2,pct:0.5},arc:{n:2,pct:0.4,r:90},expose:{per:0.01,max:60},barrier:{hp:0.25,wait:6},overcharge:{r:90,pct:3},
  unbreak:{cap:1.5,dmg:0.2},lucky:{chance:0.03,kills:25}};
+// Collection: one card per item kind and rarity, its tier = the best item tier found (drops and Evolve). Claimed tiers add up to the Codex level;
+// each level adds `per` to damage and max HP (Gear lines bucket). A kind's four rarities claimed unlock its trophy (TROPHY).
+const CODEX={per:0.005};
+const TROPHY={greatsword:{n:'Wide Arc',d:'Greatsword reach +20%',range:0.2},
+ blunt:{n:'Aftershock',d:'Every 3rd Hammer hit cracks the ground; 1 s later it hits everything near for 60%',every:3,delay:1,pct:0.6,r:50},
+ shield:{n:'Rebound',d:'Each block: +10% damage for 3 s, up to 5 times',dmg:0.1,dur:3,max:5},
+ armour:{n:'Last Stand',d:'Once a stage, a killing blow leaves you at 1 HP, immune for 2 s',immune:2},
+ helmet:{n:'Clear Sight',d:'Your first hit on each enemy is always a crit'},
+ boots:{n:'Quick Start',d:'+50% attack speed for the first 5 s of each stage',aspd:0.5,dur:5},
+ ring:{n:'Echo',d:'Crits have a 25% chance to strike again',chance:0.25}};
 const RAMPAGE={dmg:0.02,dur:8,max:25};
 // Talent reset: the first is free, then each costs grunts × the gold of one grunt at your best stage × (1 + grow × earlier paid resets)
 const RESPEC={grunts:600,grow:0.5};
@@ -410,6 +420,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.11',["New: Collection (Gear › Collection), a card for every item type and rarity","Every item you find lights up its card; better tiers raise it","Claim new cards for Codex levels: +0.5% damage and HP each","Complete a row to win its trophy, a new effect like Aftershock or Echo"]],
  ['0.5.10',["Talents rebuilt: fewer points (one every 10 levels), each one worth more","New effect talents: Combo, Arc lightning, Barrier, Overcharge and Lucky Find","New capstones: Expose (hunter) and Unbreakable (outlast Enrage)","Your talent points come back, and your next reset is free"]],
  ['0.5.9',["Bosses and champions no longer win when their timer runs out","Instead they enrage: +50% damage at once, and +50% more every 5 seconds","Tough heroes (Hammer and shield) can now outlast a boss they used to lose to"]],
  ['0.5.8',["Cleaner screens: less text, one clear number where there were two","Buttons that cost something show the action, with the cost under it","Talents show how many points you have to spend","Very big numbers keep their short form past Qi (Sx, Sp, Oc and on)"]],

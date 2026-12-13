@@ -30,7 +30,7 @@ function evolve(it){const c=EVOLVE.cost[it.rar],fod=evoFodder(it);if(!c||fod.len
  const sl=SLOT[it.slot],r=it.rar,have=new Set(it.lines.map(l=>l.key)),pool=sl.pool.filter(k=>!have.has(k));
  it.main*=RAR[r+1].m/RAR[r].m;if(sl.subR)it.sub*=sl.subR[r+1]/sl.subR[r];
  if(pool.length)it.lines.push({key:pool[Math.random()*pool.length|0],roll:Math.random()*EVOLVE.lineMax,tier:tierAt(it.ilvl)});
- it.rar=r+1;if(it.rar===RAR.length-1)it.locked=true;return true;}// an evolved Epic is locked, like a dropped one
+ it.rar=r+1;if(it.rar===RAR.length-1)it.locked=true;codexAdd(it);return true;}// an evolved Epic is locked, like a dropped one
 // Recalibrate: the level an item would reach, the cost, the item as it would be after, and the step
 const recalGap=it=>Math.max(0,Math.max(0,S.best)-it.ilvl),recalCost=it=>{const g=recalGap(it),t=it.ilvl+g;return{d:Math.ceil(RECAL.dust*g*(1-RECAL.forgeOff*(it.forge||0))),g:Math.round(RECAL.gold*g*salvageGold(t,it.rar))};};
 function recalTo(it){const sl=SLOT[it.slot],g=recalGap(it),t=it.ilvl+g;if(!g)return{...it};
@@ -39,7 +39,7 @@ function recalTo(it){const sl=SLOT[it.slot],g=recalGap(it),t=it.ilvl+g;if(!g)ret
 function recalibrate(it){const g=recalGap(it),c=recalCost(it);if(!g||S.dust<c.d||S.gold<c.g)return false;
  S.dust-=c.d;S.gold-=c.g;R.spent=(R.spent||0)+c.g;const n=recalTo(it);it.ilvl=n.ilvl;it.main=n.main;it.sub=n.sub;return true;}
 function giveItem(it){if(autoSalvHit(it)||(S.inv.length>=invCap()&&it.rar<3)){salvage(it);return false;}it.fresh=true;S.inv.push(it);return true;}// fresh = new, until its card is opened
-function dropItem(i,boss,x,y,n){const it=makeItem(rollKind(),i,rollRarity(boss));
+function dropItem(i,boss,x,y,n){const it=makeItem(rollKind(),i,rollRarity(boss));codexAdd(it);
  const kept=giveItem(it);if(kept&&it.rar>=2)toast(' found!',true,`${RAR[it.rar].n} ${KIND_NAME[it.kind]}`,RAR[it.rar].t);lootFx(it,kept,x,y,n);if(panelShown()&&tab==='gear')dirty();}
 
 // ================= OFFLINE =================

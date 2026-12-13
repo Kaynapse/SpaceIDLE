@@ -11,7 +11,7 @@ const R={hpShow:1,hpTrail:1,hurtT:0,hero:{x:ARENA_W/2,y:GROUND_MID,hp:1,atkCd:0,
 const bossLike=e=>!!(e.boss||e.elite||e.champ);
 // How long stuns last on it: bosses fully, elites and champions at most ELITE.stunMul, others by role
 const stunMulOf=e=>e.boss?1:Math.min(roleOf(e).stunMul??1,e.elite?ELITE.stunMul:1);
-function resetStage(){R.mom=0;R.momT=0;R.rage=0;R.rageT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.bossSpawned=false;R.bossT=BOSS_TIME_S;R.bossEnr=R.champEnr=null;R.barrier=null;R.charge=0;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
+function resetStage(){R.mom=0;R.momT=0;R.rage=0;R.rageT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.bossSpawned=false;R.bossT=BOSS_TIME_S;R.bossEnr=R.champEnr=null;R.barrier=null;R.charge=0;R.cracks=[];R.reb=0;R.rebT=0;R.lastStand=false;R.stageT=0;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
  R.hold=R.clear=R.death=false;if(R.intro)endIntro();// a stage end still waiting, or a boss's entrance, is dropped
  R.hero.hp=stats().hp;R.hpShow=R.hpTrail=1;}// every stage starts at full HP
 // The furthest stage you can go to: the one after your best, or any stage on the map in test mode
@@ -140,7 +140,7 @@ function lootFx(it,kept,x,y,n=0){const L=LOOT_FX,c=kept?RAR[it.rar].c:L.salvC;
 // without mastery picks (R.dmgBase). Not measured yet: defensive combat picks (Iron Will, Second Wind, Fortress, Bash, Concussion).
 // one = against a single enemy (a boss): without the area picks.
 const AREA_SRC=['cleave','whirl','quake','shockwave','bulwark'];
-const TALENT_SRC=['combo','arc','overcharge'];// talent damage, not a mastery pick's
+const TALENT_SRC=['combo','arc','overcharge','aftershock','echo'];// talent and trophy damage, not a mastery pick's
 const combatMult=one=>R.dmgBase?Object.entries(R.dmgBy).reduce((a,[k,d])=>a+(one&&AREA_SRC.includes(k)||TALENT_SRC.includes(k)?0:d),0)/R.dmgBase:1;
 const shieldHit=o=>o.src==='thorns'||o.src==='bulwark';
 // Damage taken: Sunder, Giant Slayer (weapon hits on a boss), Punish (any stun), Shield Bash (only while its own stun lasts: e.bashT)
@@ -159,7 +159,7 @@ function aoe(x,y,rad,dmg,o){fxRing(x,y,rad,shieldHit(o)?'#6fb2ff':'#d8b25a');for
 const nearTarget=(t,x,y)=>R.enemies.filter(e=>e!==t&&!e.dead&&Math.hypot(e.x-x,e.y-y)<CLEAVE_R);
 function attack(t,st){const h=R.hero,P=PICK;h.swing=SWING_S;h.attacks++;const wk=S.equip.weapon.kind;
  if(h.focusOn!==t){h.focusOn=t;h.focusT=0;}// Focus: time on this target counts from the first attack on it
- let dmg=st.dmg*(act('greatsword','frenzy')?1+P.frenzy.dmg*R.frenzy:1);const crit=Math.random()<st.crit;if(crit)dmg*=st.critMult;
+ let dmg=st.dmg*(act('greatsword','frenzy')?1+P.frenzy.dmg*R.frenzy:1)*(1+TROPHY.shield.dmg*(R.reb||0));const crit=Math.random()<st.crit||!t.seen&&trophy('helmet');t.seen=true;if(crit)dmg*=st.critMult;
  if(act('greatsword','focus')&&h.focusT>=P.focus.after-1e-9)dmg*=1+P.focus.dmg;
  if(act('greatsword','guardbreak')&&h.attacks%P.guardbreak.every===0){dmg*=P.guardbreak.mult;stunEnemy(t,P.guardbreak.stun);}
  if(wk==='blunt'){h.hits++;if(act('blunt','crusher')&&h.hits%P.crusher.every===0)dmg*=P.crusher.mult;}
@@ -167,6 +167,8 @@ function attack(t,st){const h=R.hero,P=PICK;h.swing=SWING_S;h.attacks++;const wk
  dmg*=talentHit(t);const tx=t.x,ty=t.y;play(crit?'crit':t.boss?'bossHit':'hit');
  {const s0=stats(S.equip,{mastery:true});R.dmgBase+=s0.dmg*(crit?s0.critMult:1)*talentHit(t)/(1+P.momentum.aspd*(R.mom||0));}// Momentum adds attacks, not damage: its extra ones are taken out
  hit(t,dmg,{crit,src:'main'});
+ if(crit&&trophy('ring')&&!t.dead&&Math.random()<TROPHY.ring.chance)hit(t,dmg,{crit,src:'echo'});
+ if(wk==='blunt'&&trophy('blunt')&&h.hits%TROPHY.blunt.every===0)R.cracks.push({x:tx,y:ty,t:TROPHY.blunt.delay,d:dmg*TROPHY.blunt.pct});
  if(talent('expose')&&bossLike(t))t.expose=Math.min(TALENT_FX.expose.max,(t.expose||0)+1);
  if(talent('combo')&&h.attacks%TALENT_FX.combo.every===0){fxText(h.x,h.y-HERO_TXT_Y,'Combo',FX_COL.crit);for(let k=0;k<TALENT_FX.combo.hits&&!t.dead;k++)hit(t,dmg*TALENT_FX.combo.pct,{src:'combo'});}
  if(crit&&talent('arc')){const A=TALENT_FX.arc,ns=R.enemies.filter(e=>e!==t&&!e.dead&&Math.hypot(e.x-tx,e.y-ty)<A.r).sort((a,b)=>Math.hypot(a.x-tx,a.y-ty)-Math.hypot(b.x-tx,b.y-ty)).slice(0,A.n);
@@ -206,6 +208,7 @@ function callChampion(){R.champ={t:CHAMPION.banner,e:null};R.queue=[];R.pending=
 function damageHero(e){const h=R.hero,st=stats(),P=PICK;
  if(h.immune>0){fxText(h.x,h.y-HERO_TXT_Y,'Immune',FX_COL.guard);return;}
  if(Math.random()<st.block){play('block');addMastery('shield',e.dmg/enemyDmg(stageIdx())*4);fxText(h.x,h.y-HERO_TXT_Y,'Block',FX_COL.guard);feelBlock();
+  if(trophy('shield')){R.reb=Math.min(TROPHY.shield.max,(R.reb||0)+1);R.rebT=TROPHY.shield.dur;}
   if(act('shield','bash')){stunEnemy(e,P.bash.stun);e.bashT=P.bash.stun*stunMulOf(e);}// its +damage lasts as long as its own stun
   if(act('shield','thorns'))hit(e,st.dmg*P.thorns.pct,{src:'thorns'});
   if(act('shield','bulwark')&&++h.blocks%P.bulwark.every===0)aoe(h.x,h.y,P.bulwark.r,st.dmg*P.bulwark.pct,{src:'bulwark'});
@@ -216,6 +219,7 @@ function damageHero(e){const h=R.hero,st=stats(),P=PICK;
  if(talent('overcharge')&&(R.charge=(R.charge||0)+dmg)>=st.hp){R.charge=0;fxText(h.x,h.y-HERO_TXT_Y-10,'Overcharge',FX_COL.guard,true);aoe(h.x,h.y,TALENT_FX.overcharge.r,st.dmg*TALENT_FX.overcharge.pct,{src:'overcharge'});}
  h.hp-=dmg;R.hurtT=0.45;feelHurt(e,dmg/st.hp);if(h.hitCd<=0){h.hitT=HERO_HIT_S;h.hitCd=SPRITE_FX.hitGap;}play('hurt');fxText(h.x,h.y-HERO_TXT_Y,'-'+dmgTxt(dmg),FX_COL.taken);
  if(h.hp>0&&h.hp<st.hp*P.secondwind.below&&act('greatsword','secondwind')&&(R.swCd||0)<=0){h.hp+=st.hp*P.secondwind.heal;R.swCd=P.secondwind.cd;fxText(h.x,h.y-HERO_TXT_Y-10,'Second Wind',FX_COL.heal,true);}
+ if(h.hp<=0&&!R.lastStand&&trophy('armour')){R.lastStand=true;h.hp=1;h.immune=TROPHY.armour.immune;fxText(h.x,h.y-HERO_TXT_Y-10,'Last Stand',FX_COL.guard,true);}
  if(h.hp<=0)R.death=true;}
 
 // Run stats: play time counts fight time while the game runs (never offline time)
@@ -234,6 +238,8 @@ function update(dt){S.runStats.playT+=dt;sampleGold();if(R.hold){R.hold=false;en
  if(h.immune>0)h.immune-=dt;
  h.hitT-=dt;h.hitCd-=dt;// flinch timers (looks only)
  if(talent('barrier')){const m=st.hp*TALENT_FX.barrier.hp;R.barT=(R.barT||0)+dt;if(R.barrier==null||R.barT>=TALENT_FX.barrier.wait&&R.barrier<m){if(R.barrier!=null&&R.live)fxRing(h.x,h.y,HERO_R+10,FX_COL.guard);R.barrier=m;R.barT=0;}}
+ R.stageT=(R.stageT||0)+dt;if(R.rebT>0&&(R.rebT-=dt)<=0)R.reb=0;
+ for(const c of R.cracks||[])if((c.t-=dt)<=0)aoe(c.x,c.y,TROPHY.blunt.r,c.d,{src:'aftershock'});if(R.cracks?.length)R.cracks=R.cracks.filter(c=>c.t>0);
  if(R.swCd>0)R.swCd-=dt;if(R.rageT>0&&(R.rageT-=dt)<=0)R.rage=0;if(R.momT>0&&(R.momT-=dt)<=0)R.mom=0;
  if(act('shield','fortress')&&(h.fortT+=dt)>=PICK.fortress.every){h.fortT=0;h.immune=PICK.fortress.dur;}
  // Commit to a target until it dies; switch early only if it drifted out of reach while another enemy is in reach.
@@ -244,7 +250,7 @@ function update(dt){S.runStats.playT+=dt;sampleGold();if(R.hold){R.hold=false;en
  if(t){const dx=t.x-h.x,dy=t.y-h.y,d=Math.hypot(dx,dy)||1,reach=st.range+t.r;h.face=Math.atan2(dy,dx);
   if(d>reach-4){const mv=Math.min(90*dt,d-reach+4);h.x+=dx/d*mv;h.y+=dy/d*mv;h.moving=true;}
   if(d<=reach+2&&bossLike(t)&&(R.bossHitT+=dt)>=BOSS_HIT_KILL_S){R.bossHitT-=BOSS_HIT_KILL_S;killPerks(st);}// fighting a boss, elite or champion counts as kills
-  if(d<=reach+2&&h.atkCd<=0){attack(t,st);h.atkCd=1/(st.aps*(1+PICK.momentum.aspd*(R.mom||0)));}}
+  if(d<=reach+2&&h.atkCd<=0){attack(t,st);h.atkCd=1/(st.aps*(1+PICK.momentum.aspd*(R.mom||0))*(R.stageT<TROPHY.boots.dur&&trophy('boots')?1+TROPHY.boots.aspd:1));}}
  h.x=clampX(h.x,HERO_R);h.y=clampY(h.y,HERO_R);
  for(const e of R.enemies){if(e.dead)continue;
   if(e.sunder>0)e.sunder-=dt;if(e.bashT>0)e.bashT-=dt;

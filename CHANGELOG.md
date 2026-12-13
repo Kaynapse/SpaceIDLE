@@ -4,6 +4,14 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.11 (2026-12-13)
+
+- **Build:** Collection (Gear › Collection): 28 cards, one per item kind (Greatsword, Hammer, Shield, Armour, Helmet, Boots, Ring) and rarity. Every drop (salvaged ones too) and every Evolve lights its card at the item's tier; a better tier raises it. Nothing is used up.
+- **Build:** Claim turns new card tiers into Codex levels: +0.5% damage and max HP each (Gear lines bucket). A gold Claim button and a dot on the Collection button show when there is something to claim.
+- **Build:** All four rarities of a kind claimed = its trophy: Wide Arc (Greatsword reach +20%), Aftershock (every 3rd Hammer hit cracks the ground for 60% a second later), Rebound (each block +10% damage for 3 s, up to 5), Last Stand (once a stage a killing blow leaves 1 HP and 2 s immune), Clear Sight (first hit on each enemy crits), Quick Start (+50% attack speed for the first 5 s of a stage), Echo (crits have 25% to strike again).
+- **Code:** Save v22: the Collection starts with the items you own, ready to claim.
+- **Tuning:** Bots (engaged, 10 days, claiming): Greatsword walls at Saturn 2-9 by day 6; Hammer + shield reaches Saturn 4-3 by day 10. Faster than v0.5.10; Codex strength is a big-pass item.
+
 ## v0.5.10 (2026-12-13)
 
 - **Build:** Talents rebuilt around effects. A point at level 10, then one every 10 levels (was 5); tier gates 3 / 6 / 8 points in the branch. Stat talents have 2-3 bigger ranks; each branch has two one-point effect talents (names in cyan): Combo (every 5th attack strikes twice more at 50%), Arc (crits jump to the 2 nearest enemies for 40%, drawn as lightning), Barrier (a 25% max HP shield, back after 6 s without a hit), Overcharge (damage taken charges a 300% nova around Leo), Lucky Find (3% of kills drop a gold cache worth 25 kills).

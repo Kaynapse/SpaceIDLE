@@ -20,7 +20,7 @@ const WIDE_MQ=matchMedia('(min-width:820px) and (min-aspect-ratio:1/1)');let pan
 const GEARW_MQ=matchMedia('(min-width:900px) and (min-aspect-ratio:1/1)');// the Gear tab goes over the page, two columns (style.css)
 const panelShown=()=>panelOpen||WIDE_MQ.matches;
 const TAB_TITLE={hero:'Hero',mastery:'Mastery',gear:'Equipment',forge:'Forge'};
-const gearTitle=()=>R.salv?'Salvage':R.gearView==='stats'?'Stats':TAB_TITLE.gear;
+const gearTitle=()=>R.salv?'Salvage':R.gearView==='stats'?'Stats':R.gearView==='codex'?'Collection':TAB_TITLE.gear;
 function showTabs(){const on=panelShown();$('app').classList.toggle('sheeton',panelOpen&&!WIDE_MQ.matches);$('app').classList.toggle('gearwide',GEARW_MQ.matches&&tab==='gear');if(!(on&&tab==='gear')){R.salv=R.gearView=null;if(R.gs?.[0]?.v!=='auto')R.gs=null;}// gear sheets close with the gear tab
  $('sheettitle').textContent=tab==='gear'?gearTitle():TAB_TITLE[tab];
  for(const o of document.querySelectorAll('.tab[data-tab]'))o.classList.toggle('act',on&&o.dataset.tab===tab);dirty();}
@@ -213,6 +213,17 @@ function statRow(k){const s=STAT_T[k],t=statVal(k,stats()),open=R.statOpen===k;
  const parts=open?`<span class="sbd">${statSources(k).map(p=>`<span class="${p.gear?'gear':''}"><span>${p.n}</span><b data-v="${p.v}">${p.gear?sgn(p.v,s.d||s.f):s.f(p.v)}</b></span>`).join('')}</span>`:'';
  return `<button class="statrow${open?' open':''}" data-a="stat" data-k="${k}" data-total="${t}" aria-expanded="${open}"><span class="shd"><span class="stn"><b>${s.n}</b><span class="small">${s.note()}</span></span><span class="sv">${s.f(t)}</span></span>${parts}</button>`;}
 const powerHtml=()=>`<div class="powcard"><span class="pwl">Power</span><b class="pwv" id="power">${fmt(powerOf(stats()))}</b></div>`;
+// Gear › Collection: the Codex level and its bonus, a row of four rarity cards per item kind (best tier found, NEW until claimed) with its trophy,
+// the trophies' effects, and Claim when there is something new.
+const TROPHY_ICON='<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>';
+function codexHtml(){const lv=codexLvl(),n=codexNew(),ks=Object.keys(TROPHY),won=ks.filter(trophy);
+ const card=(k,r)=>{const c=S.codex[k+':'+r],t=c?.b||0,nw=c&&c.b>c.c;return `<div class="cc${t?'':' off'}${nw?' new':''}" style="--rc:${RAR[r].c}" aria-label="${RAR[r].n} ${KIND_NAME[k]}${t?' T'+t:': not found'}">${icon(k,30)}${t?`<span class="t" style="color:${t>1?`var(--t${t})`:'var(--ink)'}">T${t}</span>`:''}${nw?'<span class="n">NEW</span>':''}</div>`;};
+ const rows=ks.map(k=>`<div class="crow" data-k="${k}"><span class="k">${KIND_NAME[k]}</span>${RAR.map((_,r)=>card(k,r)).join('')}<span class="tro${trophy(k)?' on':''}" aria-label="${TROPHY[k].n}${trophy(k)?'':' (locked)'}">${lineIcon(TROPHY_ICON,20)}</span></div>`).join('');
+ const tro=ks.map(k=>`<div class="trow${trophy(k)?' on':''}"><b>${TROPHY[k].n}</b><span class="small">${TROPHY[k].d}</span></div>`).join('');
+ return `<div class="gtop"><button class="btn back" data-a="gearView" data-k="">${uiIcon('left')}Equipment</button></div>
+  <div class="chead"><div class="lv">${lv}<small>Codex</small></div><div class="bn"><b>+${trim1(lv*CODEX.per*100)}%</b> damage and HP<br><span class="small">${won.length}/${ks.length} trophies</span></div></div>
+  <div class="scroll"><div class="cgrid">${rows}</div><p class="sgrp">Trophies</p><div class="grp">${tro}</div></div>
+  ${n?`<button class="btn gold cost cclaim" data-a="claim">${costIn(`Claim ${n} new`,'+'+n+' Codex')}</button>`:''}`;}
 function statsHtml(){return `<div class="gtop"><button class="btn back" data-a="gearView" data-k="">${uiIcon('left')}Equipment</button></div>${powerHtml()}
   <div class="scroll">${STAT_GROUPS.map(([g,ks])=>`<p class="sgrp">${g}</p><div class="stlist grp">${ks.map(statRow).join('')}</div>`).join('')}</div>`;}
 const multTxt=x=>x<1000?trim1(x):fmt(x);
@@ -312,6 +323,7 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
  else if(tab==='mastery')html=segHtml('mastery')+masteryHtml(sub);
  else if(tab==='forge')html=forgeHtml();
  else if(R.gearView==='stats'&&!R.salv)html=statsHtml();
+ else if(R.gearView==='codex'&&!R.salv)html=codexHtml();
  else{const salv=!!R.salv,chip=(on,a,k,t,lab='')=>`<button class="chip${on?' on':''}" data-a="${a}" data-k="${k}"${lab?` aria-label="${lab}"`:''}><span>${t}</span></button>`;
   // the bag: Sort & filter (saved), the buy-slots tile last
   const shown=S.inv.filter(it=>S.bagRar[it.rar]&&(S.bagSlot==='all'||it.slot===S.bagSlot)),inv=salv?S.inv:sortItems(shown),hid=S.inv.length-inv.length;
@@ -329,14 +341,14 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
     <div class="doll grp">${col(['helmet','armour','boots'])}
     <div class="dmid"><i class="leo" style="background-image:url(${SPRITE_DIR+SPRITES.hero[heroSheet(S.equip.weapon.kind)].file})" aria-hidden="true"></i><span class="avgil">Avg iL<b>${avgIlvl()}</b></span></div>
     ${col(['weapon','offhand','ring'])}</div>
-   <div class="gbtns"><button class="btn" data-a="equipBest">${lineIcon('<path d="M12 3v12M6 9l6 6 6-6M5 20h14"/>')}Equip best</button><button class="btn" data-a="gearView" data-k="stats">${lineIcon('<path d="M6 20V11M12 20V5M18 20v-6"/>')}Stats</button></div></div>
+   <div class="gbtns"><button class="btn" data-a="equipBest">${lineIcon('<path d="M12 3v12M6 9l6 6 6-6M5 20h14"/>')}Equip best</button><button class="btn" data-a="gearView" data-k="stats">${lineIcon('<path d="M6 20V11M12 20V5M18 20v-6"/>')}Stats</button><button class="btn" data-a="gearView" data-k="codex">${lineIcon(TROPHY_ICON)}Collection${codexNew()?'<i class="dot" aria-label="cards to claim"></i>':''}</button></div></div>
    <div class="gright"><div class="baghead"><span class="bagn${full?' full':''}">Bag <b>${S.inv.length} / ${invCap()}</b></span>
     <button class="chip sort" data-a="gsSort" aria-label="Sort and filter: ${SORTS.find(x=>x[0]===S.bagSort)[1]}"><span>${uiIcon('sort')}</span></button>
     <button class="chip asel" data-a="gsAuto"><span>Auto-salvage</span></button>
     <button class="btn salvb" data-a="salvMode">Salvage</button></div>
    <div class="gbag">${empty}${grid}${hid?`<p class="small">${hid} item${hid>1?'s':''} hidden by Sort &amp; filter</p>`:''}</div></div></div>`;}}
  if(tab==='gear')$('sheettitle').textContent=gearTitle();
- const pw=$('shpow'),pon=tab==='gear'&&!R.salv&&R.gearView!=='stats';pw.hidden=!pon;if(pon)pw.innerHTML=`Power <b>${fmt(powerOf(st))}</b>`;
+ const pw=$('shpow'),pon=tab==='gear'&&!R.salv&&!R.gearView;pw.hidden=!pon;if(pon)pw.innerHTML=`Power <b>${fmt(powerOf(st))}</b>`;
  P.innerHTML=html;R.panelKey=tab+'/'+sub+(R.salv?'/salv':R.gearView?'/'+R.gearView:'');const sc=scEl();if(sc)sc.scrollTop=R.scrollPos[R.panelKey]||0;
  isDirty=false;}
 // Settings rows that show saved values (opened, or after a change)

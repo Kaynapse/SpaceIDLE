@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 GAME = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 KEY = 'idleRpg_v0'
 now = lambda: int(time.time() * 1000)  # for a save's lastSave: one from over a minute ago opens the offline summary, which covers the buttons
-SAVE_V = 21  # current save format: migration tests expect old saves to end up here
+SAVE_V = 22  # current save format: migration tests expect old saves to end up here
 results = []
 _out = contextvars.ContextVar('out', default=None)  # each running test collects its own lines, printed in order
 
@@ -4064,6 +4064,44 @@ async def test_talent_effects(browser):
     await page.context.close()
 
 
+async def test_collection(browser):
+    """v0.5.11: Collection cards from drops and Evolve, Claim adds Codex levels (+0.5% damage and HP each), a full row unlocks a trophy;
+    a v21 save fills the Collection from what it owns."""
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""(()=>{const U=update;update=()=>{};const o={};S.codex={};const d0=stats().dmg,h0=stats().hp;
+      S.best=120;dropItem(120,false,100,100);o.cards=Object.keys(S.codex).length;const k=Object.keys(S.codex)[0];o.card=S.codex[k];
+      S.codex={};for(let r=0;r<4;r++)codexAdd(makeItem('blunt',60,r));codexAdd(makeItem('blunt',160,2));o.newN=codexNew();o.lv0=codexLvl();o.tro0=trophy('blunt');
+      codexClaim();o.lv=codexLvl();o.tro=trophy('blunt');o.dmg=stats().dmg/d0;o.hp=stats().hp/h0;
+      const it=makeItem('helmet',30,0);S.inv.push(it);S.dust=1e6;for(let i=0;i<1;i++)S.inv.push(makeItem('helmet',10,0));evolve(it);o.evo=!!S.codex['helmet:1'];
+      return o;})()""")
+    await page.click('[data-tab=gear]')
+    await page.wait_for_timeout(150)
+    dot = await page.evaluate("!!document.querySelector('[data-k=codex] .dot')")
+    await page.click('[data-a=gearView][data-k=codex]')
+    await page.wait_for_timeout(200)
+    ui = await page.evaluate("""({title:document.getElementById('sheettitle').textContent,rows:document.querySelectorAll('.crow').length,cards:document.querySelectorAll('.crow .cc').length,
+      lit:document.querySelectorAll('.crow .cc:not(.off)').length,news:document.querySelectorAll('.cc.new').length,claim:!!document.querySelector('[data-a=claim]'),
+      tro:document.querySelectorAll('.tro.on').length,lv:document.querySelector('.chead .lv').textContent})""")
+    await page.click('[data-a=claim]')
+    await page.wait_for_timeout(200)
+    after = await page.evaluate("({n:codexNew(),claim:!!document.querySelector('[data-a=claim]')})")
+    near = lambda a, b: abs(a - b) < 1e-6
+    ok = (r['cards'] == 1 and r['card'] == {'b': 3, 'c': 0} and r['newN'] == 4 * 2 + 2 and r['lv0'] == 0 and not r['tro0'] and r['lv'] == 10 and r['tro']
+          and near(r['dmg'], 1.05) and near(r['hp'], 1.05) and r['evo'] and dot and ui['title'] == 'Collection' and ui['rows'] == 7 and ui['cards'] == 28
+          and ui['news'] >= 1 and ui['claim'] and ui['tro'] == 1 and after == {'n': 0, 'claim': False} and not errors)
+    check('collection: drops and Evolve add cards (best tier), Claim turns them into Codex levels (+0.5% damage and HP each), four rarities claimed = trophy; '
+          'Gear › Collection shows 7 rows of 4 cards, NEW cards and a Claim button, a dot on the button', ok, (r, dot, ui, after, errors))
+    await page.context.close()
+    old = {'v': 21, 'build': '0.5.10', 'gold': 100, 'dust': 5, 'level': 30, 'xp': 0, 'chapter': 1, 'stage': 1, 'best': 5, 'autoPush': True,
+           'training': {'str': 1, 'vit': 1}, 'talents': {}, 'respecs': 0, 'lastSave': now(),
+           'inv': [{'id': 'a', 'kind': 'ring', 'ilvl': 70, 'rar': 2, 'locked': False, 'slot': 'ring', 'main': 0.1, 'sub': 0.02, 'lines': []}]}
+    page, errors = await open_game(browser, seed(old))
+    m = await page.evaluate("({v:S.v,ring:S.codex['ring:2'],n:Object.keys(S.codex).length,lv:codexLvl()})")
+    check('v21 -> v22: the Collection starts with what you own, ready to claim (no Codex levels yet)',
+          m['v'] == SAVE_V and m['ring'] == {'b': 2, 'c': 0} and m['n'] >= 2 and m['lv'] == 0 and not errors, (m, errors))
+    await page.context.close()
+
+
 async def test_hero_rework(browser):
     """v0.5.7: Training is Strength and Vitality with Breakthroughs; talents: points by level, tier gates, one capstone, reset cost, stats and
     combat effects; a v19 save's old training gold comes back."""
@@ -4121,7 +4159,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

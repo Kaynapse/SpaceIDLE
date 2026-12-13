@@ -20,6 +20,8 @@ function onAction(el){const a=el.dataset.a;
  else if(a==='equip'){const it=S.inv.find(x=>x.id===el.dataset.id);if(!it)return;wear(it);R.gs=[{v:'slot',k:it.slot}];}// swapping never heals; back to the slot panel
  else if(a==='equipBest'){const r=equipBest();toast(r.n?`Equipped ${r.n} item${r.n>1?'s':''} (+${fmt(Math.round(r.gain))} Power)`:'Already wearing your best');}
  else if(a==='gearView'){R.gearView=el.dataset.k||null;showTabs();return;}
+ else if(a==='claim'){const n=codexNew();if(!n)return;const t0=Object.keys(TROPHY).filter(trophy);codexClaim();play('buy');
+  const t1=Object.keys(TROPHY).filter(k=>trophy(k)&&!t0.includes(k));toast(t1.length?`Trophy: ${t1.map(k=>TROPHY[k].n).join(', ')}`:`Codex +${n}`);}
  else if(a==='salv'){const i=S.inv.findIndex(x=>x.id===el.dataset.id);if(i>=0&&!S.inv[i].locked){salvage(S.inv[i]);S.inv.splice(i,1);}}
  else if(a==='forge'){const it=findItem(el.dataset.id),f=it?.forge||0;if(!it||f>=FORGE.max||S.dust<FORGE.cost[f])return;S.dust-=FORGE.cost[f];it.forge=f+1;play('buy');}
  else if(a==='fsel'){R.fsel=el.dataset.id;R.fswap=null;dirty();return;}
