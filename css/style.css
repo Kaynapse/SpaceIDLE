@@ -201,33 +201,34 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .up{color:var(--ok)}.down{color:var(--blood)}
 .upb,.eqb{flex:none;font-size:12px;font-weight:700;color:var(--ink-dark);background:var(--ok);border-radius:3px;padding:1px 6px}
 .eqb{background:var(--accent)}
-/* Gear tab: the doll (Leo between two columns of slot tiles), Equip best / Stats, bag header, then the bag (5 columns) fills the rest and scrolls */
+/* Gear tab: the doll (Leo between two columns of slot tiles), Equip best with Stats and Collection as icons, bag header, then the bag (6 columns) fills the rest and scrolls */
 .shpow{margin:0 12px 0 auto;font-size:13px;color:var(--dim)}.shpow b{font:700 20px var(--f-title);color:var(--accent);margin-left:4px}.shpow[hidden]{display:none}
-.doll{flex:none;display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:6px;margin-top:-10px;padding:0 6px;--fill:radial-gradient(ellipse at 50% 45%,var(--accent-soft),transparent 65%),var(--grp)}
-.dcol{display:flex;flex-direction:column;gap:0}
+.doll{flex:none;display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:6px;padding:6px;--fill:radial-gradient(ellipse at 50% 45%,var(--accent-soft),transparent 60%)}
+.dcol{display:flex;flex-direction:column;gap:8px}
 .dslot{display:flex;flex-direction:column;align-items:center}
 .dslot .tile{width:52px;height:52px}
 .gall{display:flex;flex-direction:column;gap:6px}.gall>*,.gleft>*,.gright>*{flex-shrink:0}
 .fall{display:flex;flex-direction:column;gap:8px}.fall>*{flex:none}.fall>.sgrp{margin:8px 0 0}
 .dslot.glow{filter:drop-shadow(0 0 6px var(--accent))}.dslot.glow .tile{--edge-c:var(--accent)}
-.dlab{font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;line-height:14px}
 .tile.slot0,.tile.held{--ew:1px;--edge-c:var(--edge-dim);--fill:var(--tile-bg);color:var(--dim);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;align-content:center;gap:2px}
 .tile.held .pxi,.tile.held svg{filter:grayscale(1);opacity:.55}.tile.slot0 svg{opacity:.35;color:var(--dim)}
 .dmid{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
 .gleft,.gright{display:contents}
 .ghead{display:none}
 .leo{display:block;width:192px;height:144px;max-width:100%;background:no-repeat 0 0/768px 576px;image-rendering:pixelated}/* the idle frame of the sprite sheet at 2× */
-.gbtns{flex:none;display:flex;gap:8px}.gbtns .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}.gbtns svg{color:var(--accent)}
-.baghead{flex:none;display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;background:var(--band)}
-.bagn{flex:1;min-width:0;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}.bagn b{font:700 16px var(--f-title);color:var(--ink);margin-left:2px}.bagn.full b{color:var(--blood)}
+.gbtns{flex:none;display:flex;gap:6px}.gbtns .btn{display:flex;align-items:center;justify-content:center;gap:6px}.gbtns svg{color:var(--accent)}
+.gbtns .btn.eb{flex:1}.gbtns .btn.eb.none{visibility:hidden}/* Equip best leads; hidden while nothing in the bag is better */
+.gbtns .btn.ic{flex:none;width:48px;padding:0;--fill:none;--edge-c:var(--edge-dim)}.gbtns .btn.ic svg{color:var(--dim)}
+.baghead{flex:none;display:flex;align-items:center;gap:6px;padding:0 2px}
+.bagn{flex:1;min-width:0;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}.bagn b{font:600 16px var(--f-title);color:var(--dim);margin-left:2px}.bagn.full b{color:var(--blood)}
 .chip.asel{cursor:pointer}.chip.asel>span{padding:0 8px;text-transform:none;letter-spacing:0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
 .chip.asel>span,.chip.sort>span{--edge-c:transparent;--fill:none;color:var(--dim)}/* small tools stay quiet */
 .baghead .chip.sort{margin-left:0}
-.btn.salvb{padding:0 10px;font-size:14px}
-.tile.buyt{--rc:var(--off-ink);--ew:1px;--edge-c:var(--edge-dim);--fill:var(--off);color:var(--off-ink);font:700 12px/1.15 var(--f-title);text-transform:uppercase;letter-spacing:.03em;padding:4px;text-align:center}
-.tile.buyt.afford{--edge-c:var(--gold);--fill:var(--gold-fill);color:var(--ink-dark)}
+.btn.salvb{padding:0 12px;font-size:13px;--fill:none;--edge-c:var(--edge-dim);color:var(--dim)}
+.tile.buyt{--rc:var(--off-ink);--ew:1px;--edge-c:var(--edge-dim);--fill:none;color:var(--dim);font:700 12px/1.15 var(--f-title);text-transform:uppercase;letter-spacing:.03em;padding:4px;text-align:center}
+.tile.buyt .cc{color:var(--off-ink)}.tile.buyt.afford{--edge-c:var(--gold)}.tile.buyt.afford .cc{color:var(--gold)}/* quiet; gold only when you can buy */
 /* short phones: a tighter doll, so the bag keeps at least one row of tiles */
-@media (max-height:740px){.panel{gap:6px}.dslot .tile{width:50px;height:50px}.doll{grid-template-columns:54px minmax(0,1fr) 54px}.dcol{gap:0}.dlab{line-height:14px}}
+@media (max-height:740px){.panel{gap:6px}.dslot .tile{width:50px;height:50px}.doll{grid-template-columns:54px minmax(0,1fr) 54px}.dcol{gap:4px}}
 .gtop{flex:none;display:flex}.btn.back{display:flex;align-items:center;gap:4px;padding:0 12px 0 6px;font-size:14px}
 .powcard{flex:none;display:flex;flex-direction:column;align-items:center;padding:10px 12px;--fill:var(--tile);--edge-c:var(--accent)}
 .powcard .pwl{font-size:13px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}.powcard .pwv{font:700 34px/1.1 var(--f-title);color:var(--accent)}
@@ -243,10 +244,10 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .chip.on>span{--fill:var(--accent-soft);--edge-c:var(--accent);color:var(--ink)}
 .chip.sort{margin-left:auto;cursor:pointer}.chip.sort>span{width:38px;justify-content:center;padding:0}
 .hint{flex:none;margin:0}
-.grid{display:grid;grid-template-columns:repeat(5,minmax(0,70px));justify-content:space-between;gap:6px;padding:2px 4px 8px 2px}
-/* item tile, the one look for every item (bag, slots, slot panel rows, Compare): 1px edge in the rarity colour fading to 25% at the
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:2px 4px 8px 2px}
+/* item tile, the one look for every item (bag, slots, slot panel rows, Compare): 1px edge in the rarity colour (65% fading to 15%) at the
    bottom, 7px cut corners, dark fill with a soft rarity glow in the middle (--rc from RAR in config.js) */
-.tile{aspect-ratio:1;min-height:44px;padding:0;--cut:7px;--ew:1px;--edge-c:linear-gradient(180deg,var(--rc),color-mix(in srgb,var(--rc) 25%,transparent));
+.tile{aspect-ratio:1;min-height:44px;padding:0;--cut:7px;--ew:1px;--edge-c:linear-gradient(180deg,color-mix(in srgb,var(--rc) 65%,transparent),color-mix(in srgb,var(--rc) 15%,transparent));
  --fill:radial-gradient(circle,color-mix(in srgb,var(--rc) 20%,transparent),transparent 70%),var(--tile-bg);color:var(--rc);display:grid;place-items:center}
 .tile.big{width:64px;height:64px}
 .tnew,.teq{position:absolute;bottom:3px;right:4px;background:var(--gold);color:var(--ink-dark);font-size:12px;font-weight:700;letter-spacing:.03em;line-height:14px;border-radius:3px;padding:0 4px;box-shadow:0 0 0 2px var(--panel-solid);z-index:1}
@@ -256,7 +257,6 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .til{position:absolute;left:5px;bottom:3px;font-size:12px;line-height:1.2;font-weight:700;color:var(--ink);text-shadow:var(--txt)}
 .tup{position:absolute;left:5px;top:3px;font-size:12px;line-height:1.2;color:var(--ok);text-shadow:var(--txt)}
 .tlk{position:absolute;right:4px;top:4px;color:var(--ink);display:flex}
-.tst{position:absolute;right:5px;top:2px;font-size:12px;line-height:1.2;color:var(--gold);text-shadow:var(--txt),0 0 5px var(--gold-glow)}.tile:has(.tst) .tlk{right:18px}
 .tck{position:absolute;top:3px;right:3px;width:16px;height:16px;background:var(--red-fill);display:grid;place-items:center;z-index:1}
 .bagbar{flex:none;display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--row)}
 .bagbar .btn{padding:0 10px}.bagbar .btn.red{flex:1}
@@ -455,7 +455,6 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .dl{font-weight:600;font-size:13px;white-space:nowrap;flex:none}.dl i{font-style:normal;margin-right:1px}
 .dl.up{color:var(--ok)}.dl.dn{color:var(--blood)}.mst .dl{margin-left:6px}.ln .dl{margin-left:auto;padding-left:4px}
 .rsum{font-size:14px;color:var(--dim)}.rsum b{color:var(--ink);font:700 15px var(--f-title)}.rsum .lst{font-size:12px}
-.avgil{margin-top:2px;font-size:14px;color:var(--dim);font-weight:500}.avgil b{color:var(--ink);font-weight:700;font-size:16px;margin-left:3px}
 .gsrow{flex:none;display:flex;align-items:center;justify-content:space-between}.gsrow .chip>span{gap:6px;text-transform:none;letter-spacing:0;color:var(--accent)}
 .ilist{display:flex;flex-direction:column;gap:6px}
 .irowb{width:100%;min-height:64px;display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;--cut:7px;--fill:var(--tile);text-align:left;font:inherit;color:var(--ink)}

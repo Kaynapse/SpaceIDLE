@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.11.1 (2026-12-13)
+
+- **Design:** Calmer Gear tab. The doll loses its slot labels and Avg iL; Equip best is the one wide button (hidden while nothing in the bag is better), Stats and Collection are icon buttons beside it.
+- **Design:** Bag header without a band: dim "Bag n / max", Sort icon, outline Salvage. Auto-salvage moved into the Salvage screen (and Settings).
+- **Design:** Bag 6 tiles a row on phones; tiles keep ▲, iL, +n and the lock, ★ only shows on the item's lines; softer rarity edges; the buy-slots tile is an outline, gold only when you can afford it.
+
 ## v0.5.11 (2026-12-13)
 
 - **Build:** Collection (Gear › Collection): 28 cards, one per item kind (Greatsword, Hammer, Shield, Armour, Helmet, Boots, Ring) and rarity. Every drop (salvaged ones too) and every Evolve lights its card at the item's tier; a better tier raises it. Nothing is used up.

@@ -72,15 +72,13 @@ const handText=it=>WEP[it.kind]?(WEP[it.kind].twoHand?'Two-handed':'One-handed')
 // dark fill with a soft rarity glow. Marks: item level bottom left, ▲ upgrade top left, NEW bottom right, padlock.
 // A gold ★ (top right, left of the padlock) when one of its lines is a top roll.
 const hasStar=it=>(it.lines||[]).some(l=>l.roll>=STAR_ROLL);
-const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${hasStar(it)?'<span class="tst" aria-label="top roll">★</span>':''}${it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.fresh?'<span class="tnew">NEW</span>':it.forge?`<span class="tfg">+${it.forge}</span>`:''}`;
+const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.fresh?'<span class="tnew">NEW</span>':it.forge?`<span class="tfg">+${it.forge}</span>`:''}`;
 const tileBox=(it,cls='',s=32)=>`<span class="tile ${cls}" style="--rc:${RAR[it.rar].c}" aria-hidden="true">${tileIn(it,false,s)}</span>`;
 // A bag tile: tap opens Compare (in salvage mode: select it)
 function tile(it,salv){const up=isUpgrade(it),sel=salv&&R.salv.has(it.id),off=salv&&it.locked;
  const lab=`${itemName(it)}, iLvl ${it.ilvl}${up?', upgrade':''}${it.locked?', locked':''}${it.fresh?', new':''}${sel?', selected':''}`;
  return `<button class="tile${sel?' sel':''}" style="--rc:${RAR[it.rar].c}" data-a="${salv?'salvSel':'cmp'}" data-id="${it.id}" aria-label="${lab}"${off?' disabled':''}${salv?` aria-pressed="${sel}"`:''}>
   ${tileIn(it,up)}${sel?'<span class="tck"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></span>':''}</button>`;}
-// Average item level of the items that count (worn)
-const avgIlvl=()=>{const w=worn(S.equip);return w.length?Math.round(w.reduce((a,it)=>a+it.ilvl,0)/w.length):0;};
 // Item stat values as shown (weapon damage includes the weapon type's multiplier)
 const pct1=x=>trim1(x*100)+'%';
 const STAT_ROW={dmg:['Damage',it=>mainOf(it)*WEP[it.kind].mult,x=>'+'+fmt(x),'Dmg'],hpFlat:['Max HP',it=>mainOf(it),x=>'+'+fmt(x),'HP'],cdmg:['Crit damage',it=>mainOf(it),x=>'+'+pct1(x),'Crit dmg'],
@@ -123,7 +121,7 @@ function slotTile(sid){const it=S.equip[sid],lab=SLOT[sid].n,up=S.inv.some(x=>x.
  if(!it)t=`<button class="tile slot0" data-a="slot" data-k="${sid}" aria-label="${lab}: empty">${svgIcon(SLOT[sid].kinds[0],26)}</button>`;
  else if(sid==='offhand'&&twoHanded())t=`<button class="tile held" data-a="slot" data-k="${sid}" aria-label="${lab}: ${itemName(it)}, unused with a two-handed weapon">${icon(it.kind)}<span>2H held</span></button>`;
  else t=`<button class="tile" style="--rc:${RAR[it.rar].c}" data-a="slot" data-k="${sid}" aria-label="${lab}: ${itemName(it)}, iLvl ${it.ilvl}${up?', upgrade in bag':''}">${tileIn(it,up)}</button>`;
- return `<div class="dslot${on?' glow':''}" data-slot="${sid}">${t}<span class="dlab">${lab}</span></div>`;}
+ return `<div class="dslot${on?' glow':''}" data-slot="${sid}">${t}</div>`;}
 // ===== Gear sheets: slot panel, Compare, Sort & filter, Auto-salvage =====
 // R.gs is a stack of views ({v:'slot',k} / {v:'cmp',id,from} / {v:'sort'} / {v:'auto'}); ‹ goes back one, ✕ closes them all.
 // Phones: a sheet over the gear tab; from 900px wide: a centred dialog.
@@ -332,19 +330,18 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
   const empty=S.inv.length?'':'<p class="small">Bag is empty</p>';
   if(salv){const {list,gold,dust}=salvPicked(),n=list.length;
    html=`<p class="small hint">Tap items to select. Locked items can't be salvaged.</p>
-   <div class="chips">${SALV_CHIPS.map(([k,t])=>chip(salvChipOn(k),'salvChip',k,(salvChipOn(k)?'✓ ':'')+t)).join('')}${chip(false,'salvChip','x','Clear')}</div>
+   <div class="chips">${SALV_CHIPS.map(([k,t])=>chip(salvChipOn(k),'salvChip',k,(salvChipOn(k)?'✓ ':'')+t)).join('')}${chip(false,'salvChip','x','Clear')}<button class="chip asel" data-a="gsAuto"><span>Auto-salvage</span></button></div>
    <div class="scroll">${empty}${grid}</div>
    <div class="bagbar"><button class="btn" data-a="salvCancel">Cancel</button><button class="btn red" data-a="salvDo" ${n?'':'disabled'}>${n?`Salvage ${n} · ${fmt(gold)} g · ${fmt(dust)} ${dustIcon(13)}`:'Select items'}</button></div>`;}
   else{const full=S.inv.length>=invCap(),col=ids=>`<div class="dcol">${ids.map(slotTile).join('')}</div>`;
-   // phones: one column (header, doll, Equip best | Stats, bag header, bag); from 900px wide: doll left, bag right (style.css)
+   // phones: one column (header, doll, Equip best + Stats and Collection icons, bag header, bag); from 900px wide: doll left, bag right (style.css)
    html=`<div class="scroll gall"><div class="gleft"><div class="ghead"><h2>Equipment</h2><span class="pwl">Power <b>${fmt(powerOf(st))}</b></span><button class="xbtn" data-a="gearClose" aria-label="Close equipment">${uiIcon('x')}</button></div>
     <div class="doll grp">${col(['helmet','armour','boots'])}
-    <div class="dmid"><i class="leo" style="background-image:url(${SPRITE_DIR+SPRITES.hero[heroSheet(S.equip.weapon.kind)].file})" aria-hidden="true"></i><span class="avgil">Avg iL<b>${avgIlvl()}</b></span></div>
+    <div class="dmid"><i class="leo" style="background-image:url(${SPRITE_DIR+SPRITES.hero[heroSheet(S.equip.weapon.kind)].file})" aria-hidden="true"></i></div>
     ${col(['weapon','offhand','ring'])}</div>
-   <div class="gbtns"><button class="btn" data-a="equipBest">${lineIcon('<path d="M12 3v12M6 9l6 6 6-6M5 20h14"/>')}Equip best</button><button class="btn" data-a="gearView" data-k="stats">${lineIcon('<path d="M6 20V11M12 20V5M18 20v-6"/>')}Stats</button><button class="btn" data-a="gearView" data-k="codex">${lineIcon(TROPHY_ICON)}Collection${codexNew()?'<i class="dot" aria-label="cards to claim"></i>':''}</button></div></div>
+   <div class="gbtns"><button class="btn eb${S.inv.some(isUpgrade)?'':' none'}" data-a="equipBest">${lineIcon('<path d="M12 3v12M6 9l6 6 6-6M5 20h14"/>')}Equip best</button><button class="btn ic" data-a="gearView" data-k="stats" aria-label="Stats">${lineIcon('<path d="M6 20V11M12 20V5M18 20v-6"/>')}</button><button class="btn ic" data-a="gearView" data-k="codex" aria-label="Collection">${lineIcon(TROPHY_ICON)}${codexNew()?'<i class="dot" aria-label="cards to claim"></i>':''}</button></div></div>
    <div class="gright"><div class="baghead"><span class="bagn${full?' full':''}">Bag <b>${S.inv.length} / ${invCap()}</b></span>
     <button class="chip sort" data-a="gsSort" aria-label="Sort and filter: ${SORTS.find(x=>x[0]===S.bagSort)[1]}"><span>${uiIcon('sort')}</span></button>
-    <button class="chip asel" data-a="gsAuto"><span>Auto-salvage</span></button>
     <button class="btn salvb" data-a="salvMode">Salvage</button></div>
    <div class="gbag">${empty}${grid}${hid?`<p class="small">${hid} item${hid>1?'s':''} hidden by Sort &amp; filter</p>`:''}</div></div></div>`;}}
  if(tab==='gear')$('sheettitle').textContent=gearTitle();

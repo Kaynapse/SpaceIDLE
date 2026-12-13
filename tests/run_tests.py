@@ -593,8 +593,8 @@ async def test_layout(browser):
         bar = await page.evaluate(RECT, '.bagbar')
         tiles = await page.evaluate("[...document.querySelectorAll('#panel .grid .tile')].map(t=>t.getBoundingClientRect().width)")
         cols = await page.evaluate("getComputedStyle(document.querySelector('.grid')).gridTemplateColumns.split(' ').length")
-        chk(f'layout {w}x{h}: gear grid has {7 if not phone else 5} tiles per row, each at least 44px; the bag bar is on screen',
-              len(tiles) == 30 and min(tiles) >= 44 and cols == (5 if phone else 7) and inside(bar) and bar['h'] >= 44, dict(tiles=tiles[:5], cols=cols, bar=bar))
+        chk(f'layout {w}x{h}: gear grid has {7 if not phone else 6} tiles per row, each at least 44px; the bag bar is on screen',
+              len(tiles) == 30 and min(tiles) >= 44 and cols == (6 if phone else 7) and inside(bar) and bar['h'] >= 44, dict(tiles=tiles[:5], cols=cols, bar=bar))
         # Bag header: count, auto-salvage, sort and Salvage fit on one line (longest auto-salvage label too); the buy tile is last in the bag
         # while a row can be bought (affordable, too dear), gone when maxed
         fits = []
@@ -806,13 +806,13 @@ async def test_gear_grid(browser):
        order:[y('.doll'),y('.gbtns'),y('.baghead'),y('#panel .grid')],
        bag:document.querySelector('.baghead').innerText.replace(/\\s+/g,' '),auto:!!document.querySelector('.baghead [data-a=gsAuto]'),
        sort:!!document.querySelector('.baghead [data-a=gsSort]'),salv:!!document.querySelector('.baghead [data-a=salvMode]'),
-       best:!!document.querySelector('.gbtns [data-a=equipBest]'),stats:!!document.querySelector('.gbtns [data-a=gearView][data-k=stats]'),
+       best:!!document.querySelector('.gbtns [data-a=equipBest]:not(.none)'),stats:!!document.querySelector('.gbtns .ic[data-a=gearView][data-k=stats][aria-label=Stats]')&&!!document.querySelector('.gbtns .ic[data-k=codex][aria-label=Collection]'),
        last:document.querySelector('#panel .grid>:last-child').className,first:document.querySelector('#panel .grid .tile').dataset.id,
        badge:document.getElementById('gbadge').textContent,green:document.getElementById('gbadge').classList.contains('okb'),badgeOn:!document.getElementById('gbadge').hidden}}""")
-    top_ok = (all(top['left']) and all(top['right']) and top['labels'] == ['Helmet', 'Armour', 'Boots', 'Weapon', 'Offhand', 'Ring']
+    top_ok = (all(top['left']) and all(top['right']) and top['labels'] == []
               and all(top['empty']) and top['slots'] and top['il'] == 'iL 40' and top['ups'] == ['weapon']
               and top['power'] == top['wantPower'] and not top['strip'] and top['order'] == sorted(top['order'])
-              and top['bag'].startswith('BAG 9 / 30') and top['auto'] and top['sort'] and top['salv'] and top['best'] and top['stats']
+              and top['bag'].startswith('BAG 9 / 30') and not top['auto'] and top['sort'] and top['salv'] and top['best'] and top['stats']
               and 'buyt' in top['last'] and top['first'] == 'UP' and top['badge'] == '1' and top['green'] and top['badgeOn'])
     # Sort & filter sheet: Item level sorts the bag; a slot filter and a rarity filter hide items ("n hidden"); all kept in the save
     await tap(page, '.baghead [data-a=gsSort]')
@@ -826,21 +826,23 @@ async def test_gear_grid(browser):
     await tap(page, '#gsbox [data-a=bagRar][data-k="0"]')
     await tap(page, '#gsbox [data-a=gsBack]')
     closed = await page.evaluate(GS)
-    # Auto-salvage sheet: rarity switches and the item level filter, also reached from Settings
-    await tap(page, '.baghead [data-a=gsAuto]')
+    # Auto-salvage sheet (from the Salvage screen): rarity switches and the item level filter, also reached from Settings
+    await tap(page, '.baghead [data-a=salvMode]')
+    await tap(page, '.chips [data-a=gsAuto]')
     await tap(page, '#gsbox [data-a=asR][data-k="0"]')
     await tap(page, '#gsbox [data-a=asL][data-k="5"]')
     auto = await page.evaluate("[S.autoSalvR,S.autoSalvL,autoLabel(),document.querySelector('#gsbox [data-a=asR][data-k=\"0\"]').getAttribute('aria-checked')]")
     await tap(page, '#gsbox [data-a=gsClose]')
+    await tap(page, '[data-a=salvCancel]')
     # Two-handed weapon: the shield stays in the offhand, dimmed, "2H held"; no upgrades in the bag: no badge
     await page.evaluate("S.equip.weapon=makeItem('greatsword',95,3);S.inv=S.inv.filter(i=>i.id!=='UP');dirty();")
     await page.wait_for_timeout(250)
     held = await page.evaluate("(t=>t&&[t.innerText,getComputedStyle(t.querySelector('.pxi,svg')).filter])(document.querySelector('.dslot[data-slot=offhand] .tile.held'))")
-    no_badge = not await page.is_visible('#gbadge')
+    no_badge = not await page.is_visible('#gbadge') and await page.evaluate("document.querySelector('.gbtns .eb').classList.contains('none')")
     filt_ok = (sorted(filt['ids']) == ['R1', 'U2'] and filt['note'] == '7 items hidden by Sort & filter' and filt['saved'] == ['ilvl', 'offhand', 'false,true,true,true'])
     ok = (tiles_ok and top_ok and order == sorted(order, reverse=True) and filt_ok and closed is None
           and auto == [[True, False, False, False], 5, 'Common · 5+ below', 'true'] and held and held[0] == '2H HELD' and 'grayscale' in held[1] and no_badge)
-    check('gear tab: no stat strip, Power in the header; doll, Equip best | Stats, bag header, bag in that order; slots open the slot panel, tiles open Compare; '
+    check('gear tab: no stat strip, Power in the header; doll (no slot labels), Equip best (hidden with nothing better) + Stats and Collection icons, bag header (Auto-salvage in the Salvage screen), bag in that order; slots open the slot panel, tiles open Compare; '
           'Sort & filter (Item level, slot and rarity filters, "n hidden") and Auto-salvage sheets work and save; "2H held" with a two-hander',
           ok and not errors, errors or dict(top={k:v for k,v in top.items() if k!='left' and k!='right'}, order=order, filt=filt, closed=closed, auto=auto, held=held, no_badge=no_badge))
     await page.context.close()
@@ -922,7 +924,9 @@ async def test_no_select(browser):
     page, errors = await gear_page(browser)
     nsel = "document.querySelectorAll('select,option').length"
     found = [await page.evaluate(nsel)]
-    for open_, close in (('[data-a=settings]', '[data-a=closeSettings]'), ('.baghead [data-a=gsSort]', '#gsbox [data-a=gsClose]'), ('.baghead [data-a=gsAuto]', '#gsbox [data-a=gsClose]')):
+    for open_, close in (('[data-a=settings]', '[data-a=closeSettings]'), ('.baghead [data-a=gsSort]', '#gsbox [data-a=gsClose]'), ('.chips [data-a=gsAuto]', '#gsbox [data-a=gsClose]')):
+        if 'gsAuto' in open_:
+            await tap(page, '.baghead [data-a=salvMode]')
         await tap(page, open_)
         found.append(await page.evaluate(nsel))
         await tap(page, close)
@@ -957,8 +961,8 @@ async def test_gear_sizes(browser):
         res[w]['errs'] = errs
         await ctx.close()
     p, d = res[390], res[1280]
-    check('gear sizes: 390x844 shows at least 4.5 rows of 5 bag tiles (64-70px); 1280x800 has the doll left and the bag right, 7 tiles per row at 62px, the panel at most 900px with an ✕',
-          p['rows'] >= 4.5 and p['cols'] == 5 and 64 <= p['tw'] <= 70 and not p['x'] and d['cols'] == 7 and d['tw'] == 62 and d['side'] <= 900 and d['two'] and d['x']
+    check('gear sizes: 390x844 shows at least 4.5 rows of 6 bag tiles (50-60px); 1280x800 has the doll left and the bag right, 7 tiles per row at 62px, the panel at most 900px with an ✕',
+          p['rows'] >= 4.5 and p['cols'] == 6 and 50 <= p['tw'] <= 60 and not p['x'] and d['cols'] == 7 and d['tw'] == 62 and d['side'] <= 900 and d['two'] and d['x']
           and not p['errs'] and not d['errs'], res)
 
 
@@ -1437,8 +1441,8 @@ async def test_cleanup1(browser):
     rgb = lambda h: 'rgb(%d, %d, %d)' % tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
     check('reskin: rarity colours (frame / readable name) from the UI kit',
           t['pal'] == [['#a8a196', '#cfc9bf'], ['#4fb86c', '#8fdca2'], ['#3d8fe0', '#8fc0f2'], ['#9a63ea', '#c7a6f7']], t['pal'])
-    check('reskin: tiles with a rarity edge fading to 25% and a radial rarity glow, no bottom strip; light "iL n" bottom-left and padlock, green ▲ top-left (v0.5.0 mockup)',
-          t['bg'].startswith('radial-gradient(circle,color-mix(in srgb,#3d8fe0 20%') and t['border'].startswith('linear-gradient(180deg,#3d8fe0,color-mix(in srgb,#3d8fe0 25%') and not t['strip'] and t['icon'] == rgb('#3d8fe0')
+    check('reskin: tiles with a rarity edge (65% fading to 15%) and a radial rarity glow, no bottom strip; light "iL n" bottom-left and padlock, green ▲ top-left (v0.5.0 mockup)',
+          t['bg'].startswith('radial-gradient(circle,color-mix(in srgb,#3d8fe0 20%') and t['border'].startswith('linear-gradient(180deg,color-mix(in srgb,#3d8fe0 65%,transparent),color-mix(in srgb,#3d8fe0 15%') and not t['strip'] and t['icon'] == rgb('#3d8fe0')
           and t['il'] == T['ink'] and t['upPos'][:2] == ['5px', '3px'] and t['ilPos'] == ['5px', '3px'] and t['upPos'][2] == T['ok'] and t['lock'] == T['ink'], (t, T))
     check('cleanup: a gold NEW pill in the bottom-right corner of an unseen tile, only there', t['nw'] and t['nwText'] == 'NEW' and t['nwBR'] and t['others'] == 0, t)
     await card(page, 'R1')
@@ -3583,7 +3587,7 @@ async def test_evolve(browser):
 
 
 async def test_lines_and_tiers(browser):
-    """v0.5.3: tier from the world of the item level, line values grow with tier, ★ at roll ≥ 0.9, line text, tier tags, ★ on tiles, Avg iL."""
+    """v0.5.3: tier from the world of the item level, line values grow with tier, ★ at roll ≥ 0.9, line text, tier tags, no ★ on tiles."""
     page, errors = await open_game(browser, STILL)
     r = await page.evaluate("""(()=>{seedRnd(9);const t=[0,49,50,99,100,399,449,450,5000].map(tierAt);
       const it={rar:2},l=k=>({key:'dmg',roll:.5,tier:k}),v1=lineVal(it,l(1)),v10=lineVal(it,l(10));
@@ -3593,16 +3597,14 @@ async def test_lines_and_tiers(browser):
       S.equip.weapon=g;S.inv=[Object.assign(makeItem('ring',10,1),{id:'ST',lines:[{key:'crit',roll:.93,tier:1}]}),Object.assign(makeItem('ring',10,1),{id:'NO',lines:[{key:'crit',roll:.5,tier:1}]})];
       tab='gear';panelOpen=true;showTabs();renderPanel();
       return {t,ratio:v10/v1,mult:[tierMult(1),tierMult(10)],rows,
-        tiles:['ST','NO'].map(id=>!!document.querySelector(`#panel .tile[data-id=${id}] .tst`)),avg:document.querySelector('#panel .avgil')?.textContent,
-        want:'Avg iL'+avgIlvl(),avgN:avgIlvl(),worn:worn(S.equip).map(i=>i.ilvl)}})()""")
+        tiles:['ST','NO'].map(id=>!!document.querySelector(`#panel .tile[data-id=${id}] .tst`)),avg:!!document.querySelector('#panel .avgil')}})()""")
     rows = r['rows']
     ok = (r['t'] == [1, 1, 2, 2, 3, 8, 9, 10, 10] and abs(r['ratio'] - 1.35) < 1e-9 and r['mult'][0] == 1 and abs(r['mult'][1] - 1.35) < 1e-12
           and rows[0]['t'].startswith('+') and rows[0]['star'] and rows[0]['tag'] == 'T2' and not rows[0]['hot']
           and not rows[1]['star'] and rows[1]['tag'] == 'T5' and rows[1]['hot'] and not rows[2]['star'] and rows[2]['tag'] is None
-          and all(re.match(r'^\+\d+\.\d%', x['t']) for x in rows) and r['tiles'] == [True, False]
-          and r['avg'] == r['want'] and r['avgN'] == round(sum(r['worn']) / len(r['worn'])))
+          and all(re.match(r'^\+\d+\.\d%', x['t']) for x in rows) and r['tiles'] == [False, False] and not r['avg'])
     check('lines: tier = world of the item level (T1 Earth, T2 Mars ..., max T10), T10 lines ×1.35; ★ only at roll ≥ 0.9; "+x.x% Name ★ T2", no tag at T1, '
-          'filled tag from T5; ★ on bag tiles with a top roll; Avg iL under the hero = average item level of the worn items', ok and not errors, (r, errors))
+          'filled tag from T5; no ★ or Avg iL on the gear tab (★ shows on the lines)', ok and not errors, (r, errors))
     await page.context.close()
 
 
