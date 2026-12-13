@@ -106,10 +106,14 @@ const itemSummary=it=>{const [,v,f,sh]=STAT_ROW[SLOT[it.slot].main],n=(it.lines|
 const itemTitle=it=>`${RAR[it.rar].n} ${KIND_NAME[it.kind].toLowerCase()}${it.forge?`<span class="fplus">+${it.forge}</span>`:''}`;
 // The Forge: a Stardust icon, and the button (Forge tab and Compare): "Forge +3 → +4 · 200 ✦" over the main stat's gain
 const dustIcon=(s=14)=>lineIcon('<path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z"/>',s).replace('<svg ','<svg class="dsi" ');
+// The main stat after one more Forge level / after Evolve (null at the top)
+const forgeNext=it=>{const f=it.forge||0,[,v]=STAT_ROW[SLOT[it.slot].main];return f<FORGE.max?v(it)/(1+FORGE.step*f)*(1+FORGE.step*(f+1)):null;};
+const evoNext=it=>{const [,v]=STAT_ROW[SLOT[it.slot].main];return it.rar<RAR.length-1?v(it)*RAR[it.rar+1].m/RAR[it.rar].m:null;};
+const evoLine=it=>it.rar<RAR.length-1&&SLOT[it.slot].pool.some(k=>!it.lines.some(l=>l.key===k));
 function forgeBtn(it,cls=''){const f=it.forge||0;if(f>=FORGE.max)return `<button class="btn fbtn max ${cls}" disabled><span class="f1">Forged +${FORGE.max}</span></button>`;
- const c=FORGE.cost[f],poor=S.dust<c,[,v,fm,sh]=STAT_ROW[SLOT[it.slot].main],a=v(it),b=a/(1+FORGE.step*f)*(1+FORGE.step*(f+1));
+ const c=FORGE.cost[f],poor=S.dust<c,[,v,fm,sh]=STAT_ROW[SLOT[it.slot].main],a=v(it),b=forgeNext(it);
  return `<button class="btn fbtn${poor?' poor':''} ${cls}" data-a="forge" data-id="${it.id}"${poor?' disabled':''}><span class="f1">Forge +${f} <span class="ar">→</span> +${f+1} <span class="fc">· ${fmt(c)} ${dustIcon(14)}</span></span>`
-  +`<span class="f2">${fm(a)} <span class="ar">→</span> ${fm(b)} ${sh==='Dmg'?'damage':sh}</span></button>`;}
+  +(cls==='fgo'?'':`<span class="f2">${fm(a)} <span class="ar">→</span> ${fm(b)} ${sh==='Dmg'?'damage':sh}</span>`)+'</button>';}
 // Power change as shown: +184 ▲ (green), −3 ▼ (red), 0 (muted)
 function powDelta(d){d=Math.round(d);return d>0?`<b class="up">+${fmt(d)} ▲</b>`:d<0?`<b class="down">−${fmt(-d)} ▼</b>`:'<b class="zero">0</b>';}
 // A slot on the Gear tab's doll: the worn item (▲ when the bag holds an upgrade for this slot), an empty slot (dim icon) or "2H held"
@@ -210,7 +214,7 @@ function statRow(k){const s=STAT_T[k],t=statVal(k,stats()),open=R.statOpen===k;
  return `<button class="statrow${open?' open':''}" data-a="stat" data-k="${k}" data-total="${t}" aria-expanded="${open}"><span class="shd"><span class="stn"><b>${s.n}</b><span class="small">${s.note()}</span></span><span class="sv">${s.f(t)}</span></span>${parts}</button>`;}
 const powerHtml=()=>`<div class="powcard"><span class="pwl">Power</span><b class="pwv" id="power">${fmt(powerOf(stats()))}</b></div>`;
 function statsHtml(){return `<div class="gtop"><button class="btn back" data-a="gearView" data-k="">${uiIcon('left')}Equipment</button></div>${powerHtml()}
-  <div class="scroll">${STAT_GROUPS.map(([g,ks])=>`<p class="sgrp">${g}</p><div class="stlist">${ks.map(statRow).join('')}</div>`).join('')}
+  <div class="scroll">${STAT_GROUPS.map(([g,ks])=>`<p class="sgrp">${g}</p><div class="stlist grp">${ks.map(statRow).join('')}</div>`).join('')}
   <p class="small shint">Tap a stat to see where it comes from</p></div>`;}
 // Hero tab (Training): one card per training (level badge, effect per level and in total, buy button).
 function trainCard(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l);
@@ -240,34 +244,33 @@ function masteryHtml(p){const m=S.mastery[p],on=p==='shield'?!twoHanded():S.equi
  else card=`<div class="mcard">${card}</div>`;
  return `<div class="mhead"><b class="mlv">${m.lvl}</b><div class="mprog"><div class="bar"><i data-mbar="${p}"></i></div>
    <div class="mmeta"><span>${PATHS[p].src} · ${on?'active':'inactive'}</span><span>${next?'Next at '+next:'All unlocked'}</span></div></div></div>
-  <div class="scroll mtree">${rows}</div>${card}`;}
+  <div class="scroll mtree grp">${rows}</div>${card}`;}
 // Forge tab: Forge | Evolve | Recalibrate (the last comes later); the picked item with its Forge pips (Forge) or "Rare → Epic" and its fodder
 // (Evolve) and the button; pick from what you wear or your bag (the weapon until you pick). Evolve: tap a fodder tile, then a bag item to swap it in.
 const ftile=(it,on,cls='',a=`data-a="fsel" data-id="${it.id}"`)=>`<button class="tile${on?' fon':''}${cls}" style="--rc:${RAR[it.rar].c}" ${a} aria-label="${itemName(it)}${it.forge?' +'+it.forge:''}" aria-pressed="${on}">${tileIn(it,false)}</button>`;
 const rarName=r=>`<span style="color:${RAR[r].t}">${RAR[r].n}</span>`;
 function evoBtn(it,fod){const top=RAR.length-1;if(it.rar>=top)return `<button class="btn fbtn fgo max" disabled><span class="f1">${RAR[top].n} · max</span></button>`;
- const [n,d]=EVOLVE.cost[it.rar],p=evoPrice(it,fod),poor=S.dust<p,[,v,fm,sh]=STAT_ROW[SLOT[it.slot].main],a=v(it),b=a*RAR[it.rar+1].m/RAR[it.rar].m,
-  line=SLOT[it.slot].pool.some(k=>!it.lines.some(l=>l.key===k))?' · +1 line':'';
- return `<button class="btn fbtn fgo${poor?' poor':''}" data-a="evolve" data-id="${it.id}"${poor||fod.length<n?' disabled':''}><span class="f1">Evolve <span class="fc">· ${p<d?`${fmt(d)} − ${fmt(d-p)}`:fmt(d)} ${dustIcon(14)}</span></span>`
-  +`<span class="f2">${fm(a)} <span class="ar">→</span> ${fm(b)} ${sh==='Dmg'?'damage':sh}${line}</span></button>`;}
+ const [n,d]=EVOLVE.cost[it.rar],p=evoPrice(it,fod),poor=S.dust<p;
+ return `<button class="btn fbtn fgo${poor?' poor':''}" data-a="evolve" data-id="${it.id}"${poor||fod.length<n?' disabled':''}><span class="f1">Evolve <span class="fc">· ${p<d?`${fmt(d)} − ${fmt(d-p)}`:fmt(d)} ${dustIcon(14)}</span></span></button>`;}
 function forgeHtml(){const it=findItem(R.fsel)||S.equip.weapon,f=it.forge||0,worn=SLOTS.map(s=>S.equip[s.id]).filter(Boolean),evo=R.fmode==='evolve';
  const seg=`<div class="seg"><button${evo?'':' class="on"'} data-a="fmode" data-k="forge">Forge</button><button${evo?' class="on"':''} data-a="fmode" data-k="evolve">Evolve</button><button class="soon" disabled>Recalibrate</button></div>`;
+ const [,mv,mf]=STAT_ROW[SLOT[it.slot].main],nx=evo?evoNext(it):forgeNext(it),gain=nx==null?'':`<span class="fgain">▲ ${mf(nx-mv(it))}</span>`;
  const fod=evo?evoFodder(it):[],ids=new Set(fod.map(x=>x.id)),n=EVOLVE.cost[it.rar]?.[0]||0,sw=evo&&R.fswap!=null&&R.fswap<n;
  const fodRow=evo&&n?`<p class="sgrp fodh">Fodder <b${fod.length<n?' class="poor"':''}>${fod.length}/${n}</b></p><div class="fod">`
   +fod.map((x,i)=>ftile(x,sw&&R.fswap===i,'',`data-a="fswap" data-i="${i}"`)).join('')
   +Array.from({length:n-fod.length},(_,k)=>`<button class="gap${sw&&R.fswap===fod.length+k?' fon':''}" data-a="fswap" data-i="${fod.length+k}" aria-label="Empty fodder slot"></button>`).join('')+'</div>':'';
  const bagTile=x=>!evo?ftile(x,x.id===it.id):sw&&evoOk(it,x)&&!ids.has(x.id)?ftile(x,false,' fcan',`data-a="fpick" data-id="${x.id}"`):ftile(x,x.id===it.id,sw||ids.has(x.id)?' ffod':'');
  return `${seg}
- <div class="fsel">${tileBox(it,'',40)}<div class="eqi"><b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${mainHtml(it)}
-  ${evo?`<div class="eva">${it.rar<RAR.length-1?`${rarName(it.rar)}<span class="ar">→</span>${rarName(it.rar+1)}`:rarName(it.rar)}</div>`
+ <div class="fsel">${tileBox(it,'',40)}<div class="eqi"><b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${mainHtml(it).replace('</small>','</small>'+gain)}
+  ${evo?`<div class="eva">${it.rar<RAR.length-1?`${rarName(it.rar)}<span class="ar">→</span>${rarName(it.rar+1)}`:rarName(it.rar)}${evoLine(it)?'<span class="fgain ln">+1 line</span>':''}</div>`
    :`<div class="fpips" role="img" aria-label="Forge level ${f} of ${FORGE.max}">${Array.from({length:FORGE.max},(_,i)=>`<i${i<f?' class="on"':''}></i>`).join('')}</div>`}</div></div>
  ${fodRow}${evo?evoBtn(it,fod):forgeBtn(it,'fgo')}
- <p class="sgrp">Equipped</p><div class="frow">${worn.map(x=>ftile(x,x.id===it.id)).join('')}</div>
+ <p class="sgrp">Equipped</p><div class="frow grp">${worn.map(x=>ftile(x,x.id===it.id)).join('')}</div>
  <p class="sgrp">Bag</p><div class="scroll"><div class="fgrid">${S.inv.map(bagTile).join('')}</div></div>`;}
 function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),old=P.querySelector('.scroll');
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
- if(tab==='hero')html='<div class="scroll">'+Object.keys(TRAIN).map(trainCard).join('')+'</div>';
+ if(tab==='hero')html='<div class="scroll"><p class="sgrp">Training</p><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>';
  else if(tab==='mastery')html=segHtml('mastery')+masteryHtml(sub);
  else if(tab==='forge')html=forgeHtml();
  else if(R.gearView==='stats'&&!R.salv)html=statsHtml();
@@ -285,7 +288,7 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
   else{const full=S.inv.length>=invCap(),col=ids=>`<div class="dcol">${ids.map(slotTile).join('')}</div>`;
    // phones: one column (header, doll, Equip best | Stats, bag header, bag); from 900px wide: doll left, bag right (style.css)
    html=`<div class="gleft"><div class="ghead"><h2>Equipment</h2><span class="pwl">Power <b>${fmt(powerOf(st))}</b></span><button class="xbtn" data-a="gearClose" aria-label="Close equipment">${uiIcon('x')}</button></div>
-    <div class="doll">${col(['helmet','armour','boots'])}
+    <div class="doll grp">${col(['helmet','armour','boots'])}
     <div class="dmid"><i class="leo" style="background-image:url(${SPRITE_DIR+SPRITES.hero[heroSheet(S.equip.weapon.kind)].file})" aria-hidden="true"></i><span class="avgil">Avg iL<b>${avgIlvl()}</b></span></div>
     ${col(['weapon','offhand','ring'])}</div>
    <div class="gbtns"><button class="btn" data-a="equipBest">${lineIcon('<path d="M12 3v12M6 9l6 6 6-6M5 20h14"/>')}Equip best</button><button class="btn" data-a="gearView" data-k="stats">${lineIcon('<path d="M6 20V11M12 20V5M18 20v-6"/>')}Stats</button></div></div>

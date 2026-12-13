@@ -3425,6 +3425,34 @@ async def test_forge(browser):
     await page.context.close()
 
 
+async def test_sections(browser):
+    """v0.5.5.1 sections: menus group their rows in flat panels under banded headers; Forge and Evolve show the gain in green beside
+    the item's main stat (not under the button); Compare's Forge button keeps its gain line."""
+    page, errors = await open_game(browser)
+    await page.evaluate("tab='hero';panelOpen=true;showTabs();renderPanel()")
+    h = await page.evaluate("({hd:document.querySelector('#panel .sgrp')?.textContent,cards:document.querySelectorAll('#panel .grp>.tcard').length,n:Object.keys(TRAIN).length})")
+    await page.evaluate("tab='gear';R.gearView='stats';showTabs();renderPanel()")
+    st = await page.evaluate("({lists:document.querySelectorAll('#panel .stlist.grp').length,rows:document.querySelectorAll('#panel .grp>.statrow').length})")
+    await page.evaluate("tab='mastery';R.gearView=null;showTabs();renderPanel()")
+    ms = await page.evaluate("!!document.querySelector('#panel .mtree.grp')")
+    await page.evaluate("S.dust=1e6;tab='forge';R.fmode='forge';R.fsel=S.equip.weapon.id;showTabs();renderPanel()")
+    q = """(()=>{const it=findItem(R.fsel),[,v,f]=STAT_ROW[SLOT[it.slot].main],g=document.querySelector('#panel .fsel .mv .fgain');
+      return {g:g?.textContent,fg:getComputedStyle(g).color===getComputedStyle(document.documentElement).getPropertyValue('--ok').trim().replace(/^#(..)(..)(..)$/,(m,a,b,c)=>`rgb(${parseInt(a,16)}, ${parseInt(b,16)}, ${parseInt(c,16)})`),
+        want:'▲ '+f((R.fmode==='evolve'?evoNext(it):forgeNext(it))-v(it)),f2:!!document.querySelector('#panel .fgo .f2'),btn:document.querySelector('#panel .fgo').innerText.replace(/\\s+/g,' ').trim(),
+        ln:document.querySelector('#panel .eva .fgain')?.textContent||'',worn:!!document.querySelector('#panel .frow.grp')}})()"""
+    fg = await page.evaluate(q)
+    await page.evaluate("R.fmode='evolve';renderPanel()")
+    ev = await page.evaluate(q)
+    await page.evaluate("const it=makeItem('blunt',5,1);it.id='CX';S.inv.push(it);R.gs=[{v:'cmp',id:'CX'}];renderGs()")
+    cmp = await page.evaluate("!!document.querySelector('#gsbox .cfrow .fbtn .f2')")
+    ok = (h['hd'] == 'Training' and h['cards'] == h['n'] and st['lists'] == 2 and st['rows'] == 8 and ms
+          and fg['g'] == fg['want'] and fg['fg'] and not fg['f2'] and fg['btn'].startswith('Forge +0 → +1') and fg['worn']
+          and ev['g'] == ev['want'] and not ev['f2'] and ev['btn'].startswith('Evolve ·') and ev['ln'] in ('', '+1 line') and cmp and not errors)
+    check('sections: Training and Stats rows sit in flat groups under banded headers; Forge/Evolve show the gain in green beside the main stat, '
+          'the button shows only level and cost; Compare keeps its gain line', ok, (h, st, ms, fg, ev, cmp, errors))
+    await page.context.close()
+
+
 async def test_evolve(browser):
     """v0.5.5 Evolve: one rarity up (to Epic) for Stardust + same-slot same-rarity fodder; keeps rolls, Forge level and tier; new line rolls <= 0.70;
     auto-pick skips star, forged, locked and worn items; tap to swap; forged fodder takes 70% of its Forge Stardust off the price; ceiling = dropped Epic."""
@@ -3476,8 +3504,8 @@ async def test_evolve(browser):
     await page.evaluate("S.inv.push(Object.assign(makeItem('ring',5,2),{id:'R3',locked:false,lines:[]}));renderPanel();")
     await rtap(page, '#panel .fgo')
     u4 = await page.evaluate("({rar:findItem('R0').rar,inv:S.inv.length,btn:document.querySelector('#panel .fgo').innerText,dis:document.querySelector('#panel .fgo').disabled,fod:document.querySelectorAll('#panel .fod').length})")
-    ui = (u1['eva'] == 'Rare→Epic' and u1['fod'] == '1/3' and u1['poor'] and u1['tiles'] == 1 and u1['gaps'] == 2 and u1['dis'] and u1['btn'].startswith('Evolve · 400')
-          and u1['btn'].endswith('+1 line') and u1['dim'] == ['R1'] and u1['wide'] and u2['can'] == ['R2'] and u3['fod'] == '2/3' and u3['tiles'] == 2
+    ui = (u1['eva'] == 'Rare→Epic+1 line' and u1['fod'] == '1/3' and u1['poor'] and u1['tiles'] == 1 and u1['gaps'] == 2 and u1['dis'] and u1['btn'].startswith('Evolve · 400')
+          and u1['btn'].strip() == 'Evolve · 400' and u1['dim'] == ['R1'] and u1['wide'] and u2['can'] == ['R2'] and u3['fod'] == '2/3' and u3['tiles'] == 2
           and u4['rar'] == 3 and u4['inv'] == 0 and u4['btn'] == 'Epic · max' and u4['dis'] and u4['fod'] == 0)
     check('Evolve: one rarity up to Epic for Stardust + same-slot same-rarity fodder (C 1+15, U 2+80, R 3+400); keeps Forge level, tier, rolls; '
           'main/substat follow the rarity; new line rolls <= 0.70 at the item tier; evolved Epic <= dropped Epic and locked; auto-pick lowest iL, skips star/forged/locked/worn; '
@@ -3931,7 +3959,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_evolve, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_evolve, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

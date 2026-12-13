@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.5.1 (2026-12-13)
+
+- **Design:** Menus get layers: section headers sit on a fading band with a cyan tick; Training, Stats, the Mastery tree, the Forge's worn row and the gear doll each sit in one flat panel, with grey lines between rows instead of a box per row. Only things you can press keep an outline.
+- **Design:** Secondary buttons (Equip best, Stats, Back) are filled cyan; sort and Auto-salvage are quiet text buttons. The Bag and Mastery headers sit on a light band; the menu sheet behind is darker.
+- **Design:** Forge and Evolve show the main stat's gain as a green ▲ tag beside the item's stat (and "+1 line" on Evolve); the button shows only level and cost. Compare's Forge button keeps its gain line.
+
 ## v0.5.5 (2026-12-13)
 
 - **Build:** Evolve: the Forge tab's Evolve segment raises the picked item one rarity (Common → Uncommon → Rare → Epic, capped at Epic). Cost: Common 1 Common + 15 ✦, Uncommon 2 Uncommons + 80 ✦, Rare 3 Rares + 400 ✦; fodder = bag items of the same slot and rarity, unlocked, used up.

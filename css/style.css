@@ -46,6 +46,8 @@
  --red-fill:#b8283a;--hp-low:#c22a3a;--hp-edge:rgba(0,0,0,.28);--hp-trail:rgba(255,255,255,.55);--sel-bg:rgba(255,77,94,.18);--warn-bg:rgba(255,210,87,.12);
  --boss-top:#3b1f6e;--boss-bot:#24113f;--boss-glow:rgba(154,91,255,.53);--boss-track:#140a24;--boss-hi:#c79bff;--timer-bg:#1a1024;--timer-line:#d8c6ff;
  --m-lock:#31465a;--m-lockicon:#6d8ba0;--amber:#f0c46a;--amber-soft:rgba(240,196,106,.12);
+ --grp:rgba(111,230,255,.10);--band:rgba(111,230,255,.16);--hair:rgba(143,179,199,.10);--btn2:rgba(111,230,255,.18);--btn2-edge:rgba(111,230,255,.75);--sheet:#02050a;
+ --gain-bg:rgba(91,227,122,.14);
  --star1:rgba(255,255,255,.8);--star2:rgba(255,255,255,.55);--star3:rgba(255,255,255,.4);
  /* item tier tags, one per world (T1 Earth has none) */
  --t2:#e8784e;--t3:#c9b896;--t4:#e3a463;--t5:#e9d08c;--t6:#7fe3e0;--t7:#5f86f2;--t8:#d2a2e6;--t9:#ff6fae;--t10:#ffffff;--lost:rgba(255,77,94,.6)}
@@ -63,16 +65,16 @@ svg{flex:none}
 
 /* The holo list. ::after is the fill, ::before the edge (a ring, so a see-through fill isn't tinted by it) */
 :where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.cstrip,.btn,.xbtn,.sheetbox,.seg button.on,.chip>span,.tile,.mwrap,.toast,
- .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow){position:relative;isolation:isolate;border:0;border-radius:0;background:none;
+ .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow,.grp){position:relative;isolation:isolate;border:0;border-radius:0;background:none;
  --cut:8px;--ew:1px;--fill:var(--panel);--edge-c:var(--edge);--in:calc(var(--cut) + var(--ew)*.414);
  --ch:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
  --ring:polygon(evenodd,var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut),var(--cut) 0,
   var(--in) var(--ew),calc(100% - var(--ew)) var(--ew),calc(100% - var(--ew)) calc(100% - var(--in)),calc(100% - var(--in)) calc(100% - var(--ew)),
   var(--ew) calc(100% - var(--ew)),var(--ew) var(--in),var(--in) var(--ew))}
 :where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.cstrip,.btn,.xbtn,.sheetbox,.seg button.on,.chip>span,.tile,.mwrap,.toast,
- .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow)::after{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;background:var(--fill);clip-path:var(--ch)}
+ .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow,.grp)::after{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;background:var(--fill);clip-path:var(--ch)}
 :where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.cstrip,.btn,.xbtn,.sheetbox,.seg button.on,.chip>span,.tile,.mwrap,.toast,
- .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--edge-c);clip-path:var(--ring)}
+ .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow,.grp)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--edge-c);clip-path:var(--ring)}
 
 #app{position:relative;max-width:480px;margin:0 auto;padding:0 var(--sr) 0 var(--sl);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .game{flex:1 1 0;display:flex;flex-direction:column}
@@ -147,7 +149,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .hpnum,.mbar>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;letter-spacing:.02em;color:#fff;text-shadow:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums}
 /* action row: previous stage, 3 locked skill slots, Auto-push, next stage */
 /* buttons: secondary = outlined holo; gold = buy/confirm, glowing when it can be pressed; can't afford = grey; red = destructive */
-.btn{min-height:44px;padding:0 14px;--fill:var(--soft);color:var(--ink);font-family:var(--f-title);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+.btn{min-height:44px;padding:0 14px;--fill:var(--btn2);--edge-c:var(--btn2-edge);color:var(--ink);font-family:var(--f-title);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.gold,.btn.buy.afford{--fill:var(--gold-fill);--edge-c:var(--gold);color:var(--ink-dark);font-size:16px}
 .btn.gold:enabled,.btn.buy.afford:enabled{filter:drop-shadow(0 0 8px var(--gold-glow))}
@@ -180,7 +182,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .mbar>span{font-size:13px}
 .cprog{flex:none;font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 .cstrip [hidden]{display:none}.cstrip .bosstime{height:26px;min-width:44px;font-size:15px}
-.sheetbox{flex:1;min-height:0;margin:8px 8px 0;display:flex;flex-direction:column;overflow:hidden;--cut:10px;--fill:var(--scan),var(--panel-solid)}
+.sheetbox{flex:1;min-height:0;margin:8px 8px 0;display:flex;flex-direction:column;overflow:hidden;--cut:10px;--fill:var(--scan),var(--sheet)}
 .grab{flex:none;width:40px;height:4px;margin:6px auto 0;border-radius:2px;background:var(--line)}
 .sheethead{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px 4px 14px}
 .sheethead h2{font-size:26px;color:var(--ink)}
@@ -200,7 +202,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .eqb{background:var(--accent)}
 /* Gear tab: the doll (Leo between two columns of slot tiles), Equip best / Stats, bag header, then the bag (5 columns) fills the rest and scrolls */
 .shpow{margin:0 12px 0 auto;font-size:13px;color:var(--dim)}.shpow b{font:700 20px var(--f-title);color:var(--accent);margin-left:4px}.shpow[hidden]{display:none}
-.doll{flex:none;display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:6px;margin-top:-8px}
+.doll{flex:none;display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:6px;margin-top:-10px;padding:0 6px;--fill:radial-gradient(ellipse at 50% 45%,var(--accent-soft),transparent 65%),var(--grp)}
 .dcol{display:flex;flex-direction:column;gap:0}
 .dslot{display:flex;flex-direction:column;align-items:center}
 .dslot .tile{width:52px;height:52px}
@@ -214,9 +216,10 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .ghead{display:none}
 .leo{display:block;width:192px;height:144px;max-width:100%;background:no-repeat 0 0/768px 576px;image-rendering:pixelated}/* the idle frame of the sprite sheet at 2× */
 .gbtns{flex:none;display:flex;gap:8px}.gbtns .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}.gbtns svg{color:var(--accent)}
-.baghead{flex:none;display:flex;align-items:center;gap:6px}
+.baghead{flex:none;display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;background:var(--band)}
 .bagn{flex:1;min-width:0;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}.bagn b{font:700 16px var(--f-title);color:var(--ink);margin-left:2px}.bagn.full b{color:var(--blood)}
-.chip.asel{cursor:pointer}.chip.asel>span{padding:0 8px;text-transform:none;letter-spacing:0}
+.chip.asel{cursor:pointer}.chip.asel>span{padding:0 8px;text-transform:none;letter-spacing:0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.chip.asel>span,.chip.sort>span{--edge-c:transparent;--fill:none;color:var(--dim)}/* small tools stay quiet */
 .baghead .chip.sort{margin-left:0}
 .btn.salvb{padding:0 10px;font-size:14px}
 .tile.buyt{--rc:var(--off-ink);--ew:1px;--edge-c:var(--edge-dim);--fill:var(--off);color:var(--off-ink);font:700 12px/1.15 var(--f-title);text-transform:uppercase;letter-spacing:.03em;padding:4px;text-align:center}
@@ -226,7 +229,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .gtop{flex:none;display:flex}.btn.back{display:flex;align-items:center;gap:4px;padding:0 12px 0 6px;font-size:14px}
 .powcard{flex:none;display:flex;flex-direction:column;align-items:center;padding:10px 12px;--fill:var(--tile);--edge-c:var(--accent)}
 .powcard .pwl{font-size:13px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}.powcard .pwv{font:700 34px/1.1 var(--f-title);color:var(--accent)}
-.stlist{display:flex;flex-direction:column;gap:6px}
+.stlist{display:flex;flex-direction:column}
 .statrow{width:100%;min-height:44px;--cut:5px;--fill:var(--tile);padding:7px 11px;text-align:left;color:var(--ink);font:inherit;display:flex;flex-direction:column;min-width:0}
 .statrow.open{--edge-c:var(--accent)}.statrow.off{flex-direction:row;justify-content:space-between;align-items:center;opacity:.6}
 .statrow .shd{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -278,23 +281,28 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 @keyframes sweep{to{background-position:0 calc(100% + 24px),0 0}}
 .flag{display:inline-block;padding:0 6px;border-radius:3px;font-size:12px;font-weight:700;white-space:nowrap;vertical-align:1px}.flag[hidden]{display:none}
 .flag.warn{color:var(--gold);background:var(--warn-bg);border:1px solid var(--gold)}
-.sgrp{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:12px 0 6px}.sgrp:first-child{margin-top:4px}
+.sgrp{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin:16px 0 8px;padding:4px 0 4px 8px;background:linear-gradient(90deg,var(--band),transparent 80%)}.sgrp:first-child{margin-top:2px}
+.sgrp::before{content:'';flex:none;width:4px;height:16px;background:var(--accent)}
+/* groups: one flat panel per section (no edge: an edge means you can press it); rows inside lose their own box and are split by grey hairlines */
+.grp{--cut:10px;--fill:var(--grp);--edge-c:transparent;padding:2px 12px}
+.grp>.tcard,.grp>.statrow{--edge-c:transparent;--fill:none;margin:0;padding-left:0;padding-right:0;border-bottom:1px solid var(--hair)}.grp>:last-child{border-bottom:0}
+.grp>.statrow.open{--fill:var(--soft);--edge-c:var(--accent);padding:7px 10px;margin:0 -10px}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sgrid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .stile{width:100%;min-height:44px;--cut:5px;--fill:var(--tile);padding:9px 11px;text-align:left;color:var(--ink);font:inherit;display:flex;flex-direction:column;min-width:0}
 .stile .sv{font-family:var(--f-title);font-weight:700;font-size:21px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stile .sl{font-size:13px;color:var(--dim)}
 .sbd{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px}.sbd>span{display:flex;justify-content:space-between}.sbd>span>span{color:var(--dim)}.sbd b{font-weight:700}.sbd .gear b{color:var(--ok)}
 .shint{text-align:center;margin:12px 0 4px}
-.tcard{display:flex;align-items:center;gap:10px;--fill:var(--tile);padding:10px 12px;margin-bottom:8px}
+.tcard{display:flex;align-items:center;gap:10px;--fill:var(--tile);padding:12px}
 .tinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.tname{display:flex;align-items:center;gap:8px}.tname b{font-family:var(--f-title);font-size:18px;line-height:1.2}
 .lvb{font-size:12px;padding:0 6px;border-radius:3px;background:var(--track);color:var(--ink);font-weight:600;white-space:nowrap}
 .btn.tbuy{flex:none;min-width:92px}
 .nw{white-space:nowrap}
 .maxp{flex:none;min-height:40px;padding:0 16px;--edge-c:var(--off-ink);--fill:none;color:var(--off-ink);display:flex;align-items:center;font-family:var(--f-title);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
 /* Mastery: header, tree, card. Chosen = green, available = gold, locked = dim */
-.mhead{flex:none;display:flex;align-items:center;gap:10px}.mlv{font-family:var(--f-title);font-size:26px;line-height:1.2;color:var(--ink);min-width:24px;text-align:center}
+.mhead{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--band)}.mlv{font-family:var(--f-title);font-size:26px;line-height:1.2;color:var(--ink);min-width:24px;text-align:center}
 .mhead .bar>i{background:var(--accent)}
 .mprog{flex:1;min-width:0}.mmeta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);margin-top:4px}
-.mtree{padding:2px 0}
+.mtree{padding:4px 0}
 .mrow{--mc:var(--m-lock);position:relative;display:flex;align-items:center;justify-content:center;height:64px}.mrow.done{--mc:var(--ok)}.mrow.ready{--mc:var(--gold)}
 .mrow::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--mc)}
 .mcon{width:34px;height:2px;background:var(--mc)}
@@ -499,11 +507,14 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .fbtn .f1{display:flex;align-items:center;gap:6px}.fbtn .f2{font-size:13px;color:var(--dim);font-weight:500}.fbtn .ar{color:var(--dim);margin:0 2px}
 .fbtn .fc{display:flex;align-items:center;gap:3px;color:var(--dust)}.fbtn.poor .fc{color:var(--blood)}.fbtn.max{color:var(--dim)}
 .cfrow{flex:none;padding:0 12px}
-.fsel{flex:none;display:flex;gap:12px;padding:12px;--cut:7px;--fill:var(--tile);--edge-c:var(--line)}.fsel>.tile{width:64px;height:64px;flex:none}
+.fsel{flex:none;display:flex;gap:12px;padding:12px;--cut:7px;--fill:linear-gradient(90deg,var(--accent-soft),transparent 70%),var(--panel-solid);--edge-c:var(--accent)}.fsel>.tile{width:64px;height:64px;flex:none}
 .fsel .eqi>b{font-size:17px}.fsel .mst{margin-top:2px;padding:0}
 .fpips{display:flex;gap:4px;margin-top:6px}.fpips i{width:16px;height:6px;background:var(--track);transform:skewX(-20deg)}.fpips i.on{background:var(--dust)}
-.fgo{flex:none;min-height:56px;--edge-c:var(--dust);--fill:color-mix(in srgb,var(--dust) 14%,var(--panel-solid))}.fgo .f1{font-size:17px}
-.frow{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.fgo{flex:none;min-height:52px;--edge-c:var(--dust);--fill:color-mix(in srgb,var(--dust) 14%,var(--panel-solid))}.fgo .f1{font-size:17px}
+.frow{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px}
+/* the gain from Forge / Evolve, green beside the item's main stat */
+.fgain{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:0 6px;font:700 17px/1.4 var(--f-title);color:var(--ok);background:var(--gain-bg);border-radius:3px;vertical-align:2px}
+.fgain.ln{font-size:13px;margin:0 0 0 8px;vertical-align:0}
 .fgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.frow .tile,.fgrid .tile{width:100%}
 .tile.fon{--edge-c:var(--dust);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--dust) 60%,transparent))}
 /* Forge and Evolve buttons (v0.5.5): solid purple while they can be pressed; Evolve: rarity step, fodder row, fodder and swap tiles */
