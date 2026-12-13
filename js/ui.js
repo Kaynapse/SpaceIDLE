@@ -241,16 +241,29 @@ function masteryHtml(p){const m=S.mastery[p],on=p==='shield'?!twoHanded():S.equi
  return `<div class="mhead"><b class="mlv">${m.lvl}</b><div class="mprog"><div class="bar"><i data-mbar="${p}"></i></div>
    <div class="mmeta"><span>${PATHS[p].src} · ${on?'active':'inactive'}</span><span>${next?'Next at '+next:'All unlocked'}</span></div></div></div>
   <div class="scroll mtree">${rows}</div>${card}`;}
-// Forge tab: Forge | Evolve | Recalibrate (the last two come later); the picked item with its Forge pips and the button; pick from what you
-// wear or your bag (the weapon until you pick)
-const ftile=(it,on)=>`<button class="tile${on?' fon':''}" style="--rc:${RAR[it.rar].c}" data-a="fsel" data-id="${it.id}" aria-label="${itemName(it)}${it.forge?' +'+it.forge:''}" aria-pressed="${on}">${tileIn(it,false)}</button>`;
-function forgeHtml(){const it=findItem(R.fsel)||S.equip.weapon,f=it.forge||0,worn=SLOTS.map(s=>S.equip[s.id]).filter(Boolean);
- return `<div class="seg"><button class="on">Forge</button><button class="soon" disabled>Evolve</button><button class="soon" disabled>Recalibrate</button></div>
+// Forge tab: Forge | Evolve | Recalibrate (the last comes later); the picked item with its Forge pips (Forge) or "Rare → Epic" and its fodder
+// (Evolve) and the button; pick from what you wear or your bag (the weapon until you pick). Evolve: tap a fodder tile, then a bag item to swap it in.
+const ftile=(it,on,cls='',a=`data-a="fsel" data-id="${it.id}"`)=>`<button class="tile${on?' fon':''}${cls}" style="--rc:${RAR[it.rar].c}" ${a} aria-label="${itemName(it)}${it.forge?' +'+it.forge:''}" aria-pressed="${on}">${tileIn(it,false)}</button>`;
+const rarName=r=>`<span style="color:${RAR[r].t}">${RAR[r].n}</span>`;
+function evoBtn(it,fod){const top=RAR.length-1;if(it.rar>=top)return `<button class="btn fbtn fgo max" disabled><span class="f1">${RAR[top].n} · max</span></button>`;
+ const [n,d]=EVOLVE.cost[it.rar],p=evoPrice(it,fod),poor=S.dust<p,[,v,fm,sh]=STAT_ROW[SLOT[it.slot].main],a=v(it),b=a*RAR[it.rar+1].m/RAR[it.rar].m,
+  line=SLOT[it.slot].pool.some(k=>!it.lines.some(l=>l.key===k))?' · +1 line':'';
+ return `<button class="btn fbtn fgo${poor?' poor':''}" data-a="evolve" data-id="${it.id}"${poor||fod.length<n?' disabled':''}><span class="f1">Evolve <span class="fc">· ${p<d?`${fmt(d)} − ${fmt(d-p)}`:fmt(d)} ${dustIcon(14)}</span></span>`
+  +`<span class="f2">${fm(a)} <span class="ar">→</span> ${fm(b)} ${sh==='Dmg'?'damage':sh}${line}</span></button>`;}
+function forgeHtml(){const it=findItem(R.fsel)||S.equip.weapon,f=it.forge||0,worn=SLOTS.map(s=>S.equip[s.id]).filter(Boolean),evo=R.fmode==='evolve';
+ const seg=`<div class="seg"><button${evo?'':' class="on"'} data-a="fmode" data-k="forge">Forge</button><button${evo?' class="on"':''} data-a="fmode" data-k="evolve">Evolve</button><button class="soon" disabled>Recalibrate</button></div>`;
+ const fod=evo?evoFodder(it):[],ids=new Set(fod.map(x=>x.id)),n=EVOLVE.cost[it.rar]?.[0]||0,sw=evo&&R.fswap!=null&&R.fswap<n;
+ const fodRow=evo&&n?`<p class="sgrp fodh">Fodder <b${fod.length<n?' class="poor"':''}>${fod.length}/${n}</b></p><div class="fod">`
+  +fod.map((x,i)=>ftile(x,sw&&R.fswap===i,'',`data-a="fswap" data-i="${i}"`)).join('')
+  +Array.from({length:n-fod.length},(_,k)=>`<button class="gap${sw&&R.fswap===fod.length+k?' fon':''}" data-a="fswap" data-i="${fod.length+k}" aria-label="Empty fodder slot"></button>`).join('')+'</div>':'';
+ const bagTile=x=>!evo?ftile(x,x.id===it.id):sw&&evoOk(it,x)&&!ids.has(x.id)?ftile(x,false,' fcan',`data-a="fpick" data-id="${x.id}"`):ftile(x,x.id===it.id,sw||ids.has(x.id)?' ffod':'');
+ return `${seg}
  <div class="fsel">${tileBox(it,'',40)}<div class="eqi"><b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${mainHtml(it)}
-  <div class="fpips" role="img" aria-label="Forge level ${f} of ${FORGE.max}">${Array.from({length:FORGE.max},(_,i)=>`<i${i<f?' class="on"':''}></i>`).join('')}</div></div></div>
- ${forgeBtn(it,'fgo')}
+  ${evo?`<div class="eva">${it.rar<RAR.length-1?`${rarName(it.rar)}<span class="ar">→</span>${rarName(it.rar+1)}`:rarName(it.rar)}</div>`
+   :`<div class="fpips" role="img" aria-label="Forge level ${f} of ${FORGE.max}">${Array.from({length:FORGE.max},(_,i)=>`<i${i<f?' class="on"':''}></i>`).join('')}</div>`}</div></div>
+ ${fodRow}${evo?evoBtn(it,fod):forgeBtn(it,'fgo')}
  <p class="sgrp">Equipped</p><div class="frow">${worn.map(x=>ftile(x,x.id===it.id)).join('')}</div>
- <p class="sgrp">Bag</p><div class="scroll"><div class="fgrid">${S.inv.map(x=>ftile(x,x.id===it.id)).join('')}</div></div>`;}
+ <p class="sgrp">Bag</p><div class="scroll"><div class="fgrid">${S.inv.map(bagTile).join('')}</div></div>`;}
 function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),old=P.querySelector('.scroll');
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';

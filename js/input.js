@@ -15,7 +15,12 @@ function onAction(el){const a=el.dataset.a;
  else if(a==='gearView'){R.gearView=el.dataset.k||null;showTabs();return;}
  else if(a==='salv'){const i=S.inv.findIndex(x=>x.id===el.dataset.id);if(i>=0&&!S.inv[i].locked){salvage(S.inv[i]);S.inv.splice(i,1);}}
  else if(a==='forge'){const it=findItem(el.dataset.id),f=it?.forge||0;if(!it||f>=FORGE.max||S.dust<FORGE.cost[f])return;S.dust-=FORGE.cost[f];it.forge=f+1;play('buy');}
- else if(a==='fsel'){R.fsel=el.dataset.id;dirty();return;}// Compare closes itself once its item is gone (renderGs)
+ else if(a==='fsel'){R.fsel=el.dataset.id;R.fswap=null;dirty();return;}
+ else if(a==='fmode'){R.fmode=el.dataset.k;R.fswap=null;dirty();return;}
+ else if(a==='fswap'){const i=+el.dataset.i;R.fswap=R.fswap===i?null:i;dirty();return;}// tap a fodder tile, then a bag item to swap it in
+ else if(a==='fpick'){const it=findItem(R.fsel)||S.equip.weapon,x=findItem(el.dataset.id),ids=evoFodder(it).map(y=>y.id);
+  if(!x||R.fswap==null||!evoOk(it,x)||ids.includes(x.id))return;ids[R.fswap]=x.id;R.fod={id:it.id,ids:ids.filter(Boolean)};R.fswap=null;dirty();return;}
+ else if(a==='evolve'){const it=findItem(el.dataset.id);if(!it||!evolve(it))return;R.fod=null;R.fswap=null;play('buy');toast(`Evolved: ${itemName(it)}`);}// Compare closes itself once its item is gone (renderGs)
  else if(a==='lock'){const it=findItem(el.dataset.id);if(it){it.locked=!it.locked;if(R.salv)R.salv.delete(it.id);}}
  else if(a==='buyBag'){const c=bagCost();if(S.bagRows>=BAG.maxRows||S.gold<c)return;S.gold-=c;R.spent=(R.spent||0)+c;S.bagRows++;play('buy');toast(`Bag expanded to ${invCap()} slots`);}
  // Gear sheets (ui.js renderGs): slot panel, Compare, Sort & filter, Auto-salvage

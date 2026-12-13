@@ -27,8 +27,7 @@ Current state: Warrior-only prototype. Classes, dungeons and prestige come later
 
 ## Versions and commits
 
-- Fixes, tuning and small additions bump the last digit (v0.4.0 → v0.4.1). A new major system bumps the middle digit (v0.4.x → v0.5). v1.0 is the first release-ready build.
-- A digit never rolls over on its own: after .9 the last number keeps counting without an extra dot (v0.4.9.9 → v0.4.91 → v0.4.92 …) until Martin decides on the next increment (e.g. v0.5.0). No new dot levels.
+- Version numbers count past 9 (v0.5.9 → v0.5.10). A new feature bumps the third number (v0.5.4 → v0.5.5). Small fixes and tweaks add a fourth (v0.5.4 → v0.5.4.1). Milestones (new weapons, the big balance pass) bump the second number (v0.5.x → v0.6.0). v1.0 is the first release-ready build.
 - Small patches. One patch = one commit = one tag (`git tag v0.4.0`). Don't bundle unrelated changes.
 - Commit message: first line `vX.Y.Z: short summary`, then a few lines in plain words on what changed for the player.
 - Update `VERSION` in `js/config.js` (Settings and the service worker read it; without a bump, players are never offered the update) and the version in README.md ("Current build") in the same commit.

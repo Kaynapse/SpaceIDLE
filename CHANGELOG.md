@@ -4,6 +4,13 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.5 (2026-12-13)
+
+- **Build:** Evolve: the Forge tab's Evolve segment raises the picked item one rarity (Common → Uncommon → Rare → Epic, capped at Epic). Cost: Common 1 Common + 15 ✦, Uncommon 2 Uncommons + 80 ✦, Rare 3 Rares + 400 ✦; fodder = bag items of the same slot and rarity, unlocked, used up.
+- **Build:** An evolved item keeps its rolls, Forge level, item level and tier; main stat, substat and lines take the new rarity's values, and it gains one new line at its tier, rolled at most 0.70 (never ★). An evolved Epic is locked, like a dropped one, and never beats a dropped Epic.
+- **Build:** The card shows "Rare → Epic"; a Fodder n/3 row auto-picks the lowest item levels, skipping ★ and forged items. Tap a fodder tile, then a bag item, to swap it (★ and forged allowed). Forged fodder takes 70% of its Forge Stardust off the price. Epics show "Epic · max".
+- **Design:** Forge and Evolve buttons are solid, brighter purple while they can be pressed.
+
 ## v0.5.4 (2026-12-12)
 
 - **Build:** The Forge: a new bottom-nav tab (anvil icon, replaces the first "Soon" slot) with Forge | Evolve | Recalibrate (the last two greyed out). Pick any worn or bag item; each Forge level (+1..+5) adds +4% to its main stat and never fails. Cost 20 / 40 / 80 / 160 / 320 Stardust (620 for +5).

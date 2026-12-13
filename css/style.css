@@ -36,7 +36,7 @@
  --top-h:calc(44px + var(--st));--nav-h:calc(62px + var(--sb));color-scheme:dark;
  --f-title:'Rajdhani','Barlow Condensed','Arial Narrow',sans-serif;--f-body:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
  --bg:#05080f;--panel:rgba(7,14,26,.86);--panel-solid:#070e1a;--tile:rgba(111,230,255,.05);--line:rgba(111,230,255,.35);
- --ink:#e6f6ff;--dim:#8fb3c7;--accent:#6fe6ff;--blood:#ff4d5e;--boss:#9a5bff;--gold:#ffd257;--dust:#c9b8ff;--ok:#5be37a;--sky:#4da3ff;
+ --ink:#e6f6ff;--dim:#8fb3c7;--accent:#6fe6ff;--blood:#ff4d5e;--boss:#9a5bff;--gold:#ffd257;--dust:#c9b8ff;--evo:#7c4dff;--evo-edge:#b99bff;--evo-ink:#ddd0ff;--evo-hi:#f1ebff;--ok:#5be37a;--sky:#4da3ff;
  --edge:linear-gradient(180deg,rgba(111,230,255,.55),rgba(111,230,255,.18));--gold-fill:linear-gradient(180deg,#ffe08a,#f2b93b);--cut:8px;
  --scan:repeating-linear-gradient(0deg,rgba(111,230,255,.035) 0 1px,transparent 1px 3px);
  /* derived tones */
@@ -506,6 +506,14 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .frow{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .fgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.frow .tile,.fgrid .tile{width:100%}
 .tile.fon{--edge-c:var(--dust);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--dust) 60%,transparent))}
+/* Forge and Evolve buttons (v0.5.5): solid purple while they can be pressed; Evolve: rarity step, fodder row, fodder and swap tiles */
+.fgo:not(:disabled),.cfrow .fbtn:not(:disabled){--edge-c:var(--evo-edge);--fill:color-mix(in srgb,var(--evo) 46%,var(--panel-solid))}
+.fgo:not(:disabled) .f2,.cfrow .fbtn:not(:disabled) .f2,.fgo:not(:disabled) .ar,.cfrow .fbtn:not(:disabled) .ar{color:var(--evo-ink)}.fgo:not(:disabled) .fc,.cfrow .fbtn:not(:disabled) .fc{color:var(--evo-hi)}
+.eva{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:600}.eva .ar{color:var(--dim)}
+.fodh{display:flex;justify-content:space-between;align-items:baseline}.fodh b{font-size:13px;color:var(--ink)}.fodh b.poor{color:var(--blood)}
+.fod{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.fod .tile{width:100%}
+.fod .gap{aspect-ratio:1;min-height:44px;padding:0;background:none;border:1px dashed var(--line);opacity:.7}.fod .gap.fon{border-color:var(--dust);opacity:1}
+.tile.ffod{opacity:.4}.tile.fcan{--edge-c:var(--evo-edge)}
 .seg button.soon{color:var(--off-ink);opacity:.6}
 .sbtn2{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;gap:2px}
 .sbtn2 small{font:600 13px var(--f-body);letter-spacing:0;text-transform:none;color:var(--dim);display:flex;gap:8px;align-items:center}

@@ -3396,7 +3396,7 @@ async def test_forge(browser):
     t = await page.evaluate("""(()=>{const q=s=>document.querySelector('#panel '+s);return {title:document.getElementById('sheettitle').textContent,
       seg:[...document.querySelectorAll('#panel .seg button')].map(b=>[b.textContent,b.disabled]),btn:q('.fgo').innerText.replace(/\\s+/g,' '),dis:q('.fgo').disabled,
       pips:document.querySelectorAll('#panel .fpips i').length,worn:document.querySelectorAll('#panel .frow .tile').length,bag:document.querySelectorAll('#panel .fgrid .tile').length}})()""")
-    tab_ok = (t['title'] == 'Forge' and t['seg'] == [['Forge', False], ['Evolve', True], ['Recalibrate', True]] and t['btn'].startswith('Forge +0 → +1 · 20')
+    tab_ok = (t['title'] == 'Forge' and t['seg'] == [['Forge', False], ['Evolve', False], ['Recalibrate', True]] and t['btn'].startswith('Forge +0 → +1 · 20')
               and t['dis'] and t['pips'] == 5 and t['worn'] == 3 and t['bag'] >= 2)
     # forge the weapon to +5 (costs 50/100/200/400/800); +4% main stat per level
     await page.evaluate("S.dust=2000;dirty();")
@@ -3419,9 +3419,70 @@ async def test_forge(browser):
     s2 = await page.evaluate("({gone:!findItem('e'),dust:S.dust,c:salvageDust(findItem('c'))})")
     salv_ok = (s1['forge'] == 2 and s1['dust'] == 1380 - 60 and s1['give'] == 15 + 42 and s1['btn'].startswith('Forge +2 → +3') and s2['gone']
                and s2['dust'] == 1320 + 57 and s2['c'] == 1 and pick.startswith('Epic boots'))
-    check('Forge: v18 → v19 adds Stardust 0 and keeps items (+0); Forge tab (Forge | Evolve | Recalibrate, last two greyed; weapon picked; 5 pips; worn and bag tiles); '
+    check('Forge: v18 → v19 adds Stardust 0 and keeps items (+0); Forge tab (Forge | Evolve | Recalibrate, Recalibrate greyed; weapon picked; 5 pips; worn and bag tiles); '
           'forging costs 20/40/80/160/320, +4% main stat per level, max +5 ("Forged +5"); name and tile show +5; Compare forges too; salvage refunds 70% plus rarity Stardust',
           mig and tab_ok and forge_ok and salv_ok and not errors, errors or dict(m=m, t=t, f=f, pick=pick, s1=s1, s2=s2))
+    await page.context.close()
+
+
+async def test_evolve(browser):
+    """v0.5.5 Evolve: one rarity up (to Epic) for Stardust + same-slot same-rarity fodder; keeps rolls, Forge level and tier; new line rolls <= 0.70;
+    auto-pick skips star, forged, locked and worn items; tap to swap; forged fodder takes 70% of its Forge Stardust off the price; ceiling = dropped Epic."""
+    page, errors = await open_game(browser, STILL)
+
+    async def rtap(page, sel):  # no animation frames here: draw the panel by hand
+        await page.click(sel)
+        await page.evaluate('renderPanel()')
+    r = await page.evaluate("""(()=>{seedRnd(5);const o={};
+      // ceiling: a max-roll Rare evolved to Epic never beats a max-roll dropped Epic (main, substat, every line); the new line stays <= 0.70
+      const mx=(k,rar)=>{const it=makeItem(k,450,rar),sl=SLOT[it.slot];it.main=sl.base*(sl.mainScale==='flat'?1:itemGrowth(450))*RAR[rar].m*(1+MAIN_ROLL);
+        if(sl.subR)it.sub=sl.subR[rar]*(1+MAIN_ROLL);it.lines.forEach(l=>l.roll=1);it.locked=false;return it;};
+      o.ceil=[];for(const k of ['greatsword','blunt','shield','armour','helmet','boots','ring'])for(let t=0;t<20;t++){
+        const a=mx(k,2),e=mx(k,3);S.inv=[a,...[0,1,2].map(()=>Object.assign(makeItem(k,450,2),{lines:[]}))];S.inv.forEach(x=>x.locked=false);S.dust=1e6;R.fod=null;evolve(a);
+        const nl=a.lines[a.lines.length-1],top=l=>lineVal(e,{key:l.key,roll:1,tier:tierAt(450)});
+        o.ceil.push([k,a.rar===3,a.locked,a.main<=e.main*(1+1e-9),a.sub<=e.sub*(1+1e-9),a.lines.length===e.lines.length,nl.roll<=EVOLVE.lineMax,a.lines.every(l=>lineVal(a,l)<=top(l)*(1+1e-9)),lineVal(a,nl)<top(nl)]);}
+      o.bad=o.ceil.filter(c=>c.slice(1).some(v=>!v)).slice(0,3);o.ceil=!o.bad.length;
+      // keeps Forge level, tier, item level and its rolls; main and substat follow the rarity multiplier
+      const b=makeItem('boots',120,1);b.forge=3;b.lines[0].roll=.95;const m0=b.main,s0=b.sub,l0={...b.lines[0]};
+      const f=(id,ilvl,extra={})=>Object.assign(makeItem('boots',ilvl,1),{id,locked:false,lines:[]},extra);
+      S.equip.boots=b;S.inv=[f('hi',90),f('lo',20),f('st',10,{lines:[{key:'hp',roll:.95,tier:1}]}),f('fg',5,{forge:2}),f('lk',1,{locked:true}),f('rr',1,{rar:2}),
+        Object.assign(makeItem('helmet',1,1),{id:'hm'})];R.fod=null;
+      o.pick=evoFodder(b).map(x=>x.id);
+      o.price=[evoPrice(b,evoFodder(b)),EVOLVE.cost[1][1]];
+      // hand pick: the forged boots replace the second fodder; 70% of its 60 Stardust comes off
+      R.fod={id:b.id,ids:['lo','fg']};o.hand=evoFodder(b).map(x=>x.id);o.price2=evoPrice(b,evoFodder(b));
+      S.dust=o.price2-1;o.poor=evolve(b);S.dust=100;o.ok=evolve(b);
+      o.after={rar:b.rar,forge:b.forge,ilvl:b.ilvl,main:b.main/m0,sub:b.sub/s0,l0:b.lines[0].roll===l0.roll&&b.lines[0].key===l0.key,n:b.lines.length,
+        nl:b.lines[1].roll<=.7&&b.lines[1].tier===tierAt(120)&&b.lines[1].key!==l0.key,dust:S.dust,inv:S.inv.map(x=>x.id).sort().join(),locked:b.locked};
+      return o;})()""")
+    a = r['after']
+    logic = (r['ceil'] and r['pick'] == ['lo', 'hi'] and r['price'] == [80, 80] and r['hand'] == ['lo', 'fg'] and r['price2'] == 80 - 42 and not r['poor'] and r['ok']
+             and a['rar'] == 2 and a['forge'] == 3 and a['ilvl'] == 120 and abs(a['main'] - 1.7 / 1.3) < 1e-9 and abs(a['sub'] - 0.005 / 0.004) < 1e-9
+             and a['l0'] and a['n'] == 2 and a['nl'] and a['dust'] == 100 - 38 and a['inv'] == 'hi,hm,lk,rr,st' and not a['locked'])
+    # UI: Evolve segment; Rare -> Epic; fodder row 1/3 with gaps; disabled button; swap by tapping a fodder tile then a bag tile; Epic max
+    await page.evaluate("""(()=>{const w=Object.assign(makeItem('ring',40,2),{id:'R0'});S.equip.ring=w;
+      S.inv=[Object.assign(makeItem('ring',30,2),{id:'R1',locked:false,lines:[]}),Object.assign(makeItem('ring',20,2),{id:'R2',locked:false,lines:[{key:'dmg',roll:.95,tier:1}]})];
+      S.dust=1000;R.fsel='R0';R.fod=null;tab='forge';panelOpen=true;showTabs();renderPanel();})()""")
+    await rtap(page, '#panel .seg [data-k=evolve]')
+    q = """(()=>{const q=s=>document.querySelector('#panel '+s);return {eva:q('.eva')?.textContent,fod:q('.fodh b')?.textContent,poor:!!q('.fodh b.poor'),
+      tiles:[...document.querySelectorAll('#panel .fod .tile')].length,gaps:document.querySelectorAll('#panel .fod .gap').length,btn:q('.fgo').innerText.replace(/\\s+/g,' '),dis:q('.fgo').disabled,
+      dim:[...document.querySelectorAll('#panel .fgrid .tile.ffod')].map(t=>t.dataset.id||t.dataset.a),can:[...document.querySelectorAll('#panel .fgrid .tile.fcan')].map(t=>t.dataset.id),
+      wide:document.documentElement.scrollWidth<=innerWidth}})()"""
+    u1 = await page.evaluate(q)
+    await rtap(page, '#panel .fod .gap')
+    u2 = await page.evaluate(q)
+    await rtap(page, '#panel .fgrid .tile.fcan')
+    u3 = await page.evaluate(q)
+    await page.evaluate("S.inv.push(Object.assign(makeItem('ring',5,2),{id:'R3',locked:false,lines:[]}));renderPanel();")
+    await rtap(page, '#panel .fgo')
+    u4 = await page.evaluate("({rar:findItem('R0').rar,inv:S.inv.length,btn:document.querySelector('#panel .fgo').innerText,dis:document.querySelector('#panel .fgo').disabled,fod:document.querySelectorAll('#panel .fod').length})")
+    ui = (u1['eva'] == 'Rare→Epic' and u1['fod'] == '1/3' and u1['poor'] and u1['tiles'] == 1 and u1['gaps'] == 2 and u1['dis'] and u1['btn'].startswith('Evolve · 400')
+          and u1['btn'].endswith('+1 line') and u1['dim'] == ['R1'] and u1['wide'] and u2['can'] == ['R2'] and u3['fod'] == '2/3' and u3['tiles'] == 2
+          and u4['rar'] == 3 and u4['inv'] == 0 and u4['btn'] == 'Epic · max' and u4['dis'] and u4['fod'] == 0)
+    check('Evolve: one rarity up to Epic for Stardust + same-slot same-rarity fodder (C 1+15, U 2+80, R 3+400); keeps Forge level, tier, rolls; '
+          'main/substat follow the rarity; new line rolls <= 0.70 at the item tier; evolved Epic <= dropped Epic and locked; auto-pick lowest iL, skips star/forged/locked/worn; '
+          'hand pick by tapping fodder then bag tile; forged fodder refunds 70% off the price; UI: segment, Rare→Epic, Fodder n/3 with gaps, button, Epic · max',
+          logic and ui and not errors, errors or dict(r=r, u1=u1, u2=u2, u3=u3, u4=u4))
     await page.context.close()
 
 
@@ -3870,7 +3931,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_evolve, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

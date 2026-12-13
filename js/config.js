@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.4';
+const GAME_NAME='Space IDLE', VERSION='0.5.5';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -280,6 +280,10 @@ const SALVAGE_K=5, SALVAGE_RAR=[1,1.3,1.7,2.3], salvageGold=(ilvl,rar)=>SALVAGE_
 // and salvaging a forged item gives back refund of the Stardust spent on it (rounded down).
 const FORGE={step:0.04,max:5,cost:[20,40,80,160,320],refund:0.7,dust:[1,2,5,15]};
 const forgeSpent=f=>FORGE.cost.slice(0,f).reduce((a,b)=>a+b,0), salvageDust=it=>FORGE.dust[it.rar]+Math.floor(FORGE.refund*forgeSpent(it.forge||0));
+// Evolve (v0.5.5): raise an item one rarity, up to Epic. cost[r] = [fodder items, Stardust] from rarity r; fodder = bag items of the same slot and rarity, used up.
+// The item keeps its rolls, Forge level and tier, takes the new rarity's values and one new bonus line rolled at most lineMax (never ★).
+// Forged fodder takes FORGE.refund of its Forge Stardust off the price (any rest is paid back).
+const EVOLVE={cost:[[1,15],[2,80],[3,400]],lineMax:0.7};
 const itemGrowth=il=>1.08**il, xpNeed=l=>30*1.25**(l-1), mNeed=l=>100*1.15**l;
 // p = effect per level (0.1 = +10%), shown on the Training card as the total so far
 const TRAIN={str:{n:'Strength',d:'+10% damage per level',p:0.1,c0:15,g:1.6},vit:{n:'Vitality',d:'+10% max HP per level',p:0.1,c0:15,g:1.6},
@@ -350,6 +354,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.5',["Evolve: raise an item one rarity, up to Epic, in the Forge tab","Evolving costs Stardust and items of the same slot and rarity","An evolved item keeps its rolls and Forge level and gains a new line","Tap a fodder item to swap it; forged fodder gives Stardust back","Forge and Evolve buttons are now solid purple"]],
  ['0.5.4',["New Forge tab: spend Stardust to raise an item's main stat, up to +5","Salvaging gives Stardust ✦; a forged item gives most of its Stardust back","Forge right from Compare too","Compare shows Power in one small line"]],
  ['0.5.3',["Items now have tiers: gear from each new world is stronger (T2 on Mars, and so on)","A gold ★ marks a top roll on a bonus line","Bonus lines show one decimal, like +4.3% Crit","Compare shows how each stat changes, with one Power number","Gold, XP and drop chance lines are gone; Epics and rolls are tuned to match","Avg item level shows under your hero"]],
  ['0.5.2',["A bigger arena: the empty skills row and the stage arrows are gone; use the Map to change stage","Auto-push is now a small toggle on the stage panel (cyan when on)","Salvage: selected items get a red edge and a ✓ inside the tile"]],

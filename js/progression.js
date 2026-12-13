@@ -15,6 +15,18 @@ function autoSalvHit(it){if(!S.autoSalvR[it.rar])return false;const L=S.autoSalv
  if(L&&!(cur&&it.ilvl<=cur.ilvl-L))return false;return compare(it).score<=UPGRADE_MIN;}
 // Salvaging pays gold and Stardust (salvageDust: by rarity, plus most of what was spent forging it)
 function salvage(it){S.gold+=salvageGold(it.ilvl,it.rar);S.dust+=salvageDust(it);}
+// Evolve: an item's fodder (picked by hand first, then the lowest item levels, skipping ★ and forged items), its price after fodder refunds, and the step
+const evoOk=(it,x)=>x.slot===it.slot&&x.rar===it.rar&&x.id!==it.id&&!x.locked&&S.inv.includes(x);
+function evoFodder(it){const c=EVOLVE.cost[it.rar];if(!c)return[];
+ const hand=(R.fod?.id===it.id?R.fod.ids:[]).map(findItem).filter(x=>x&&evoOk(it,x)),rest=S.inv.filter(x=>evoOk(it,x)&&!hand.includes(x)&&!x.forge&&!hasStar(x)).sort((a,b)=>a.ilvl-b.ilvl);
+ return [...hand,...rest].slice(0,c[0]);}
+const evoRefund=fod=>fod.reduce((a,x)=>a+Math.floor(FORGE.refund*forgeSpent(x.forge||0)),0),evoPrice=(it,fod)=>EVOLVE.cost[it.rar][1]-evoRefund(fod);
+function evolve(it){const c=EVOLVE.cost[it.rar],fod=evoFodder(it);if(!c||fod.length<c[0])return false;const p=evoPrice(it,fod);if(S.dust<p)return false;
+ S.dust-=p;S.inv=S.inv.filter(x=>!fod.includes(x));
+ const sl=SLOT[it.slot],r=it.rar,have=new Set(it.lines.map(l=>l.key)),pool=sl.pool.filter(k=>!have.has(k));
+ it.main*=RAR[r+1].m/RAR[r].m;if(sl.subR)it.sub*=sl.subR[r+1]/sl.subR[r];
+ if(pool.length)it.lines.push({key:pool[Math.random()*pool.length|0],roll:Math.random()*EVOLVE.lineMax,tier:tierAt(it.ilvl)});
+ it.rar=r+1;if(it.rar===RAR.length-1)it.locked=true;return true;}// an evolved Epic is locked, like a dropped one
 function giveItem(it){if(autoSalvHit(it)||(S.inv.length>=invCap()&&it.rar<3)){salvage(it);return false;}it.fresh=true;S.inv.push(it);return true;}// fresh = new, until its card is opened
 function dropItem(i,boss,x,y,n){const it=makeItem(rollKind(),i,rollRarity(boss));
  const kept=giveItem(it);if(kept&&it.rar>=2)toast(' found!',true,`${RAR[it.rar].n} ${KIND_NAME[it.kind]}`,RAR[it.rar].t);lootFx(it,kept,x,y,n);if(panelShown()&&tab==='gear')dirty();}
