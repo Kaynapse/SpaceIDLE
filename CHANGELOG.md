@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.6.1 (2026-12-13)
+
+- **Tuning:** Every stage clear pays 2 Stardust ✦, first clears and farm repeats alike, on stages at most 10 below your best (lower stages pay none, so farming an easy old stage isn't the best source).
+- **Tuning:** Time away pays Stardust: 2 ✦ per stage cleared offline (enemies defeated ÷ 30), within the 24 h cap; at most 36 ✦ an hour. The offline summary shows a Stardust tile next to Gold, and How to play mentions it.
+- **Tuning:** Recalibrate's Stardust cost drops 15% per Upgrade level of the item (+5: 1.75 ✦ per iL instead of 7), so keeping upgraded gear current costs far less than upgrading a new item. Gold cost unchanged.
+
 ## v0.5.6 (2026-12-13)
 
 - **Build:** Recalibrate (Forge tab): raise an item's level to your best stage's item level. The main stat grows like a drop of that level (rings' flat crit damage stays); the substat gains +0.5% per level gained, at most +25% over its rarity's top roll (a weapon's attack speed stays). Rolls, ★ lines, line tiers, Upgrade level, rarity and lock stay. Cost: 7 ✦ per level of gap plus 2 × gap × the item's salvage gold at the new level. Repeatable. The screen shows "iL 40 → 70", green ▲ tags on main stat and substat, and greyed "Calibrated" when the item is at your level.

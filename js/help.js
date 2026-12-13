@@ -15,7 +15,7 @@ const HELP_TOPICS=[
  ['mastery','Mastery','<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
   'Each weapon path levels up as you fight with it; Shield levels up by blocking. At milestones you pick 1 of 2 mutations: Horde (left) for clearing packs, Hunter (right) for bosses. Both Shield picks defend. Resetting picks is free.'],
  ['away','While you are away','<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
-  `Your hero farms your best cleared stage at ${OFFLINE_EFF*100}% speed, for up to ${OFFLINE_CAP_S/3600} hours.`],
+  `Your hero farms your best cleared stage at ${OFFLINE_EFF*100}% speed, for up to ${OFFLINE_CAP_S/3600} hours, and earns ${CLEAR_DUST.dust} Stardust per stage cleared.`],
  ['save','Saving','<path d="M4 4h12.5L20 7.5V20H4zM8 4v5h7V4M8 20v-6h8v6"/>',
   GAME_NAME+' saves on its own, and to your Claude account when cloud save is on. <b>Copy code</b> in Settings backs up your whole save. Before an update changes your save, the old one is kept: <b>Restore previous save</b> in Settings brings it back.']];
 const HELP_HTML=`<div class="shead"><h2>How to play</h2><button class="xbtn" data-a="closeModal" aria-label="Close">${uiIcon('x')}</button></div>

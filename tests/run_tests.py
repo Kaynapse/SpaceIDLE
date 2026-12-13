@@ -479,6 +479,16 @@ async def test_events(browser):
     await page.context.close()
 
 
+async def test_clear_dust(browser):
+    """v0.5.6.1: each stage clear pays CLEAR_DUST.dust ✦ (first clears and farm repeats) on stages at most CLEAR_DUST.range below the best; lower stages pay none."""
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""(()=>{update=()=>{};S.best=30;S.autoPush=false;const pay=i=>{setIdx(i);const d=S.dust;R.clear=true;endStage();return S.dust-d;};
+      return {cfg:[CLEAR_DUST.dust,CLEAR_DUST.range],first:pay(31),best:S.best,farm:pay(25),edge:pay(21),low:pay(20),old:pay(5)};})()""")
+    check('Stardust per clear: +2 ✦ on a first clear and on farm repeats up to 10 below best, none further down',
+          r == {'cfg': [2, 10], 'first': 2, 'best': 31, 'farm': 2, 'edge': 2, 'low': 0, 'old': 0} and not errors, (r, errors))
+    await page.context.close()
+
+
 # Recorded in v0.4.994 at the same seed: [second, who, x, y] of everything that spawned in 30 s on the Earth 4 boss stage
 BOSS_SPAWNS = [[0.05, "boss", 175, 366], [0.65, "grunt", 154, 376], [0.65, "grunt", 173, 372], [0.65, "grunt", 147, 365], [5.85, "grunt", 169, 67], [5.85, "grunt", 196, 65], [5.85, "grunt", 193, 57], [10.85, "brute", 11, 93], [11.7, "brute", 145, 63], [15.5, "grunt", 239, 355], [15.5, "grunt", 218, 330], [15.5, "grunt", 214, 329], [20.85, "rusher", 221, 177], [20.85, "rusher", 224, 187], [20.85, "rusher", 232, 181], [25.85, "grunt", 7, 241], [25.85, "grunt", 27, 227], [25.85, "grunt", 9, 217]]
 
@@ -1737,12 +1747,12 @@ OFFLINE_RUN = """([rar,salvOn])=>{update=()=>{};S.best=14;S.level=10;S.xp=0;S.au
   if(salvOn)for(const s of SLOTS)S.equip[s.id]=makeItem(SLOT[s.id].kinds[0],90,3);// worn gear far above the drops: none is an upgrade
   const i=S.best,st=stats(),sec=5*3600,dps=st.dmg*st.aps*(1+st.crit*(st.critMult-1))*OFFLINE_EFF;
   const kills=Math.floor(Math.min(dps/enemyHp(i),OFFLINE_MAX_TPS)*sec),n=Math.min(Math.round(kills*DROP_CHANCE),60);
-  const g0=S.gold,lv0=S.level,m0=S.mastery[S.equip.weapon.kind].lvl,sv=n*salvageGold(i,rar);
+  const d0=S.dust,g0=S.gold,lv0=S.level,m0=S.mastery[S.equip.weapon.kind].lvl,sv=n*salvageGold(i,rar);
   applyOffline(sec);const tiles=[...document.querySelectorAll('#mcard .stile')].map(t=>[t.querySelector('.sv').textContent,t.querySelector('.sl').textContent]);
   return {tiles,chips:[...document.querySelectorAll('#mcard .rchip')].map(c=>c.textContent),head:document.querySelector('#mcard .offt').textContent,
    line:document.querySelector('#mcard .offh .small').textContent,items:document.querySelector('#mcard .offitems .sgrp').textContent,
    exp:{gold:'+'+fmt(S.gold-g0-(salvOn?sv:0)),lv:'+'+(S.level-lv0),now:S.level,kills:fmt(kills),m:'+'+(S.mastery[S.equip.weapon.kind].lvl-m0),
-    ml:S.mastery[S.equip.weapon.kind].lvl,n,sv:fmt(sv)}}}"""
+    ml:S.mastery[S.equip.weapon.kind].lvl,n,sv:fmt(sv),dust:'+'+fmt(Math.floor(kills/STAGE_THREAT)*2)+' ✦',dd:S.dust-d0,dw:Math.floor(kills/STAGE_THREAT)*2}}}"""
 
 
 async def test_offline_summary(browser):
@@ -1750,10 +1760,10 @@ async def test_offline_summary(browser):
     r = await page.evaluate(OFFLINE_RUN, [2, False])
     e = r['exp']
     ok = (r['head'] == '5h 0m' and r['line'] == 'Farming Earth 2-5 at 65%' and e['n'] > 0
-          and r['tiles'] == [[e['gold'], 'Gold'], [e['lv'], f"Levels (now {e['now']})"], [e['kills'], 'Enemies defeated'],
+          and e['dd'] == e['dw'] > 0 and r['tiles'] == [[e['gold'], 'Gold'], [e['dust'], 'Stardust'], [e['lv'], f"Levels (now {e['now']})"], [e['kills'], 'Enemies defeated'],
                              [e['m'], f"Greatsword mastery (now {e['ml']})"]]
           and r['items'] == f"Items found · {e['n']}" and r['chips'] == [f"{e['n']} Rare"])
-    check('offline summary: time, stage, Gold / Levels / Enemies / Mastery tiles and rarity chips match what was given', ok, r)
+    check('offline summary: time, stage, Gold / Stardust (2 ✦ per 30 enemies) / Levels / Enemies / Mastery tiles and rarity chips match what was given', ok, r)
     await page.click('#mcard [data-a=closeModal]')
     r = await page.evaluate(OFFLINE_RUN, [1, True])
     e = r['exp']
@@ -3476,7 +3486,7 @@ async def test_recalibrate(browser):
     page, errors = await open_game(browser)
     r = await page.evaluate("""(()=>{const o={};S.best=70;S.dust=1e6;S.gold=1e12;
       const b=makeItem('boots',40,2);b.forge=2;b.lines=[{key:'hp',roll:.95,tier:1}];b.locked=false;const m0=b.main,s0=b.sub,l0=JSON.stringify(b.lines),c=recalCost(b);
-      o.cost=c;o.want={d:7*30,g:Math.round(2*30*salvageGold(70,2))};const d0=S.dust;o.ok=recalibrate(b);
+      o.cost=c;o.want={d:Math.ceil(7*30*0.7),g:Math.round(2*30*salvageGold(70,2))};const d0=S.dust;o.ok=recalibrate(b);
       o.b={ilvl:b.ilvl,main:b.main/m0,sub:b.sub/s0,lines:JSON.stringify(b.lines)===l0,forge:b.forge,rar:b.rar,paid:d0-S.dust};
       o.again=recalibrate(b);o.gap=recalGap(b);
       // the substat cap: +25% over the rarity's top roll, however many times
@@ -3484,10 +3494,12 @@ async def test_recalibrate(browser):
       // ring: main flat, substat grows; weapon: damage grows, attack speed stays
       const rg=makeItem('ring',10,1),rm=rg.main,rs=rg.sub;S.best=30;recalibrate(rg);o.ring={main:rg.main===rm,sub:rg.sub/rs};
       const w=makeItem('blunt',10,1),wm=w.main,ws=w.sub;recalibrate(w);o.wep={main:w.main/wm,sub:w.sub===ws};
+      // v0.5.6.1: −15% Stardust per Upgrade level: +5 over 50 iL = ceil(350 × 0.25) = 88, +0 = 350
+      S.best=100;const f5=makeItem('helmet',50,3);f5.forge=5;const f0=makeItem('helmet',50,3);o.f5=[recalCost(f5).d,recalCost(f0).d];
       // too poor: nothing changes
       const p=makeItem('helmet',10,1);S.dust=0;o.poor=recalibrate(p)||p.ilvl!==10;return o;})()""")
     logic = (r['cost'] == r['want'] and r['ok'] and r['b']['ilvl'] == 70 and abs(r['b']['main'] - 1.08 ** 30) < 1e-9 and abs(r['b']['sub'] - 1.15) < 1e-9
-             and r['b']['lines'] and r['b']['forge'] == 2 and r['b']['rar'] == 2 and r['b']['paid'] == 210 and not r['again'] and r['gap'] == 0
+             and r['b']['lines'] and r['b']['forge'] == 2 and r['b']['rar'] == 2 and r['b']['paid'] == 147 and r['f5'] == [88, 350] and not r['again'] and r['gap'] == 0
              and abs(r['cap'] - 1.25) < 1e-9 and r['ring']['main'] and abs(r['ring']['sub'] - 1.1) < 1e-9 and abs(r['wep']['main'] - 1.08 ** 20) < 1e-9 and r['wep']['sub'] and not r['poor'])
     # UI: hub, Recalibrate screen (iL 40 → 70, ▲ on main and substat, button with ✦ and gold), Calibrated after; tab tap goes back to the hub
     await page.evaluate("""(()=>{S.best=70;S.dust=1000;S.gold=1e12;const b=Object.assign(makeItem('armour',40,2),{id:'A0'});S.equip.armour=b;R.fsel='A0';
@@ -3507,7 +3519,7 @@ async def test_recalibrate(browser):
     ui = (hub == 3 and u1['seg'] == 'Recalibrate' and u1['eva'] == 'iL 40→70' and u1['tags'] == 2 and u1['sb'] and u1['btn'].startswith('Recalibrate · 210')
           and not u1['dis'] and u1['wide'] and u2['eva'] == 'iL 70' and u2['tags'] == 0 and u2['btn'] == 'Calibrated' and u2['dis'] and u3['hub'])
     check('Recalibrate: iL to best stage; main × 1.08^gap (ring flat), substat +0.5%/iL up to +25% over top roll (weapon speed stays); keeps lines, Upgrade level, rarity; '
-          'cost 7 ✦/iL + 2 × gap × salvage gold; "Calibrated" at the top; UI: hub boxes, iL 40 → 70, ▲ on main and substat, tab tap returns to the hub',
+          'cost 7 ✦/iL (−15% per Upgrade level) + 2 × gap × salvage gold; "Calibrated" at the top; UI: hub boxes, iL 40 → 70, ▲ on main and substat, tab tap returns to the hub',
           logic and ui and not errors, errors or dict(r=r, hub=hub, u1=u1, u2=u2, u3=u3))
     await page.context.close()
 
@@ -4018,7 +4030,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_evolve, test_recalibrate, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

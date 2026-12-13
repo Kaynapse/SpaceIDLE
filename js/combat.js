@@ -263,7 +263,7 @@ function endStage(){
   if(i>S.best&&!(S.test&&i>S.best+1)){const back=Math.max(0,i-1);if(!up)toast(`You fell at ${stageLabel(i)}. Back to ${stageLabel(back)}, farming until you push again.`);S.autoPush=false;setIdx(back);}
   else{if(!up)toast(`You fell at ${stageLabel(i)}. Restarting the stage.`);resetStage();}// already-cleared stage: no step back
   dirty();}
- else if(R.clear){R.clear=false;const i=stageIdx();cleared(i);if(!isBoss())play('clear');// the boss has its own sound on the kill
+ else if(R.clear){R.clear=false;const i=stageIdx();if(i>=S.best-CLEAR_DUST.range)S.dust+=CLEAR_DUST.dust;cleared(i);if(!isBoss())play('clear');// the boss has its own sound on the kill
   if(isBoss())toast(`${chapterLabel(S.chapter)} boss defeated!`);
   if(S.autoPush&&i+1<=reachIdx())setIdx(i+1);else resetStage();dirty();}}
 

@@ -28,7 +28,7 @@ function evolve(it){const c=EVOLVE.cost[it.rar],fod=evoFodder(it);if(!c||fod.len
  if(pool.length)it.lines.push({key:pool[Math.random()*pool.length|0],roll:Math.random()*EVOLVE.lineMax,tier:tierAt(it.ilvl)});
  it.rar=r+1;if(it.rar===RAR.length-1)it.locked=true;return true;}// an evolved Epic is locked, like a dropped one
 // Recalibrate: the level an item would reach, the cost, the item as it would be after, and the step
-const recalGap=it=>Math.max(0,Math.max(0,S.best)-it.ilvl),recalCost=it=>{const g=recalGap(it),t=it.ilvl+g;return{d:RECAL.dust*g,g:Math.round(RECAL.gold*g*salvageGold(t,it.rar))};};
+const recalGap=it=>Math.max(0,Math.max(0,S.best)-it.ilvl),recalCost=it=>{const g=recalGap(it),t=it.ilvl+g;return{d:Math.ceil(RECAL.dust*g*(1-RECAL.forgeOff*(it.forge||0))),g:Math.round(RECAL.gold*g*salvageGold(t,it.rar))};};
 function recalTo(it){const sl=SLOT[it.slot],g=recalGap(it),t=it.ilvl+g;if(!g)return{...it};
  return{...it,ilvl:t,main:sl.mainScale==='flat'?it.main:it.main*itemGrowth(t)/itemGrowth(it.ilvl),
   sub:sl.subR?Math.max(it.sub,Math.min(it.sub*(1+RECAL.subStep*g),sl.subR[it.rar]*(1+MAIN_ROLL)*(1+RECAL.subCap))):it.sub};}
@@ -43,7 +43,7 @@ function applyOffline(sec){sec=Math.min(sec,OFFLINE_CAP_S);if(sec<60)return;
  const i=Math.max(0,S.best),st=stats(),dps=st.dmg*st.aps*(1+st.crit*(st.critMult-1))*OFFLINE_EFF;
  const threat=Math.floor(Math.min(dps/enemyHp(i),OFFLINE_MAX_TPS)*sec);if(threat<1)return;// each threat pays what one grunt does
  const g=threat*goldFor(i),lv0=S.level,wk=S.equip.weapon.kind,m0={...Object.fromEntries(Object.keys(PATHS).map(p=>[p,S.mastery[p].lvl]))};
- R.quiet=true;S.gold+=g;addXp(threat*xpFor(i));addMastery(wk,threat*4);if(!twoHanded())addMastery('shield',threat*0.5);
+ const dust=Math.floor(threat/STAGE_THREAT)*CLEAR_DUST.dust;R.quiet=true;S.gold+=g;S.dust+=dust;addXp(threat*xpFor(i));addMastery(wk,threat*4);if(!twoHanded())addMastery('shield',threat*0.5);
  const kept=RAR.map(()=>0);let salv=0,salvG=0,salvD=0;const n=Math.min(Math.round(threat*DROP_CHANCE),60);
  for(let k=0;k<n;k++){const it=makeItem(rollKind(),i,rollRarity(false));if(giveItem(it))kept[it.rar]++;else{salv++;salvG+=salvageGold(it.ilvl,it.rar);salvD+=salvageDust(it);}}
  R.quiet=false;const h=Math.floor(sec/3600),mn=Math.floor(sec%3600/60),mg=p=>S.mastery[p].lvl-m0[p];
@@ -52,8 +52,8 @@ function applyOffline(sec){sec=Math.min(sec,OFFLINE_CAP_S);if(sec<60)return;
   +(salv?`<span class="rchip">${salv} salvaged · +${fmt(salvG)} g · +${fmt(salvD)} ✦</span>`:'');
  showModal(`<div class="offh"><p class="sgrp">While you were away</p><h2 class="offt">${h}h ${mn}m</h2>
    <p class="small">Farming ${stageLabel(i)} at ${OFFLINE_EFF*100}%${sec>=OFFLINE_CAP_S?` · ${OFFLINE_CAP_S/3600}h cap reached`:''}</p></div>
-  <div class="sgrid">${tile('+'+fmt(g),'Gold',' gold')}${tile('+'+(S.level-lv0),`Levels (now ${S.level})`)}${tile(fmt(threat),'Enemies defeated')}
-   ${tile('+'+mg(wk),`${PATHS[wk].n} mastery (now ${S.mastery[wk].lvl})${wk!=='shield'&&mg('shield')?` · Shield +${mg('shield')}`:''}`)}</div>
+  <div class="sgrid">${tile('+'+fmt(g),'Gold',' gold')}${tile('+'+fmt(dust)+' ✦','Stardust',' dust')}${tile('+'+(S.level-lv0),`Levels (now ${S.level})`)}${tile(fmt(threat),'Enemies defeated')}
+   ${tile('+'+mg(wk),`${PATHS[wk].n} mastery (now ${S.mastery[wk].lvl})${wk!=='shield'&&mg('shield')?` · Shield +${mg('shield')}`:''}`,' wide')}</div>
   <div class="offitems"><p class="sgrp">Items found · ${n}</p>${n?`<div class="rchips">${chips}</div>`:''}</div>
   <button class="btn gold collect" data-a="closeModal">Collect</button>`,'scard offline','var(--gold)');
  R.hero.hp=stats().hp;resetStage();dirty();}

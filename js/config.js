@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.6';
+const GAME_NAME='Space IDLE', VERSION='0.5.6.1';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -287,7 +287,11 @@ const EVOLVE={cost:[[1,15],[2,80],[3,400]],lineMax:0.7};
 // Recalibrate (v0.5.6): raise an item's level to your best stage (gap = iL gained). The main stat grows like a drop's (itemGrowth; flat main stats
 // stay), the substat by subStep per iL gained, at most subCap over its rarity's top roll (the weapon's attack speed stays). Rolls, ★ lines, tiers,
 // Upgrade level and rarity stay. Cost: dust ✦ per iL of gap + gold × gap × the item's salvage gold at the new level. Repeatable; no Stardust back.
-const RECAL={dust:7,gold:2,subStep:0.005,subCap:0.25};
+// forgeOff: the Stardust part costs this much less per Upgrade level of the item (+5: 1 − 5 × 0.15 = 25%), so keeping upgraded gear current pays.
+const RECAL={dust:7,gold:2,subStep:0.005,subCap:0.25,forgeOff:0.15};
+// Stardust per stage cleared (v0.5.6.1): first clears and farm repeats alike, but only on stages at most range below your best.
+// Offline pays the same per stage: enemies defeated (threat) ÷ STAGE_THREAT stages at your best stage.
+const CLEAR_DUST={dust:2,range:10};
 const itemGrowth=il=>1.08**il, xpNeed=l=>30*1.25**(l-1), mNeed=l=>100*1.15**l;
 // p = effect per level (0.1 = +10%), shown on the Training card as the total so far
 const TRAIN={str:{n:'Strength',d:'+10% damage per level',p:0.1,c0:15,g:1.6},vit:{n:'Vitality',d:'+10% max HP per level',p:0.1,c0:15,g:1.6},
@@ -358,6 +362,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.6.1',["Every stage you clear gives 2 Stardust ✦, on stages up to 10 below your best","Time away gives Stardust too: 2 ✦ per stage cleared, shown in the summary","Recalibrate costs 15% less Stardust per Upgrade level of the item"]],
  ['0.5.6',["Recalibrate: raise an item to your best stage's item level, in the Forge tab","Its main stat and substat grow; rolls, ★ lines, tiers, Upgrade level and rarity stay","Recalibrating costs Stardust and gold, more for a bigger level gap","The Forge tab opens on a hub: Upgrade, Evolve or Recalibrate; tap the tab again to go back","The Forge's +1..+5 step is now called Upgrade"]],
  ['0.5.5.2',["Compare: each line's change sits on its own row, in smaller text","Forge, Evolve and Gear now scroll as one list, so the bag is always reachable"]],
  ['0.5.5.1',["Clearer sections and headers in every menu","Forge and Evolve show the gain next to the item, in green"]],
