@@ -1129,7 +1129,7 @@ async def test_stats_tiles(browser):
       const rows=[...document.querySelectorAll('#panel .statrow')].map(t=>({k:t.dataset.k||null,n:t.querySelector('.stn b').textContent,note:t.querySelector('.stn .small').textContent,
         v:t.querySelector('.sv').textContent,tag:t.tagName}));
       return {g,rows,title:document.getElementById('sheettitle').textContent,power:document.getElementById('power').textContent,want:fmt(powerOf(stats())),
-        line:document.querySelector('.powcard .small'),hint:document.querySelector('#panel .shint').textContent,head:!document.getElementById('shpow').hidden}})()""")
+        line:document.querySelector('.powcard .small'),hint:document.querySelector('#panel .shint'),head:!document.getElementById('shpow').hidden}})()""")
     names = [t['n'] for t in lay['rows']]
     by = {t['n']: t for t in lay['rows']}
     ok = (hero_stats == 0 and lay['title'] == 'Stats' and lay['power'] == lay['want'] and lay['line'] is None and not lay['head']
@@ -1137,7 +1137,7 @@ async def test_stats_tiles(browser):
           and names == ['Damage', 'Attack speed', 'Crit chance', 'Crit damage', 'Max HP', 'Block', 'Armour', 'Regen']
           and all(t['note'] for t in lay['rows']) and by['Crit chance']['note'] == 'cap 75%' and by['Block']['note'] == 'cap 75%' and 'cap 60%' in by['Armour']['note']
           and by['Crit chance']['v'] == '10%' and by['Armour']['v'] == '0%'
-          and lay['hint'] == 'Tap a stat to see where it comes from' and 'DPS' not in await page.inner_text('#panel') and 'oughness' not in await page.inner_text('#panel'))
+          and lay['hint'] is None and 'DPS' not in await page.inner_text('#panel') and 'oughness' not in await page.inner_text('#panel'))
     check('stats sheet: opens from Gear › Stats (Hero has no Stats); Power alone (no note, no DPS or toughness); Offence / Defence rows, '
           'each with a value and a note (caps), Armour; no Utility group or Lifesteal row', ok and not errors, (hero_stats, lay, errors))
 
@@ -1187,11 +1187,11 @@ async def test_training_cards(browser):
     by = {c['k']: c for c in cards}
     gold = 'linear-gradient(rgb(255, 224, 138), rgb(242, 185, 59))'
     ok = ([c['k'] for c in cards] == ['str', 'vit']
-          and by['str']['lv'] == 'Lv 22' and by['str']['line'].startswith('+10% damage per level · now ×12.8')
-          and by['vit']['line'].startswith('+10% max HP per level · now ×1.9')
-          and by['str']['btn']['t'].startswith('▲ ') and not by['str']['btn']['dis'] and by['str']['btn']['bg'] == gold
-          and '×2' in by['vit']['btn']['t'] and by['str']['max'] is None)
-    check('training: cards show the level badge, effect "now ×X", the Breakthrough bar, a gold ▲ buy button and ×2 on a Breakthrough level', ok, cards)
+          and by['str']['lv'] == 'Lv 22' and by['str']['line'] == '×12.8 damage · +10% a level'
+          and by['vit']['line'] == '×1.9 max HP · +10% a level'
+          and by['str']['btn']['t'] == 'Train'+await page.evaluate("fmt(trainCost('str',22))")+' g' and not by['str']['btn']['dis'] and by['str']['btn']['bg'] == gold
+          and by['vit']['btn']['t'].startswith('Breakthrough') and by['str']['max'] is None)
+    check('training: cards show the level badge, the total ×X, the Breakthrough bar, a gold Train button with its cost under it and Breakthrough on a Breakthrough level', ok, cards)
     await page.click('[data-a=train][data-k=str]')
     await page.wait_for_timeout(150)
     after = await page.evaluate("({l:S.training.str,lv:document.querySelector('.tcard[data-k=str] .lvb').textContent})")
@@ -1316,7 +1316,7 @@ async def test_bag_expand(browser):
     await page.wait_for_timeout(150)
     a = await page.evaluate("({gold:S.gold,rows:S.bagRows,cap:invCap(),bar:document.querySelector('.baghead .bagn').innerText,buy:document.querySelector('.grid .buyt').innerText,toast:document.getElementById('toasts').textContent})")
     bought = (r['cap'] == 30 and r['cost'] == 2000 and a['gold'] == 8000 and a['rows'] == 1 and a['cap'] == 35
-              and a['bar'] == 'BAG 9 / 35' and a['buy'] == '▲ +5 SLOTS · 8K G' and 'Bag expanded to 35 slots' in a['toast'])
+              and a['bar'] == 'BAG 9 / 35' and a['buy'] == '+5 SLOTS\n8K g' and 'Bag expanded to 35 slots' in a['toast'])
     check('bag: buying takes the exact cost and adds 5 slots; next row costs 4x',
           bought and r['costs'][-1] == 2000 * 4 ** 9, dict(r=r, a=a))
     # Gear badge: upgrades win (green count); with none, a gold ▲ while a row is affordable; hidden when it isn't
@@ -1655,7 +1655,7 @@ async def test_mastery_tree(browser):
                  20: ('locked', ['locked', 'locked']), 25: ('locked', ['locked', 'locked']), 30: ('locked', ['locked', 'locked'])}
           and [r['lvl'] for r in t['rows']] == ['5', '10', '15', '20', '25', '30']
           and t['chips'] == [{'t': 'Greatsword 17', 'dot': True}, {'t': 'Shield 3', 'dot': False}, {'t': 'Blunt 0', 'dot': False}]
-          and t['lv'] == '17' and t['meta'] == 'From greatsword damage · activeNext at 20'
+          and t['lv'] == '17' and t['meta'] == 'From greatsword damageNext at 20'
           and t['card']['name'] == 'Momentum' and t['card']['sub'] == 'Mastery 10 · pick 1 of 2' and t['card']['desc'] == 'Horde · clears packs' + desc
           and t['card']['btns'] == ['pick:Choose Momentum', 'resetPicks:Reset picks'] and 'avail' in t['card']['cls'])
     check('mastery tree: chosen / not chosen / available / locked per milestone; a waiting pick is preselected with Choose', ok, t)
@@ -3409,7 +3409,7 @@ async def test_forge(browser):
     t = await page.evaluate("""(()=>{const q=s=>document.querySelector('#panel '+s);return {title:document.getElementById('sheettitle').textContent,
       seg:[...document.querySelectorAll('#panel .seg button')].map(b=>[b.textContent,b.disabled]),btn:q('.fgo').innerText.replace(/\\s+/g,' '),dis:q('.fgo').disabled,
       pips:document.querySelectorAll('#panel .fpips i').length,worn:document.querySelectorAll('#panel .frow .tile').length,bag:document.querySelectorAll('#panel .fgrid .tile').length}})()""")
-    tab_ok = (hub == ['Upgrade', 'Evolve', 'Recalibrate'] and t['title'] == 'Forge' and t['seg'] == [['Upgrade', False], ['Evolve', False], ['Recalibrate', False]] and t['btn'].startswith('Upgrade +0 → +1 · 20')
+    tab_ok = (hub == ['Upgrade', 'Evolve', 'Recalibrate'] and t['title'] == 'Forge' and t['seg'] == [['Upgrade', False], ['Evolve', False], ['Recalibrate', False]] and t['btn'].startswith('Upgrade +1 20')
               and t['dis'] and t['pips'] == 5 and t['worn'] == 3 and t['bag'] >= 2)
     # forge the weapon to +5 (costs 50/100/200/400/800); +4% main stat per level
     await page.evaluate("S.dust=2000;dirty();")
@@ -3430,7 +3430,7 @@ async def test_forge(browser):
     s1 = await page.evaluate("({forge:findItem('e').forge,dust:S.dust,give:salvageDust(findItem('e')),btn:document.querySelector('#gsbox [data-a=forge]').innerText.replace(/\\s+/g,' ')})")
     await tap(page, '#gsbox [data-a=salv]')
     s2 = await page.evaluate("({gone:!findItem('e'),dust:S.dust,c:salvageDust(findItem('c'))})")
-    salv_ok = (s1['forge'] == 2 and s1['dust'] == 1380 - 60 and s1['give'] == 15 + 42 and s1['btn'].startswith('Upgrade +2 → +3') and s2['gone']
+    salv_ok = (s1['forge'] == 2 and s1['dust'] == 1380 - 60 and s1['give'] == 15 + 42 and s1['btn'].startswith('Upgrade +3 80') and s2['gone']
                and s2['dust'] == 1320 + 57 and s2['c'] == 1 and pick.startswith('Epic boots'))
     check('Forge: v18 → v19 adds Stardust 0 and keeps items (+0); Forge tab hub, then Upgrade (Upgrade | Evolve | Recalibrate; weapon picked; 5 pips; worn and bag tiles); '
           'upgrading costs 20/40/80/160/320, +4% main stat per level, max +5 ("Upgraded +5"); name and tile show +5; Compare forges too; salvage refunds 70% plus rarity Stardust',
@@ -3472,9 +3472,9 @@ async def test_sections(browser):
     await page.wait_for_timeout(100)
     reach['gear'] = await page.evaluate("""(()=>{const g=document.querySelector('#panel .gall'),d=document.querySelector('#panel .doll').getBoundingClientRect().top;g.scrollTop=200;
       return g.scrollHeight>g.clientHeight&&document.querySelector('#panel .doll').getBoundingClientRect().top<d})()""")
-    ok = (h['hd'] == 'Training' and h['cards'] == h['n'] and st['lists'] == 2 and st['rows'] == 8 and ms
-          and fg['g'] == fg['want'] and fg['fg'] and not fg['f2'] and fg['btn'].startswith('Upgrade +0 → +1') and fg['worn']
-          and ev['g'] == ev['want'] and not ev['f2'] and ev['btn'].startswith('Evolve ·') and ev['ln'] in ('', '+1 line') and cmp and row and reach['forge'] and reach['gear'] and not errors)
+    ok = (h['hd'] is None and h['cards'] == h['n'] and st['lists'] == 2 and st['rows'] == 8 and ms
+          and fg['g'] == fg['want'] and fg['fg'] and not fg['f2'] and fg['btn'] == 'Upgrade +1 20' and fg['worn']
+          and ev['g'] == ev['want'] and not ev['f2'] and ev['btn'].startswith('Evolve ') and ev['ln'] in ('', '+1 line') and cmp and row and reach['forge'] and reach['gear'] and not errors)
     check('sections: Training and Stats rows sit in flat groups under banded headers; Forge/Evolve show the gain in green beside the main stat, '
           'the button shows only level and cost; Compare keeps its gain line, each change and ★ centred on its row; Forge and Gear scroll as one list', ok, (h, st, ms, fg, ev, cmp, row, reach, errors))
     await page.context.close()
@@ -3517,7 +3517,7 @@ async def test_recalibrate(browser):
     await page.click('[data-tab=forge]')
     await page.wait_for_timeout(150)
     u3 = await page.evaluate(q.replace("btn:q('.fgo').innerText.replace(/\\s+/g,' ').trim(),dis:q('.fgo').disabled,", ''))
-    ui = (hub == 3 and u1['seg'] == 'Recalibrate' and u1['eva'] == 'iL 40→70' and u1['tags'] == 2 and u1['sb'] and u1['btn'].startswith('Recalibrate · 210')
+    ui = (hub == 3 and u1['seg'] == 'Recalibrate' and u1['eva'] == 'iL 40→70' and u1['tags'] == 2 and u1['sb'] and u1['btn'].startswith('Recalibrate 210')
           and not u1['dis'] and u1['wide'] and u2['eva'] == 'iL 70' and u2['tags'] == 0 and u2['btn'] == 'Calibrated' and u2['dis'] and u3['hub'])
     check('Recalibrate: iL to best stage; main × 1.08^gap (ring flat), substat +0.5%/iL up to +25% over top roll (weapon speed stays); keeps lines, Upgrade level, rarity; '
           'cost 7 ✦/iL (−15% per Upgrade level) + 2 × gap × salvage gold; "Calibrated" at the top; UI: hub boxes, iL 40 → 70, ▲ on main and substat, tab tap returns to the hub',
@@ -3576,8 +3576,8 @@ async def test_evolve(browser):
     await page.evaluate("S.inv.push(Object.assign(makeItem('ring',5,2),{id:'R3',locked:false,lines:[]}));renderPanel();")
     await rtap(page, '#panel .fgo')
     u4 = await page.evaluate("({rar:findItem('R0').rar,inv:S.inv.length,btn:document.querySelector('#panel .fgo').innerText,dis:document.querySelector('#panel .fgo').disabled,fod:document.querySelectorAll('#panel .fod').length})")
-    ui = (u1['eva'] == 'Rare→Epic+1 line' and u1['fod'] == '1/3' and u1['poor'] and u1['tiles'] == 1 and u1['gaps'] == 2 and u1['dis'] and u1['btn'].startswith('Evolve · 400')
-          and u1['btn'].strip() == 'Evolve · 400' and u1['dim'] == ['R1'] and u1['wide'] and u2['can'] == ['R2'] and u3['fod'] == '2/3' and u3['tiles'] == 2
+    ui = (u1['eva'] == 'Rare→Epic+1 line' and u1['fod'] == '1/3' and u1['poor'] and u1['tiles'] == 1 and u1['gaps'] == 2 and u1['dis'] and u1['btn'].startswith('Evolve 400')
+          and u1['btn'].strip() == 'Evolve 400' and u1['dim'] == ['R1'] and u1['wide'] and u2['can'] == ['R2'] and u3['fod'] == '2/3' and u3['tiles'] == 2
           and u4['rar'] == 3 and u4['inv'] == 0 and u4['btn'] == 'Epic · max' and u4['dis'] and u4['fod'] == 0)
     check('Evolve: one rarity up to Epic for Stardust + same-slot same-rarity fodder (C 1+15, U 2+80, R 3+400); keeps Forge level, tier, rolls; '
           'main/substat follow the rarity; new line rolls <= 0.70 at the item tier; evolved Epic <= dropped Epic and locked; auto-pick lowest iL, skips star/forged/locked/worn; '
@@ -4019,6 +4019,23 @@ async def test_salvage_curve(browser):
     await page.context.close()
 
 
+async def test_declutter(browser):
+    """v0.5.8: number suffixes past Qi, cost buttons (headline over cost), talent points header."""
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""(()=>{update=()=>{};const f=[1.5e18,2.3e19,1e25,9.99e65,1.2e66].map(fmt);
+      S.level=40;S.talents={swift:3};S.gold=1e12;dirty();renderPanel();return {f};})()""")
+    await page.click('[data-tab=hero]')
+    await page.click('[data-k=talents]')
+    await page.wait_for_timeout(200)
+    h = await page.evaluate("""({pts:document.querySelector('.thead .tpill').textContent,next:document.querySelector('.thead>.small').textContent,
+      reset:[...document.querySelectorAll('.treset>span')].map(e=>e.className),tbd:!!document.querySelector('.tbd'),
+      swift:document.querySelector('[data-id=swift] .small').textContent})""")
+    ok = (r['f'] == ['1.50Qi', '23.0Qi', '10.0Sp', '999Vg', '1.20e66'] and h['pts'] == '4 points to spend' and h['next'] == 'next at Lv 45'
+          and h['reset'] == ['ch', 'cc'] and not h['tbd'] and h['swift'] == '+15% attack speed' and not errors)
+    check('declutter: suffixes past Qi (Sp, Vg, then 1.20e66); talents header "4 points to spend · next at Lv 45"; Reset is headline over cost; ranked talent shows its total', ok, (r, h, errors))
+    await page.close()
+
+
 async def test_hero_rework(browser):
     """v0.5.7: Training is Strength and Vitality with Breakthroughs; talents: points by level, tier gates, one capstone, reset cost, stats and
     combat effects; a v19 save's old training gold comes back."""
@@ -4051,7 +4068,7 @@ async def test_hero_rework(browser):
     await tap(page, '[data-a=respec]')
     after = await page.evaluate("({t:S.talents,n:S.respecs,gold:S.gold})")
     check('hero rework: the Talents view ranks a talent, shows locked tiers and what they need, and a free first reset',
-          ui['r'] == 1 and ui['dot'] and ui['locked'] == 5 and ui['need'] == 'needs 5 in Fury' and ui['reset'] == 'Reset · free'
+          ui['r'] == 1 and ui['dot'] and ui['locked'] == 5 and ui['need'] == 'needs 5 in Fury' and ui['reset'] == 'ResetFree'
           and after == {'t': {}, 'n': 1, 'gold': 1e9} and not errors, (ui, after, errors))
     await page.context.close()
     old = {'v': 19, 'build': '0.5.6.1', 'gold': 100, 'dust': 5, 'level': 30, 'xp': 0, 'chapter': 4, 'stage': 2, 'best': 31, 'autoPush': True,
@@ -4077,7 +4094,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.7';
+const GAME_NAME='Space IDLE', VERSION='0.5.8';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -18,6 +18,8 @@ const BLEED_TICK={every:1,px:9};
 // glows at the kill spot for hold s. Epic also flashes the arena (flash s, flashA opacity). At most max in flight;
 // extras skip to the burst. A boss's second drop starts stagger s later, offset units to the side. Salvaged drops fly as a salvC orb and end as gold text.
 const LOOT_FX={max:8,fly:0.45,hold:0.5,flash:0.15,flashA:0.25,arc:18,orbR:3.5,stagger:0.12,offset:10,burstR:16,salvC:'#8a8f99',goldC:'#ffd257'};
+// Big-number suffixes, one per ×1000 (K = 10^3 … Vg = 10^63); past the last one numbers show as 1.23e66
+const NUM_SUFFIX=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qad','Qid','Sxd','Spd','Ocd','Nod','Vg'];
 const STAGES_PER_CHAPTER=10;
 // Stage progress = threat destroyed. Each enemy's threat = its HP compared with a grunt of the same stage (ENEMY_ROLES[role].hp),
 // so area and single-target builds are fair by design. The meter fills from 0 to STAGE_THREAT.
@@ -398,6 +400,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.8',["Cleaner screens: less text, one clear number where there were two","Buttons that cost something show the action, with the cost under it","Talents show how many points you have to spend","Very big numbers keep their short form past Qi (Sx, Sp, Oc and on)"]],
  ['0.5.7',["Training is now Strength and Vitality, with no cap and cheaper levels","Every 10 levels a Breakthrough doubles that stat; Max buys as many levels as you can afford","New Talents in the Hero tab: a point at level 10, then one every 5 levels","Three branches (Fury, Aegis, Fortune), each ending in a choice of two capstones","Haste, Precision and Ferocity became talents; the gold you spent on them comes back","Resetting talents is free the first time, then costs gold"]],
  ['0.5.6.1',["Every stage you clear gives 2 Stardust ✦, on stages up to 10 below your best","Time away gives Stardust too: 2 ✦ per stage cleared, shown in the summary","Recalibrate costs 15% less Stardust per Upgrade level of the item"]],
  ['0.5.6',["Recalibrate: raise an item to your best stage's item level, in the Forge tab","Its main stat and substat grow; rolls, ★ lines, tiers, Upgrade level and rarity stay","Recalibrating costs Stardust and gold, more for a bigger level gap","The Forge tab opens on a hub: Upgrade, Evolve or Recalibrate; tap the tab again to go back","The Forge's +1..+5 step is now called Upgrade"]],

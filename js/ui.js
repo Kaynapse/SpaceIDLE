@@ -3,8 +3,8 @@
 
 // ================= UI =================
 const $=id=>document.getElementById(id);
-function fmt(n){if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));const u=['K','M','B','T','Qa','Qi'];let i=-1;while(n>=1000&&i<u.length-1){n/=1000;i++;}return n.toFixed(n<10?2:n<100?1:0)+u[i];}
-const bagLabel=()=>`+${BAG.row} slots · ${fmt(bagCost()).replace(/(\.\d*?)0+(?=[A-Z])/,'$1').replace(/\.(?=[A-Z])/,'')} g`;// 8.00K -> 8K
+function fmt(n){if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));let i=-1;while(n>=1000&&i<NUM_SUFFIX.length-1){n/=1000;i++;}if(n>=1000)return (n*1000**(i+1)).toExponential(2).replace('+','');return n.toFixed(n<10?2:n<100?1:0)+NUM_SUFFIX[i];}
+const bagLabel=()=>`${fmt(bagCost()).replace(/(\.\d*?)0+(?=[A-Z])/,'$1').replace(/\.(?=[A-Z])/,'')} g`;// 8.00K -> 8K
 function toast(t,top,name,nc){if(R.quiet)return;const box=$(top?'ltoasts':'toasts');while(box.children.length>=3)box.firstChild.remove();const d=document.createElement('div');d.className='toast'+(top?' prize':'');if(top&&nc)d.style.setProperty('--rr',nc);
  if(name){const b=document.createElement('b');b.textContent=name;b.style.color=nc;d.append(b,t);}else d.textContent=t;box.appendChild(d);setTimeout(()=>d.remove(),3000);if(top)placeTopToasts();}
 // Item-found toasts sit at the top of the arena: under the boss banner when one shows, or under the combat strip (HP) when the menu sheet covers the arena
@@ -112,7 +112,7 @@ const evoNext=it=>{const [,v]=STAT_ROW[SLOT[it.slot].main];return it.rar<RAR.len
 const evoLine=it=>it.rar<RAR.length-1&&SLOT[it.slot].pool.some(k=>!it.lines.some(l=>l.key===k));
 function forgeBtn(it,cls=''){const f=it.forge||0;if(f>=FORGE.max)return `<button class="btn fbtn max ${cls}" disabled><span class="f1">Upgraded +${FORGE.max}</span></button>`;
  const c=FORGE.cost[f],poor=S.dust<c,[,v,fm,sh]=STAT_ROW[SLOT[it.slot].main],a=v(it),b=forgeNext(it);
- return `<button class="btn fbtn${poor?' poor':''} ${cls}" data-a="forge" data-id="${it.id}"${poor?' disabled':''}><span class="f1">Upgrade +${f} <span class="ar">→</span> +${f+1} <span class="fc">· ${fmt(c)} ${dustIcon(14)}</span></span>`
+ return `<button class="btn fbtn${poor?' poor':''} ${cls}" data-a="forge" data-id="${it.id}"${poor?' disabled':''}><span class="f1">Upgrade +${f+1}</span><span class="fcost"><span class="fc">${fmt(c)} ${dustIcon(14)}</span></span>`
   +(cls==='fgo'?'':`<span class="f2">${fm(a)} <span class="ar">→</span> ${fm(b)} ${sh==='Dmg'?'damage':sh}</span>`)+'</button>';}
 // Power change as shown: +184 ▲ (green), −3 ▼ (red), 0 (muted)
 function powDelta(d){d=Math.round(d);return d>0?`<b class="up">+${fmt(d)} ▲</b>`:d<0?`<b class="down">−${fmt(-d)} ▼</b>`:'<b class="zero">0</b>';}
@@ -214,33 +214,34 @@ function statRow(k){const s=STAT_T[k],t=statVal(k,stats()),open=R.statOpen===k;
  return `<button class="statrow${open?' open':''}" data-a="stat" data-k="${k}" data-total="${t}" aria-expanded="${open}"><span class="shd"><span class="stn"><b>${s.n}</b><span class="small">${s.note()}</span></span><span class="sv">${s.f(t)}</span></span>${parts}</button>`;}
 const powerHtml=()=>`<div class="powcard"><span class="pwl">Power</span><b class="pwv" id="power">${fmt(powerOf(stats()))}</b></div>`;
 function statsHtml(){return `<div class="gtop"><button class="btn back" data-a="gearView" data-k="">${uiIcon('left')}Equipment</button></div>${powerHtml()}
-  <div class="scroll">${STAT_GROUPS.map(([g,ks])=>`<p class="sgrp">${g}</p><div class="stlist grp">${ks.map(statRow).join('')}</div>`).join('')}
-  <p class="small shint">Tap a stat to see where it comes from</p></div>`;}
+  <div class="scroll">${STAT_GROUPS.map(([g,ks])=>`<p class="sgrp">${g}</p><div class="stlist grp">${ks.map(statRow).join('')}</div>`).join('')}</div>`;}
 const multTxt=x=>x<1000?trim1(x):fmt(x);
+// A cost button's inside: the headline, the cost under it
+const costIn=(h,c)=>`<span class="ch">${h}</span><span class="cc">${c}</span>`;
 // Hero tab › Training: one card per training (level badge, total bonus, the bar to the next Breakthrough, buy and Max buttons).
 // The level that brings a Breakthrough shows ×2 on its button.
 function trainCard(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l),n=Math.floor(l/BRK.every),brk=(l+1)%BRK.every===0,step=l%BRK.every;
  return `<div class="tcard" data-k="${k}"><div class="tinfo"><span class="tname"><b>${t.n}</b><span class="lvb">Lv ${l}</span></span>
-  <span class="small">+${t.p*100}% ${t.stat} per level · <span class="nw">now ×${multTxt(trainMult(k,l))}</span></span>
-  <span class="tbrk"><span class="bar"><i style="width:${step/BRK.every*100}%"></i></span><span class="small">${n?`Breakthrough ${n} · `:''}×${BRK.mult} at Lv ${(n+1)*BRK.every}</span></span></div>
-  <div class="tbtns"><button class="btn buy tbuy${brk?' brk':''}" data-a="train" data-k="${k}" data-cost="${c}" data-label="${brk?'×'+BRK.mult+' ':''}${fmt(c)}">${brk?'×'+BRK.mult+' ':''}${fmt(c)}</button>
+  <span class="small"><span class="nw">×${multTxt(trainMult(k,l))}</span> ${t.stat} · +${t.p*100}% a level</span>
+  <span class="tbrk"><span class="bar"><i style="width:${step/BRK.every*100}%"></i></span><span class="small">×${BRK.mult} at Lv ${(n+1)*BRK.every}</span></span></div>
+  <div class="tbtns"><button class="btn buy tbuy cost${brk?' brk':''}" data-a="train" data-k="${k}" data-cost="${c}" data-label="${fmt(c)} g">${costIn(brk?'Breakthrough':'Train',fmt(c)+' g')}</button>
   <button class="btn tmax" data-a="trainMax" data-k="${k}"${S.gold<c?' disabled':''}>Max</button></div></div>`;}
 // Hero tab › Talents: points (free / earned, the level of the next one) and Reset, the branch bar, then the branch's talents by tier;
 // a locked tier says how many points it needs. Capstones: one of the two.
 const talentNext=()=>Math.max(TALENT_PTS.first,TALENT_PTS.first+TALENT_PTS.every*Math.ceil((S.level-TALENT_PTS.first+1)/TALENT_PTS.every));
 const TAL_TAGS={horde:'Horde · clears packs',hunter:'Hunter · bosses',race:'Race the timer',time:'Stretch the timer',active:'Active play',offline:'Time away'};
-function talentRow(x){const r=S.talents[x.id]||0,open=talentOpen(x),can=canRank(x),cap=x.t===4,sum=Object.entries(x.fx)[0],tot=x.max>1?` · <span class="nw">now ${x.d.match(/^\D?[\d.]+(%| points)?/)[0].replace(/[\d.]+/,m=>trim1(+m*r))}</span>`:'';
+function talentRow(x){const r=S.talents[x.id]||0,open=talentOpen(x),can=canRank(x),cap=x.t===4,sum=Object.entries(x.fx)[0],tot=x.max>1?x.d.replace(/[\d.]+/,m=>trim1(+m*r)):'';
  const lost=cap&&!r&&TALENTS.some(y=>y.b===x.b&&y.t===4&&S.talents[y.id]);
  return `<div class="tcard tal${r?' on':''}${open?'':' locked'}" data-id="${x.id}"><div class="tinfo"><span class="tname"><b>${x.n}</b><span class="lvb">${r}/${x.max}</span></span>
-  <span class="small">${x.d}${x.max>1?' per rank':''}${r&&x.max>1?tot:''}</span>${x.tag?`<span class="ptag ${x.tag==='horde'||x.tag==='hunter'?x.tag:'tt'}">${TAL_TAGS[x.tag]}</span>`:''}</div>
+  <span class="small">${r&&x.max>1?tot:x.d+(x.max>1?' per rank':'')}</span>${x.tag?`<span class="ptag ${x.tag==='horde'||x.tag==='hunter'?x.tag:'tt'}">${TAL_TAGS[x.tag]}</span>`:''}</div>
   ${r>=x.max?'<span class="maxp">'+(cap?'Chosen':'Max')+'</span>':lost?'<span class="maxp">Not chosen</span>':`<button class="btn buy tbuy${can?' gold':''}" data-a="talent" data-id="${x.id}"${can?'':' disabled'}>${cap?'Choose':'+1'}</button>`}</div>`;}
 function talentsHtml(){const b=R.tb||'fury',free=talentFree(),c=respecCost(),sp=talentSpent();
- const head=`<div class="thead"><span><b class="tpts">${free}</b> free · ${talentPts()} earned<span class="small"> · next point at Lv ${talentNext()}</span></span>
-  ${sp?`<button class="btn treset" data-a="respec"${S.gold<c?' disabled':''}>Reset · ${c?fmt(c)+' g':'free'}</button>`:''}</div>`;
+ const head=`<div class="thead"><span class="tpill"><b class="tpts">${free}</b> point${free===1?'':'s'} to spend</span><span class="small">next at Lv ${talentNext()}</span>
+  ${sp?`<button class="btn treset cost" data-a="respec"${S.gold<c?' disabled':''}>${costIn('Reset',c?fmt(c)+' g':'Free')}</button>`:''}</div>`;
  const bseg=`<div class="seg bseg">${Object.entries(BRANCHES).map(([k,v])=>`<button class="${k===b?'on':''}" data-a="tbranch" data-k="${k}">${v.n} ${talentSpent(k)}</button>`).join('')}</div>`;
  const tiers=[1,2,3,4].map(t=>{const L=TALENTS.filter(x=>x.b===b&&x.t===t),need=TALENT_GATE[t]-talentSpent(b);
   return `<p class="sgrp">${t===4?'Capstone · choose one':'Tier '+t}${need>0?` <span class="tneed">needs ${TALENT_GATE[t]} in ${BRANCHES[b].n}</span>`:''}</p><div class="grp">${L.map(talentRow).join('')}</div>`;}).join('');
- return `${head}${bseg}<div class="scroll"><p class="small tbd">${BRANCHES[b].d}</p>${tiers}</div>`;}
+ return `${head}${bseg}<div class="scroll">${tiers}</div>`;}
 // Mastery tab: header, then the tree (a centre line with one row per milestone: level circle, the two mutations left
 // and right as icon nodes), then a card for the selected mutation. Node states: chosen / lost (the other option of a
 // chosen pick) / avail (can be picked now) / locked. With no node tapped yet, a waiting pick's first option is selected.
@@ -256,14 +257,14 @@ function masteryHtml(p){const m=S.mastery[p],on=p==='shield'?!twoHanded():S.equi
   return `<button class="mnode ${st}${isSel?' sel':''}" data-a="mut" data-p="${p}" data-ms="${ms}" data-id="${mu[0]}" aria-label="${mu[1]} (${st})" aria-pressed="${!!isSel}">${mutIcon(mu)}</button>`;};
  const rows=msFor(p).map(ms=>{const [L,Rt]=MUT[p][ms],rs=S.picks[p][ms]?'done':m.lvl>=ms?'ready':'locked';
   return `<div class="mrow ${rs}" data-ms="${ms}">${node(ms,L)}<i class="mcon"></i><span class="mlvl">${ms}</span><i class="mcon"></i>${node(ms,Rt)}</div>`;}).join('');
- let card='<p class="small">Tap a mutation to see what it does.</p>';
+ let card='';
  if(sel){const mu=MUT[p][sel.ms].find(x=>x[0]===sel.id),st=mutState(p,sel.ms,sel.id);
   card=`<div class="mct">${mutIcon(mu)}<b>${mu[1]}</b><span class="small">Mastery ${sel.ms} · ${{avail:'pick 1 of 2',chosen:'chosen',lost:'not chosen',locked:'locked'}[st]}</span></div>
    <div class="mcd">${pickTag(p,sel.ms,sel.id)}${mu[2]}</div>`;
   card=`<div class="mcard ${st}">${card}${st==='avail'||Object.keys(S.picks[p]).length?`<div class="mcb">${st==='avail'?`<button class="btn gold" data-a="pick" data-p="${p}" data-ms="${sel.ms}" data-id="${sel.id}">Choose ${mu[1]}</button>`:''}${Object.keys(S.picks[p]).length?`<button class="btn" data-a="resetPicks" data-p="${p}">Reset picks</button>`:''}</div>`:''}</div>`;}
- else card=`<div class="mcard">${card}</div>`;
+ else card='';
  return `<div class="mhead"><b class="mlv">${m.lvl}</b><div class="mprog"><div class="bar"><i data-mbar="${p}"></i></div>
-   <div class="mmeta"><span>${PATHS[p].src} · ${on?'active':'inactive'}</span><span>${next?'Next at '+next:'All unlocked'}</span></div></div></div>
+   <div class="mmeta"><span>${PATHS[p].src}${on?'':' · inactive'}</span><span>${next?'Next at '+next:'All unlocked'}</span></div></div></div>
   <div class="scroll mtree grp">${rows}</div>${card}`;}
 // Forge tab: a hub of three boxes (Upgrade, Evolve, Recalibrate; tapping the tab again comes back to it), then each screen with the bar
 // Upgrade | Evolve | Recalibrate: the picked item with its Upgrade pips, "Rare → Epic" and its fodder, or "iL 40 → 70", and the button;
@@ -272,11 +273,11 @@ const ftile=(it,on,cls='',a=`data-a="fsel" data-id="${it.id}"`)=>`<button class=
 const rarName=r=>`<span style="color:${RAR[r].t}">${RAR[r].n}</span>`;
 function evoBtn(it,fod){const top=RAR.length-1;if(it.rar>=top)return `<button class="btn fbtn fgo max" disabled><span class="f1">${RAR[top].n} · max</span></button>`;
  const [n,d]=EVOLVE.cost[it.rar],p=evoPrice(it,fod),poor=S.dust<p;
- return `<button class="btn fbtn fgo${poor?' poor':''}" data-a="evolve" data-id="${it.id}"${poor||fod.length<n?' disabled':''}><span class="f1">Evolve <span class="fc">· ${p<d?`${fmt(d)} − ${fmt(d-p)}`:fmt(d)} ${dustIcon(14)}</span></span></button>`;}
+ return `<button class="btn fbtn fgo${poor?' poor':''}" data-a="evolve" data-id="${it.id}"${poor||fod.length<n?' disabled':''}><span class="f1">Evolve</span><span class="fcost"><span class="fc">${p<d?`${fmt(d)} − ${fmt(d-p)}`:fmt(d)} ${dustIcon(14)}</span></span></button>`;}
 const coinIcon=(s=14)=>lineIcon('<circle cx="12" cy="12" r="9"/><path d="M12 8l4 4-4 4-4-4z"/>',s);
 function recalBtn(it){if(!recalGap(it))return '<button class="btn fbtn fgo max" disabled><span class="f1">Calibrated</span></button>';
  const c=recalCost(it),pd=S.dust<c.d,pg=S.gold<c.g;
- return `<button class="btn fbtn fgo${pd||pg?' poor':''}" data-a="recal" data-id="${it.id}"${pd||pg?' disabled':''}><span class="f1">Recalibrate <span class="fc${pd?'':' ok'}">· ${fmt(c.d)} ${dustIcon(14)}</span><span class="fg${pg?' no':''}">· ${fmt(c.g)} ${coinIcon(14)}</span></span></button>`;}
+ return `<button class="btn fbtn fgo${pd||pg?' poor':''}" data-a="recal" data-id="${it.id}"${pd||pg?' disabled':''}><span class="f1">Recalibrate</span><span class="fcost"><span class="fc${pd?'':' ok'}">${fmt(c.d)} ${dustIcon(14)}</span><span class="fg${pg?' no':''}">${fmt(c.g)} ${coinIcon(14)}</span></span></button>`;}
 // Hub boxes: a line icon inside an orbit (planet ring and moon)
 const orbitIcon=inner=>`<svg class="hi" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><ellipse cx="40" cy="40" rx="37" ry="14" transform="rotate(-24 40 40)" opacity=".45"/><circle cx="72" cy="27" r="3" fill="currentColor" stroke="none"/><circle cx="40" cy="40" r="22" opacity=".3"/>${inner}</svg>`;
 const HUB=[['forge','Upgrade','','<path d="M30 46l10-10 10 10M30 36l10-10 10 10"/><path d="M30 54h20"/>'],
@@ -307,16 +308,16 @@ function forgeHtml(){if(!['forge','evolve','recal'].includes(R.fmode))return hub
 function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
- if(tab==='hero')html=segHtml('hero')+(sub==='talents'?talentsHtml():'<div class="scroll"><p class="sgrp">Training</p><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>');
+ if(tab==='hero')html=segHtml('hero')+(sub==='talents'?talentsHtml():'<div class="scroll"><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>');
  else if(tab==='mastery')html=segHtml('mastery')+masteryHtml(sub);
  else if(tab==='forge')html=forgeHtml();
  else if(R.gearView==='stats'&&!R.salv)html=statsHtml();
  else{const salv=!!R.salv,chip=(on,a,k,t,lab='')=>`<button class="chip${on?' on':''}" data-a="${a}" data-k="${k}"${lab?` aria-label="${lab}"`:''}><span>${t}</span></button>`;
   // the bag: Sort & filter (saved), the buy-slots tile last
   const shown=S.inv.filter(it=>S.bagRar[it.rar]&&(S.bagSlot==='all'||it.slot===S.bagSlot)),inv=salv?S.inv:sortItems(shown),hid=S.inv.length-inv.length;
-  const buy=!salv&&S.bagRows<BAG.maxRows?`<button class="tile buyt" data-a="buyBag" data-cost="${bagCost()}" data-label="${bagLabel()}" aria-label="Buy ${BAG.row} bag slots">${bagLabel()}</button>`:'';
+  const buy=!salv&&S.bagRows<BAG.maxRows?`<button class="tile buyt" data-a="buyBag" data-cost="${bagCost()}" data-label="${bagLabel()}" aria-label="Buy ${BAG.row} bag slots">${costIn('+'+BAG.row+' slots',bagLabel())}</button>`:'';
   const grid=inv.length||buy?`<div class="grid">${inv.map(it=>tile(it,salv)).join('')}${buy}</div>`:'';
-  const empty=S.inv.length?'':'<p class="small">Your bag is empty. Gear drops from enemies on main stages; bosses drop more.</p>';
+  const empty=S.inv.length?'':'<p class="small">Bag is empty</p>';
   if(salv){const {list,gold,dust}=salvPicked(),n=list.length;
    html=`<p class="small hint">Tap items to select. Locked items can't be salvaged.</p>
    <div class="chips">${SALV_CHIPS.map(([k,t])=>chip(salvChipOn(k),'salvChip',k,(salvChipOn(k)?'✓ ':'')+t)).join('')}${chip(false,'salvChip','x','Clear')}</div>
@@ -368,7 +369,7 @@ function updateHud(){const st=stats(),h=R.hero;placeTopToasts();$('update').hidd
  gb.textContent=ups||'▲';gb.classList.toggle('okb',!!ups);gb.classList.toggle('goldb',!ups);gb.setAttribute('aria-label',ups?'upgrades in your bag':'more bag space affordable');
  const tm=trainMarker()||talentFree()>0;$('hbadge').hidden=!tm;
  for(const b of document.querySelectorAll('[data-cost]')){const ok=S.gold>=+b.dataset.cost;b.disabled=!ok;b.classList.toggle('afford',ok);
-  const t=(ok?'▲ ':'')+b.dataset.label;if(b.textContent!==t)b.textContent=t;}
+  const c=b.querySelector('.cc'),el=c||b,t=(ok&&!c?'▲ ':'')+b.dataset.label;if(el.textContent!==t)el.textContent=t;}
  for(const b of document.querySelectorAll('[data-mbar]')){const m=S.mastery[b.dataset.mbar];b.style.width=(m.xp/mNeed(m.lvl)*100)+'%';}}
 // Settings › Copy run stats: to the clipboard; where that isn't allowed, a sheet with the text selected to copy by hand
 function copyRunStats(){const t=runStatsText(),hand=()=>{$('settings').classList.remove('show');

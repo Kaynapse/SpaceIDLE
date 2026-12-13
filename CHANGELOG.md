@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.8 (2026-12-13)
+
+- **Build:** Cost buttons show the action centred with the cost under it: Train / Breakthrough, talent Reset, bag slots, Upgrade +N, Evolve, Recalibrate (Compare's Upgrade keeps its stat change as a third line). Affordable buttons no longer add ▲; the gold fill shows it.
+- **Build:** Less text: Training cards read "×13.2 damage · +10% a level" and "×2 at Lv 30"; the Talents header reads "4 points to spend · next at Lv 45"; ranked talents show their total; the branch blurb, the duplicate Training header, the Stats and Mastery tap hints and "· active" on Mastery are gone; an empty bag says "Bag is empty".
+- **Build:** Number suffixes go past Qi: Sx, Sp, Oc, No, Dc, Ud, Dd, Td, Qad, Qid, Sxd, Spd, Ocd, Nod, Vg (10^63); beyond that, 1.23e66.
+
 ## v0.5.7 (2026-12-13)
 
 - **Build:** Training is two cards, Strength (+10% damage per level) and Vitality (+10% max HP per level), with no cap. Level l costs 15 × 1.7^l gold. Every 10 levels a Breakthrough doubles the stat; that level costs 5 times a normal one. Cards show "now ×N", a bar to the next Breakthrough, and a Max button.
