@@ -4042,12 +4042,11 @@ async def test_declutter(browser):
     await page.click('[data-tab=hero]')
     await page.click('[data-k=talents]')
     await page.wait_for_timeout(200)
-    h = await page.evaluate("""({pts:document.querySelector('.thead .tpill').textContent,next:document.querySelector('.thead>.small').textContent,
-      reset:[...document.querySelectorAll('.treset>span')].map(e=>e.className),tbd:!!document.querySelector('.tbd'),
+    h = await page.evaluate("""({pts:document.querySelector('.thead .tl').textContent,reset:document.querySelector('.treset').textContent,tbd:!!document.querySelector('.tbd'),
       swift:document.querySelector('[data-id=swift] .small').textContent})""")
-    ok = (r['f'] == ['1.50Qi', '23.0Qi', '10.0Sp', '999Vg', '1.20e66'] and h['pts'] == '4 points to spend' and h['next'] == 'next at Lv 60'
-          and h['reset'] == ['ch', 'cc'] and not h['tbd'] and h['swift'] == '+8% attack speed' and not errors)
-    check('declutter: suffixes past Qi (Sp, Vg, then 1.20e66); talents header "4 points to spend · next at Lv 60"; Reset is headline over cost; ranked talent shows its total', ok, (r, h, errors))
+    ok = (r['f'] == ['1.50Qi', '23.0Qi', '10.0Sp', '999Vg', '1.20e66'] and h['pts'] == '4 points · next at Lv 60'
+          and h['reset'] == 'Reset' and not h['tbd'] and h['swift'] == '+8% attack speed' and not errors)
+    check('declutter: suffixes past Qi (Sp, Vg, then 1.20e66); talents header "4 points · next at Lv 60" with a Reset link (free first); ranked talent shows its total', ok, (r, h, errors))
     await page.close()
 
 
@@ -4148,11 +4147,11 @@ async def test_hero_rework(browser):
     await tap(page, '.seg [data-k=talents]')
     await tap(page, '[data-a=talent][data-id=swift]')
     ui = await page.evaluate("""({r:S.talents.swift,dot:!!document.querySelector('.seg [data-k=talents] .dot'),locked:document.querySelectorAll('.tcard.tal.locked').length,
-      need:document.querySelector('.tneed')?.textContent,reset:document.querySelector('[data-a=respec]')?.textContent})""")
+      need:[...document.querySelectorAll('.tgate')].map(g=>g.classList.contains('open')?'open':g.textContent),reset:document.querySelector('[data-a=respec]')?.textContent})""")
     await tap(page, '[data-a=respec]')
     after = await page.evaluate("({t:S.talents,n:S.respecs,gold:S.gold})")
-    check('hero rework: the Talents view ranks a talent, shows locked tiers and what they need, and a free first reset',
-          ui['r'] == 1 and ui['dot'] and ui['locked'] == 6 and ui['need'] == 'needs 3 in Fury' and ui['reset'] == 'ResetFree'
+    check('hero rework: the Talents view ranks a talent, shows locked tiers and their gates (3 / 6 / 8 points), and a free first reset',
+          ui['r'] == 1 and ui['dot'] and ui['locked'] == 6 and ui['need'] == ['open', '3', '6', '8'] and ui['reset'] == 'Reset'
           and after == {'t': {}, 'n': 1, 'gold': 1e9} and not errors, (ui, after, errors))
     await page.context.close()
     old = {'v': 19, 'build': '0.5.6.1', 'gold': 100, 'dust': 5, 'level': 30, 'xp': 0, 'chapter': 4, 'stage': 2, 'best': 31, 'autoPush': True,
@@ -4163,6 +4162,25 @@ async def test_hero_rework(browser):
       return {v:S.v,t:S.training,tal:S.talents,back:S.gold-100+now-old}})()""")
     check('v19 → v20: Haste, Precision and Ferocity are refunded; Strength and Vitality keep the levels their gold buys on the new curve, the rest comes back',
           m['v'] == SAVE_V and sorted(m['t']) == ['str', 'vit'] and m['t']['str'] >= 7 and m['tal'] == {} and abs(m['back']) < 1e-6 * max(1, abs(m['back']) + 1e4) and not errors, (m, errors))
+    await page.context.close()
+
+
+async def test_talents_look(browser):
+    """v0.5.12: each branch has its colour, the spine fills with points spent, + only where a point can go, rank diamonds, wide effect cards."""
+    page, errors = await open_game(browser)
+    await page.evaluate("update=()=>{};S.level=98;S.talents={swift:3,keen:2,combo:1,brutal:1,arc:1};R.tb='fury';dirty();")
+    await page.click('[data-tab=hero]')
+    await tap(page, '.seg [data-k=talents]')
+    r = await page.evaluate("""(()=>{const sp=document.querySelector('.tspine'),cs=getComputedStyle(sp),q=s=>[...document.querySelectorAll(s)];
+      return {bc:cs.getPropertyValue('--bc').trim(),want:getComputedStyle(document.documentElement).getPropertyValue('--fury').trim(),fill:sp.style.getPropertyValue('--fillh'),
+       plus:q('.tplus').map(b=>b.dataset.id),pips:q('[data-id=keen] .pips i.on').length,feat:q('.tcard.tal.feat').map(c=>c.dataset.id),
+       gates:q('.tgate.open').length,icons:q('.tcard.tal svg').length}})()""")
+    await tap(page, '.bseg [data-k=aegis]')
+    a = await page.evaluate("getComputedStyle(document.querySelector('.tspine')).getPropertyValue('--bc').trim()===getComputedStyle(document.documentElement).getPropertyValue('--aegis').trim()")
+    ok = (r['bc'] == r['want'] and r['fill'] == '100%' and sorted(r['plus']) == ['brutal', 'expose', 'keen', 'pressure', 'rampage'] and r['pips'] == 2
+          and sorted(r['feat']) == ['arc', 'combo', 'expose', 'rampage'] and r['gates'] == 4 and r['icons'] == 8 and a)
+    check('talents look: branch colour (Fury orange, Aegis cyan), the spine full at 8 points, a + only where a point can go, rank diamonds, '
+          'wide cards for effects and capstones, an icon on every talent', ok and not errors, (r, a, errors))
     await page.context.close()
 
 
@@ -4178,7 +4196,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

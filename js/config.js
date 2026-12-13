@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.11.3';
+const GAME_NAME='Space IDLE', VERSION='0.5.12';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -308,38 +308,38 @@ const trainMult=(k,l)=>(1+TRAIN[k].p*l)*BRK.mult**Math.floor(l/BRK.every);
 // Before v0.5.7 Training had five cards, each level costing c0 × g^l: the save migration refunds that gold (state.js)
 const OLD_TRAIN={str:[15,1.6],vit:[15,1.6],haste:[40,1.9],prec:[30,1.75],fer:[30,1.7]};
 // Talents (v0.5.10): a point at player level TALENT_PTS.first, then one every TALENT_PTS.every levels. Each rank costs one point. Tier t opens
-// after TALENT_GATE[t] points in its branch; tier 4 is the capstone pair: one of the two. fx = what one rank adds:
+// after TALENT_GATE[t] points in its branch; tier 4 is the capstone pair: one of the two. ic = its 24×24 line icon. fx = what one rank adds:
 // aspd, crit, cdmg, hp, armour, block (stats), bossDmg (main hits on bosses, champions, elites), bossCut (less damage from them),
 // rampage (RAMPAGE), jugg (+1% damage per 1% block + armour), combo, arc, expose, barrier, overcharge, unbreak, lucky (TALENT_FX), gold, dust, xp (also mastery XP),
 // offline (offline efficiency, added; the offline kill cap grows by the same factor), away (gold and Stardust from time away), live (gold, XP and Stardust while the game is open).
 const TALENT_PTS={first:10,every:10}, TALENT_GATE=[0,0,3,6,8];
-const BRANCHES={fury:{n:'Fury'},aegis:{n:'Aegis'},fortune:{n:'Fortune'}};
+const BRANCHES={fury:{n:'Fury'},aegis:{n:'Aegis'},fortune:{n:'Fortune'}};// colours: --fury, --aegis, --fortune (style.css)
 // eff marks an effect talent: a new attack or behaviour instead of a stat.
 const TALENTS=[
- {id:'swift',b:'fury',t:1,max:3,n:'Swift Strikes',fx:{aspd:0.08},d:'+8% attack speed'},
- {id:'keen',b:'fury',t:1,max:3,n:'Keen Eye',fx:{crit:0.03},d:'+3% crit chance'},
- {id:'combo',b:'fury',t:2,max:1,n:'Combo',fx:{combo:1},d:'Every 5th attack strikes twice more, at half damage',eff:true},
- {id:'brutal',b:'fury',t:2,max:3,n:'Brutality',fx:{cdmg:0.2},d:'+20% crit damage'},
- {id:'arc',b:'fury',t:3,max:1,n:'Arc',fx:{arc:1},d:'Crits arc lightning to 2 nearby enemies for 40%',eff:true},
- {id:'pressure',b:'fury',t:3,max:2,n:'Pressure',fx:{bossDmg:0.1},d:'+10% damage to bosses, champions and elites'},
- {id:'rampage',b:'fury',t:4,max:1,n:'Rampage',fx:{rampage:1},d:'Each kill: +2% damage for 8 s, up to 25 times',tag:'horde'},
- {id:'expose',b:'fury',t:4,max:1,n:'Expose',fx:{expose:1},d:'Each hit on a boss, champion or elite: it takes +1% damage, up to +60%',tag:'hunter'},
- {id:'tough',b:'aegis',t:1,max:3,n:'Toughness',fx:{hp:0.12},d:'+12% max HP'},
- {id:'plating',b:'aegis',t:1,max:3,n:'Plating',fx:{armour:0.03},d:'+3% armour'},
- {id:'barrier',b:'aegis',t:2,max:1,n:'Barrier',fx:{barrier:1},d:'A shield of 25% max HP, back after 6 s without being hit',eff:true},
- {id:'wall',b:'aegis',t:2,max:3,n:'Shield Wall',fx:{block:0.03},d:'+3% block (with a shield)'},
- {id:'overcharge',b:'aegis',t:3,max:1,n:'Overcharge',fx:{overcharge:1},d:'Damage taken charges a nova; at your max HP it blasts all nearby for 300%',eff:true},
- {id:'firm',b:'aegis',t:3,max:2,n:'Stand Firm',fx:{bossCut:0.08},d:'8% less damage from bosses, champions and elites'},
- {id:'jugg',b:'aegis',t:4,max:1,n:'Juggernaut',fx:{jugg:1},d:'+1% damage per 1% of your block plus armour',tag:'race'},
- {id:'unbreak',b:'aegis',t:4,max:1,n:'Unbreakable',fx:{unbreak:1},d:'Enrage hits you no harder than ×1.5, and each Enrage step gives you +20% damage',tag:'time'},
- {id:'prospect',b:'fortune',t:1,max:3,n:'Prospector',fx:{gold:0.12},d:'+12% gold'},
- {id:'stargaze',b:'fortune',t:1,max:3,n:'Stargazer',fx:{dust:0.15},d:'+15% Stardust from stages'},
- {id:'lucky',b:'fortune',t:2,max:1,n:'Lucky Find',fx:{lucky:1},d:'3% of kills drop a gold cache worth 25 kills',eff:true},
- {id:'scholar',b:'fortune',t:2,max:3,n:'Scholar',fx:{xp:0.1},d:'+10% XP and mastery XP'},
- {id:'night',b:'fortune',t:3,max:2,n:'Night Shift',fx:{offline:0.06},d:'+6 points offline speed'},
- {id:'owl',b:'fortune',t:3,max:2,n:'Night Owl',fx:{away:0.15},d:'+15% gold and Stardust from time away'},
- {id:'daylight',b:'fortune',t:4,max:1,n:'Daylight',fx:{live:0.4},d:'+40% gold, XP and Stardust while the game is open',tag:'active'},
- {id:'moonlight',b:'fortune',t:4,max:1,n:'Moonlight',fx:{offline:0.15},d:'+15 points offline speed',tag:'offline'}];
+ {id:'swift',b:'fury',t:1,max:3,n:'Swift Strikes',fx:{aspd:0.08},d:'+8% attack speed',ic:'<path d="M4 18L14 8M10 6h6v6M4 12l4-4"/>'},
+ {id:'keen',b:'fury',t:1,max:3,n:'Keen Eye',fx:{crit:0.03},d:'+3% crit chance',ic:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'},
+ {id:'combo',b:'fury',t:2,max:1,n:'Combo',fx:{combo:1},d:'Every 5th attack strikes twice more, at half damage',eff:true,ic:'<path d="M5 19L15 9M9 19L19 9M13 19l6-6"/>'},
+ {id:'brutal',b:'fury',t:2,max:3,n:'Brutality',fx:{cdmg:0.2},d:'+20% crit damage',ic:'<path d="M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z"/>'},
+ {id:'arc',b:'fury',t:3,max:1,n:'Arc',fx:{arc:1},d:'Crits arc lightning to 2 nearby enemies for 40%',eff:true,ic:'<path d="M13 2L5 14h6l-2 8 8-12h-6z"/>'},
+ {id:'pressure',b:'fury',t:3,max:2,n:'Pressure',fx:{bossDmg:0.1},d:'+10% damage to bosses, champions and elites',ic:'<path d="M12 3v18M5 10l7-7 7 7"/>'},
+ {id:'rampage',b:'fury',t:4,max:1,n:'Rampage',fx:{rampage:1},d:'Each kill: +2% damage for 8 s, up to 25 times',tag:'horde',ic:'<path d="M4 20c4-2 4-8 8-10s4-6 8-6"/><path d="M14 4h6v6"/>'},
+ {id:'expose',b:'fury',t:4,max:1,n:'Expose',fx:{expose:1},d:'Each hit on a boss, champion or elite: it takes +1% damage, up to +60%',tag:'hunter',ic:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'},
+ {id:'tough',b:'aegis',t:1,max:3,n:'Toughness',fx:{hp:0.12},d:'+12% max HP',ic:'<path d="M12 21s-8-5-8-11a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z"/>'},
+ {id:'plating',b:'aegis',t:1,max:3,n:'Plating',fx:{armour:0.03},d:'+3% armour',ic:'<path d="M4 6h16v6H4zM6 12v6h12v-6"/>'},
+ {id:'barrier',b:'aegis',t:2,max:1,n:'Barrier',fx:{barrier:1},d:'A shield of 25% max HP, back after 6 s without being hit',eff:true,ic:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>'},
+ {id:'wall',b:'aegis',t:2,max:3,n:'Shield Wall',fx:{block:0.03},d:'+3% block (with a shield)',ic:'<path d="M3 8h18M3 14h18M8 8v6M16 8v6M12 14v6M3 20h18M3 4h18"/>'},
+ {id:'overcharge',b:'aegis',t:3,max:1,n:'Overcharge',fx:{overcharge:1},d:'Damage taken charges a nova; at your max HP it blasts all nearby for 300%',eff:true,ic:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>'},
+ {id:'firm',b:'aegis',t:3,max:2,n:'Stand Firm',fx:{bossCut:0.08},d:'8% less damage from bosses, champions and elites',ic:'<path d="M6 21V9l6-6 6 6v12M10 21v-6h4v6"/>'},
+ {id:'jugg',b:'aegis',t:4,max:1,n:'Juggernaut',fx:{jugg:1},d:'+1% damage per 1% of your block plus armour',tag:'race',ic:'<path d="M4 12h4l2-6 4 12 2-6h4"/>'},
+ {id:'unbreak',b:'aegis',t:4,max:1,n:'Unbreakable',fx:{unbreak:1},d:'Enrage hits you no harder than ×1.5, and each Enrage step gives you +20% damage',tag:'time',ic:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'},
+ {id:'prospect',b:'fortune',t:1,max:3,n:'Prospector',fx:{gold:0.12},d:'+12% gold',ic:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 9.5h4.5a1.5 1.5 0 010 3h-3a1.5 1.5 0 000 3H15"/>'},
+ {id:'stargaze',b:'fortune',t:1,max:3,n:'Stargazer',fx:{dust:0.15},d:'+15% Stardust from stages',ic:'<path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z"/>'},
+ {id:'lucky',b:'fortune',t:2,max:1,n:'Lucky Find',fx:{lucky:1},d:'3% of kills drop a gold cache worth 25 kills',eff:true,ic:'<path d="M4 10h16v10H4zM2 6h20v4H2zM12 6v14"/>'},
+ {id:'scholar',b:'fortune',t:2,max:3,n:'Scholar',fx:{xp:0.1},d:'+10% XP and mastery XP',ic:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>'},
+ {id:'night',b:'fortune',t:3,max:2,n:'Night Shift',fx:{offline:0.06},d:'+6 points offline speed',ic:'<path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/>'},
+ {id:'owl',b:'fortune',t:3,max:2,n:'Night Owl',fx:{away:0.15},d:'+15% gold and Stardust from time away',ic:'<circle cx="8" cy="11" r="3"/><circle cx="16" cy="11" r="3"/><path d="M5 5l3 3M19 5l-3 3M12 15v3"/>'},
+ {id:'daylight',b:'fortune',t:4,max:1,n:'Daylight',fx:{live:0.4},d:'+40% gold, XP and Stardust while the game is open',tag:'active',ic:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'},
+ {id:'moonlight',b:'fortune',t:4,max:1,n:'Moonlight',fx:{offline:0.15},d:'+15 points offline speed',tag:'offline',ic:'<path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/><path d="M17 3v4M15 5h4"/>'}];
 // Effect talents: Combo (every nth attack, extra hits at pct), Arc (n nearest enemies within r, pct of the crit), Expose (per hit, max stacks),
 // Barrier (hp share, refills after wait s without a hit), Overcharge (nova radius and damage), Unbreakable (Enrage cap, damage per step), Lucky Find
 const TALENT_FX={combo:{every:5,hits:2,pct:0.5},arc:{n:2,pct:0.4,r:90},expose:{per:0.01,max:60},barrier:{hp:0.25,wait:6},overcharge:{r:90,pct:3},
@@ -422,6 +422,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.12',["Talents have a new look: each branch has its colour (Fury orange, Aegis cyan, Fortune gold)","Every talent has an icon; effect talents and capstones get bigger cards","A line down the side fills up as you spend points in a branch","A small gold + shows where your points can go"]],
  ['0.5.11.3',["Calmer Training: one Train button per stat, with a ×1 / Max switch on top (saved)","Your total bonus is the big number on each card"]],
  ['0.5.11.2',["Calmer Forge: slimmer Upgrade, Evolve and Recalibrate buttons","Quieter Equipped and Bag labels, 6 items a row"]],
  ['0.5.11.1',["Calmer Gear tab: no slot labels, a smaller bag header, 6 items a row","Equip best leads; Stats and Collection are icon buttons beside it","Auto-salvage is now in the Salvage screen","★ shows on an item's lines, not on its tile"]],

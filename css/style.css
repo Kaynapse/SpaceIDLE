@@ -36,7 +36,7 @@
  --top-h:calc(44px + var(--st));--nav-h:calc(62px + var(--sb));color-scheme:dark;
  --f-title:'Rajdhani','Barlow Condensed','Arial Narrow',sans-serif;--f-body:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
  --bg:#05080f;--panel:rgba(7,14,26,.86);--panel-solid:#070e1a;--tile:rgba(111,230,255,.05);--line:rgba(111,230,255,.35);
- --ink:#e6f6ff;--dim:#8fb3c7;--accent:#6fe6ff;--blood:#ff4d5e;--boss:#9a5bff;--gold:#ffd257;--dust:#c9b8ff;--evo:#7c4dff;--evo-edge:#b99bff;--evo-ink:#ddd0ff;--evo-hi:#f1ebff;--ok:#5be37a;--sky:#4da3ff;
+ --ink:#e6f6ff;--dim:#8fb3c7;--accent:#6fe6ff;--blood:#ff4d5e;--boss:#9a5bff;--gold:#ffd257;--dust:#c9b8ff;--evo:#7c4dff;--evo-edge:#b99bff;--evo-ink:#ddd0ff;--evo-hi:#f1ebff;--ok:#5be37a;--fury:#ff8a5c;--aegis:#6fe6ff;--fortune:#ffd257;--sky:#4da3ff;
  --edge:linear-gradient(180deg,rgba(111,230,255,.55),rgba(111,230,255,.18));--gold-fill:linear-gradient(180deg,#ffe08a,#f2b93b);--cut:8px;
  --scan:repeating-linear-gradient(0deg,rgba(111,230,255,.035) 0 1px,transparent 1px 3px);
  /* derived tones */
@@ -562,19 +562,12 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .trc .tname b{font-size:16px}.trc .lvb{background:none;padding:0;color:var(--dim);font-weight:500;font-size:13px}
 .tval{font:700 22px/1.1 var(--f-title);color:var(--ink)}.tval small{font:500 14px var(--f-body);color:var(--dim);margin-left:4px}
 .btn.tbuy.brk{--edge-c:var(--gold)}
-.thead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px}.tpts{color:var(--gold);font-size:18px}
-.btn.treset{flex:none;min-height:44px;font-size:13px}
-.bseg{margin-top:4px}.tbd{margin:8px 0 0}.tneed{color:var(--amber);text-transform:none;letter-spacing:0}
-.tcard.tal.locked .tinfo{opacity:.5}.tcard.tal.on .lvb{background:var(--accent-soft)}.tcard.tal .ptag{margin-top:4px;align-self:flex-start}.ptag.tt{color:var(--gold)}
 /* v0.5.8: cost buttons (headline, cost under it), talent points pill */
 .btn.cost{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
 .btn.cost .ch{font:700 15px var(--f-title);text-transform:uppercase;letter-spacing:.05em}.btn.cost .cc{font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:.9}
 .btn.tbuy.brk .ch{font-size:12px}
 .tile.buyt .ch{display:block}.tile.buyt .cc{display:block;font-size:12px;margin-top:2px;text-transform:none}
-.tpill{display:flex;align-items:baseline;gap:6px;font-weight:600;font-size:15px}.tpill .tpts{font:700 24px/1 var(--f-title)}
-.thead>.small{margin-right:auto}
 .fbtn .fcost{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
-.tcard.tal.eff .tname b{color:var(--accent)}
 /* v0.5.11 Collection */
 .gbtns .btn{min-width:0;padding:0 6px;white-space:nowrap;font-size:14px;letter-spacing:.02em;gap:5px}.gbtns .btn{position:relative}.gbtns .btn .dot{position:absolute;top:6px;right:7px;margin:0}
 .chead{flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:6px 2px 8px}
@@ -591,3 +584,31 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .tro.on{border-color:var(--gold);color:var(--gold);filter:drop-shadow(0 0 6px var(--gold-glow))}
 .trow{display:flex;flex-direction:column;padding:8px 12px;border-top:1px solid var(--hair);opacity:.55}.trow:first-child{border-top:0}.trow.on{opacity:1}.trow.on b{color:var(--gold)}
 .btn.cclaim{flex:none;width:100%;min-height:52px;height:auto;padding:6px;margin-top:8px}
+/* v0.5.12 Talents: branch colour (--bc), a spine that fills with points spent, gate diamonds, paired stat cards, wide effect and capstone cards */
+.thead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:0 4px}
+.thead .tl{font-size:15px;color:var(--dim)}.tpts{font:700 17px var(--f-title);color:var(--gold);margin-right:2px}
+.treset{min-height:44px;padding:0 6px;background:none;border:0;color:var(--dim);font-size:14px;text-decoration:underline;text-underline-offset:3px}.treset:disabled{opacity:.5}
+.bseg button{min-height:40px}.bseg button i{font-style:normal;margin-left:4px;font-weight:500;color:var(--bc)}
+.bseg .fury,.b-fury{--bc:var(--fury)}.bseg .aegis,.b-aegis{--bc:var(--aegis)}.bseg .fortune,.b-fortune{--bc:var(--fortune)}
+.bseg button.on{--edge-c:var(--bc);--fill:color-mix(in srgb,var(--bc) 14%,transparent);color:var(--bc)}
+.tspine{position:relative;padding:4px 0 8px 26px}
+.tspine::before,.tspine::after{content:'';position:absolute;left:9px;top:10px;width:2px}
+.tspine::before{bottom:16px;background:var(--hair)}.tspine::after{height:var(--fillh);background:var(--bc);filter:drop-shadow(0 0 4px var(--bc))}
+.ttier{position:relative;display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.tgate{position:absolute;left:-26px;top:2px;z-index:1;width:20px;height:20px;display:grid;place-items:center;transform:rotate(45deg);background:var(--panel-solid);border:1px solid var(--hair);color:var(--dim);font:700 12px var(--f-title)}
+.tgate b{transform:rotate(-45deg)}.tgate.open{border-color:var(--bc);color:var(--bc)}
+.tpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tcard.tal{flex-direction:column;align-items:stretch;gap:3px;padding:10px 10px 8px;min-height:76px;--cut:7px;--fill:var(--soft);--edge-c:var(--hair)}
+.tcard.tal .tname{gap:7px}.tcard.tal .tname svg{flex:none;color:var(--bc)}.tcard.tal .tname b,.tcard.tal.feat b{font:700 15px/1.15 var(--f-title);color:var(--ink)}
+.tcard.tal .small{line-height:1.25}
+.tcard.tal.on{--edge-c:color-mix(in srgb,var(--bc) 45%,transparent);--fill:color-mix(in srgb,var(--bc) 13%,transparent)}.tcard.tal.on .small{color:var(--ink)}
+.tcard.tal.locked{opacity:.38}.tcard.tal.locked svg{color:var(--dim)}.tcard.tal.lost{opacity:.3}
+.pips{display:inline-flex;gap:4px;margin-top:auto;padding-top:4px}.pips i{width:7px;height:7px;transform:rotate(45deg);border:1px solid var(--dim);opacity:.6}
+.pips i.on{background:var(--bc);border-color:var(--bc);opacity:1}
+.btn.tplus{position:absolute;right:6px;bottom:6px;width:36px;height:36px;min-height:36px;padding:0;--cut:6px;--fill:color-mix(in srgb,var(--gold) 16%,transparent);--edge-c:color-mix(in srgb,var(--gold) 70%,transparent);color:var(--gold);font:600 22px/1 var(--f-title)}
+.tcard.tal.feat{flex-direction:row;align-items:center;gap:12px;min-height:0;padding:10px 12px}
+.tcard.tal.feat .tinfo{gap:2px}.tcard.tal.feat .tk{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--bc);opacity:.85}
+.tdi{flex:none;width:30px;height:30px;margin:0 4px;display:grid;place-items:center;transform:rotate(45deg);border:1px solid color-mix(in srgb,var(--bc) 40%,transparent);color:var(--bc)}
+.tdi svg{transform:rotate(-45deg)}.tcard.tal.feat.on .tdi{background:var(--bc);color:var(--bg);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--bc) 60%,transparent))}
+.tcard.tal.feat .btn.tplus{position:static;flex:none;width:44px;height:44px}
+.tpair .tcard.tal.feat{flex-direction:column;align-items:flex-start}.tpair .tcard.tal.feat .btn.tplus{position:absolute;right:6px;top:6px;width:36px;height:36px}

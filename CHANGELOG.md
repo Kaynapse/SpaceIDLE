@@ -4,6 +4,13 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.12 (2026-12-13)
+
+- **Design:** Talents rebuilt visually. Branch colours (Fury orange, Aegis cyan, Fortune gold) on the branch bar, icons, rank diamonds and learned cards; a line icon on every talent (config.js).
+- **Design:** Stat talents sit in pairs of small cards with rank diamonds; effect talents and capstones get wide cards with a diamond badge that lights up once learned. Learned cards are tinted in the branch colour.
+- **Design:** A spine down the left fills in the branch colour as points go in; its diamonds are the tier gates (3 / 6 / 8) and light up when a tier opens.
+- **Design:** One line on top ("1 point · next at Lv 60") with Reset as a small link; a small gold + only where a point can go now; no Max / Learned buttons.
+
 ## v0.5.11.3 (2026-12-13)
 
 - **Design:** Calmer Training. One Train button per stat (Breakthrough on its level); a ×1 / Max switch on top replaces each card's Max button, and Max buys every level you can afford.
