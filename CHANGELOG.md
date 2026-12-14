@@ -4,6 +4,10 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.18.2 (2026-12-14)
+
+- **Build:** Hold the skill button 0.4 s (SKILL_HOLD) for a tip above it: name, what it does and damage %. Letting go or sliding off hides it without casting; a short tap still casts. No long-press menu or text selection on the button.
+
 ## v0.5.18.1 (2026-12-14)
 
 - **Fix:** Plain toasts sat just above the tabs and hid the Home rows; they now sit at the top of the arena, under the item-found ones. While a menu window is open on a phone they show at the bottom, clear of its header and tabs.

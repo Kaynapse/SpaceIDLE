@@ -13,7 +13,5 @@ One big skill per weapon. It fires on its own when Auto is on (default), or you 
 - Auto switch (same setting as the arena tag).
 - 3 upgrade slots, open at weapon Mastery 10 / 20 / 30 (`SKILL_SLOTS`); empty until Imprints (`anomalies.md`).
 
-## Planned
-
-- v0.5.18.1: hold the skill button for a tip (what it does + damage %); a short tap still casts.
+- Hold the button 0.4 s (`SKILL_HOLD`) for a tip: name, what it does, damage %. Letting go doesn't cast; a short tap does (v0.5.18.2).
 - Later: charging from hits instead of a timer; skills changing with Mastery and Talent picks.

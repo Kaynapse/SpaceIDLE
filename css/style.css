@@ -635,6 +635,10 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .skb .sktm{position:absolute;inset:0;display:grid;place-items:center;font:700 16px/1 var(--f-title);color:var(--ink)}
 .skb:not(.ready){color:var(--dim);--edge-c:var(--line)}.skb:not(.ready) .skic{opacity:.3}
 .skb.ready{color:var(--gold);--edge-c:var(--gold);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--gold) 55%,transparent))}.skb.ready .skr{display:none}
+.skb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Skill tip (v0.5.18.2): held skill button; a toast-style card above it that stays while held */
+.sktip{position:absolute;left:8px;bottom:64px;z-index:3;max-width:220px;display:flex;flex-direction:column;gap:2px;animation:none;pointer-events:none}
+.sktip b{font:700 16px/1.2 var(--f-title)}.sktip span{font-size:13px;line-height:1.25}.sktip small{font-size:13px;color:var(--gold);font-weight:600}
 .mapb.skauto{top:auto;right:auto;left:58px;bottom:10px;width:44px;height:44px;--fill:transparent;--edge-c:transparent}
 .skauto span{font:700 12px/1 var(--f-title);padding:3px 5px;border:1px solid currentColor;border-radius:3px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .skauto:not(.on){color:var(--dim)}

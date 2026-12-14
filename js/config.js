@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.18.1';
+const GAME_NAME='Space IDLE', VERSION='0.5.18.2';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -58,6 +58,7 @@ const RAR=[{n:'Common',c:'#a8a196',t:'#cfc9bf',m:1,w:70},{n:'Uncommon',c:'#4fb86
 const SKILLS={greatsword:{id:'slash',n:'Flying Slash',cd:8,mult:4,speed:230,w:12,range:230,d:'A crescent of energy flies through a line of enemies, hitting each one once.'},
  blunt:{id:'hammer',n:'Falling Hammer',cd:10,mult:6,r:50,fall:0.45,d:'A giant hammer drops on the biggest group and hits everything where it lands.'}};
 const SKILL_SLOTS=[10,20,30];
+const SKILL_HOLD=0.4;// seconds: holding the skill button this long shows its tip instead of casting
 const WEP={greatsword:{n:'Greatsword',aps:1.2,mult:1.25,range:30,twoHand:true},blunt:{n:'Hammer',aps:0.8,mult:1.6,range:26}};
 const twoHanded=()=>!!WEP[S.equip.weapon.kind].twoHand;
 // Bonus lines: each rarity adds one random line (Common none, Epic three); two-handed weapons roll one more. An item stores each line as
@@ -433,6 +434,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.18.2',["Hold the skill button to see what your skill does; a quick tap still fires it"]],
  ['0.5.18.1',["Messages now pop up over the fight instead of over the buttons below it","Home fits more: up to 3 action rows on most phones","The ×1 / Max switch sits next to your HP bar","Training shows the next Breakthrough only when it's close"]],
  ['0.5.18',["Hero › Skills: see what your skill does, its damage and cooldown, and how much of your damage it deals","Turn Auto on or off right on the Skills page","Three upgrade slots for your skill, opening at weapon Mastery 10, 20 and 30"]],
  ['0.5.17.3',["The Map icon's planet ring is no longer cut off"]],

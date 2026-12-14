@@ -1,8 +1,8 @@
 # Roadmap
 
-## Live now: v0.5.18.1 (14 Dec 2026)
+## Live now: v0.5.18.2 (14 Dec 2026)
 
-Warrior only (Greatsword, Hammer + Shield). 8 worlds × 5 chapters × 10 stages (Earth and Mars have art). Systems: auto-combat with director, elites, champions, bosses with Enrage; 6 gear slots with lines and tiers; Forge (Upgrade, Evolve, Recalibrate); Training; Talents; Mastery star chart; Collection; first skills and the Hero › Skills page; map; Home screen with spend rows; offline progress; save codes and cloud save.
+Warrior only (Greatsword, Hammer + Shield). 8 worlds × 5 chapters × 10 stages (Earth and Mars have art). Systems: auto-combat with director, elites, champions, bosses with Enrage; 6 gear slots with lines and tiers; Forge (Upgrade, Evolve, Recalibrate); Training; Talents; Mastery star chart; Collection; first skills, the Hero › Skills page and the hold tip; map; Home screen with spend rows; offline progress; save codes and cloud save.
 
 Git tags from v0.5.5 on may still need pushing from Martin's PC (cloud sessions can't push tags).
 
@@ -10,11 +10,10 @@ Git tags from v0.5.5 on may still need pushing from Martin's PC (cloud sessions 
 
 Version numbers are a plan, not a promise.
 
-1. **v0.5.18.2 Skill hold tip.** Hold the skill button for a basic tip; a short tap still casts.
-2. **v0.5.19 Dark Matter + first anomaly.** Entry resource from bosses (replaces repeat boss loot and the daily limit). Anomaly with 4 twists, Depth ladder, result screen.
-3. **v0.5.20 Imprints.** Anomaly rewards that power skill upgrade slots.
-4. **v0.5.21 Boss twists.** Beaten bosses return inside anomalies with a twist.
-5. **Big balance pass.** One pass over everything in `balance.md`.
+1. **v0.5.19 Dark Matter + first anomaly.** Entry resource from bosses (replaces repeat boss loot and the daily limit). Anomaly with 4 twists, Depth ladder, result screen.
+2. **v0.5.20 Imprints.** Anomaly rewards that power skill upgrade slots.
+3. **v0.5.21 Boss twists.** Beaten bosses return inside anomalies with a twist.
+4. **Big balance pass.** One pass over everything in `balance.md`.
 
 ## Later (not ordered)
 

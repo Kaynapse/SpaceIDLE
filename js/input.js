@@ -10,7 +10,7 @@ function onAction(el){const a=el.dataset.a;
  if(a.startsWith('map')){mapAction(el);return;}// map.js
  if(a==='test'){toggleTest();saveGame();return;}
  if(a==='train'){let n=0;while(n<(S.buyMax?1000:1)&&buyTrain(el.dataset.k))n++;if(n)play('buy');}// ×1 or Max (the switch on top)
- else if(a==='cast'){castSkill();return;}
+ else if(a==='cast'){if(R.skHeld){R.skHeld=false;return;}castSkill();return;}// a hold showed the tip instead
  else if(a==='autoSkill'){S.autoSkill=!S.autoSkill;saveGame();dirty();return;}
  else if(a==='buyMode'){S.buyMax=el.dataset.k==='max';dirty();return;}
  else if(a==='talent'){const x=TALENTS.find(y=>y.id===el.dataset.id);if(!x||!canRank(x))return;S.talents[x.id]=(S.talents[x.id]||0)+1;play('mutation');if(x.t===4)toast(`Capstone chosen: ${x.n}`);}
@@ -108,3 +108,9 @@ $('game').addEventListener('click',e=>{if(e.target===$('game')&&panelOpen&&!WIDE
   if(drag){e.preventDefault();sh.style.transform=`translateY(${Math.max(0,dy)}px)`;}},{passive:false});
  sh.addEventListener('touchend',()=>{if(!drag)return;drag=false;sh.style.transition=sh.style.transform='';if(dy>70)closeSheet();});
  sh.addEventListener('touchcancel',()=>{drag=false;sh.style.transition=sh.style.transform='';});}
+// Skill button (v0.5.18.2): hold it SKILL_HOLD s for a tip (name, what it does, damage) instead of casting; letting go or sliding off hides it
+{const b=$('skb'),tip=$('sktip');let t=0;const off=()=>{clearTimeout(t);tip.hidden=true;};
+ b.addEventListener('pointerdown',()=>{R.skHeld=false;clearTimeout(t);t=setTimeout(()=>{const K=skillOf();if(!K)return;R.skHeld=true;
+  tip.innerHTML=`<b>${K.n}</b><span>${K.d}</span><small>${Math.round(K.mult*100)}% damage</small>`;tip.hidden=false;},SKILL_HOLD*1000);});
+ for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,off);
+ b.addEventListener('contextmenu',e=>e.preventDefault());}// no long-press menu on phones

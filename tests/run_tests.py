@@ -4296,6 +4296,33 @@ async def test_skills_page(browser):
     await page.context.close()
 
 
+async def test_skill_hold_tip(browser):
+    """v0.5.18.2: holding the skill button SKILL_HOLD seconds shows a tip (name, what it does, damage %) and doesn't cast;
+    letting go hides it; a short tap still casts."""
+    page, errors = await open_game(browser)
+    ready = """S.autoSkill=false;R.skills=[];R.skillCd=0;R.enemies=[];spawnEnemy(false,120,150);const e=R.enemies[0];e.hp=e.max=1e12;e.vx=e.vy=0;"""
+    await page.evaluate("update=()=>{};S.equip.weapon=makeItem('greatsword',5,1);" + ready)
+    await page.wait_for_timeout(200)
+    hold = await page.evaluate('SKILL_HOLD')
+    await page.hover('#skb')
+    await page.mouse.down()
+    await page.wait_for_timeout(int(hold * 1000) + 150)
+    held = await page.evaluate("""(()=>{const t=document.getElementById('sktip');return {shown:!!t&&!t.hidden,text:t?t.textContent:'',cd:R.skillCd}})()""")
+    await page.mouse.up()
+    await page.wait_for_timeout(100)
+    after = await page.evaluate("({hidden:document.getElementById('sktip').hidden,cd:R.skillCd,n:R.skills.length})")
+    await page.evaluate(ready)
+    await page.click('#skb')
+    await page.wait_for_timeout(100)
+    tap = await page.evaluate("({cd:R.skillCd>0,hidden:document.getElementById('sktip').hidden})")
+    K = await page.evaluate("[SKILLS.greatsword.n,SKILLS.greatsword.d]")
+    ok = (hold == 0.4 and held['shown'] and K[0] in held['text'] and K[1] in held['text'] and '400% damage' in held['text'] and held['cd'] == 0
+          and after == {'hidden': True, 'cd': 0, 'n': 0} and tap == {'cd': True, 'hidden': True})
+    check('skill hold tip: holding the button 0.4 s shows name, what it does and damage %, without casting; letting go hides it; a short tap casts',
+          ok and not errors, errors or dict(held=held, after=after, tap=tap))
+    await page.context.close()
+
+
 async def test_talents_look(browser):
     """v0.5.12: each branch has its colour, the spine fills with points spent, + only where a point can go, rank diamonds, wide effect cards."""
     page, errors = await open_game(browser)
@@ -4327,7 +4354,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_skills, test_skills_page, test_home, test_home_fit, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_skills, test_skills_page, test_skill_hold_tip, test_home, test_home_fit, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end
