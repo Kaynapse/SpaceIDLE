@@ -458,7 +458,7 @@ async def test_events(browser):
       o.warn=['ring','burst','column','elite'].map(key=>{setIdx(45);R.spawnT=R.eventT=999;R.column=R.elitePack=true;callEvent(key);update(.05);return [EVENTS[key].warn,R.enemies.length,R.pending?R.pending.spots.length:0]});
       DIRECTOR.target=tg;
       o.marks=typeof columnMarks;o.drawn=/pending/.test(draw.toString());setIdx(45);R.pending={key:'ring',t:.3,spots:[{x:120,y:200,role:'grunt'}]};draw();R.pending=null;
-      R.hero.y=GROUND_MID;R.hero.x=ARENA_W/2;const sp=rollEvent({key:'ring',budget:8},99,30).spots,n=sp.length;o.even=sp.every((s,k)=>Math.abs(Math.hypot(s.x-R.hero.x,s.y-R.hero.y)-95)<.01&&Math.abs(((sp[(k+1)%n].a-s.a)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-2*Math.PI/n)<1e-6);
+      R.hero.y=GROUND_MID;R.hero.x=ARENA_W/2;const sp=rollEvent({key:'ring',budget:8},99,30).spots,n=sp.length;o.even=sp.every((s,k)=>Math.abs(Math.hypot(s.x-R.hero.x,s.y-R.hero.y)-EVENTS.ring.radius)<.01&&Math.abs(((sp[(k+1)%n].a-s.a)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-2*Math.PI/n)<1e-6);
       o.inside=true;for(const [x,y] of [[15,70],[ARENA_W-15,70],[ARENA_W/2,ARENA_H-15]]){R.hero.x=x;R.hero.y=y;for(const key of ['ring','burst'])for(const s of rollEvent({key,budget:8},99,30).spots){const r=ENEMY_ROLES[s.role].r;if(s.x<r||s.x>ARENA_W-r||s.y<GROUND_TOP+r||s.y>ARENA_H-r)o.inside=false;}}return o}""")
     check('column: 5-8 enemies of one role enter at one spot on an edge straight away, one after another: rushers every 0.25 s and grunts every 0.45 s',
           not r['bad'] and r['sides'] == 4 and r['roles'] == 2 and not errors, (r['bad'][:3], r, errors))
@@ -481,15 +481,15 @@ async def test_clear_dust(browser):
     await page.context.close()
 
 
-# Recorded in v0.4.994 at the same seed: [second, who, x, y] of everything that spawned in 30 s on the Earth 4 boss stage
-BOSS_SPAWNS = [[0.05, "boss", 175, 366], [0.65, "grunt", 154, 376], [0.65, "grunt", 173, 372], [0.65, "grunt", 147, 365], [5.85, "grunt", 169, 67], [5.85, "grunt", 196, 65], [5.85, "grunt", 193, 57], [10.85, "brute", 11, 93], [11.7, "brute", 145, 63], [15.5, "grunt", 239, 355], [15.5, "grunt", 218, 330], [15.5, "grunt", 214, 329], [20.85, "rusher", 221, 177], [20.85, "rusher", 224, 187], [20.85, "rusher", 232, 181], [25.85, "grunt", 7, 241], [25.85, "grunt", 27, 227], [25.85, "grunt", 9, 217]]
+# Recorded in v0.5.15 (240x230 arena; first recorded in v0.4.994) at the same seed: [second, who, x, y] of everything that spawned in 30 s on the Earth 4 boss stage
+BOSS_SPAWNS = [[0.05, "boss", 175, 216], [0.65, "rusher", 122, 225], [0.65, "rusher", 117, 198], [4.15, "grunt", 216, 127], [5.85, "grunt", 238, 103], [5.85, "grunt", 244, 93], [9.15, "rusher", 7, 150], [10.85, "swarmer", 240, 198], [10.85, "swarmer", 231, 157], [10.85, "swarmer", 219, 171], [15.85, "brute", 94, 205], [16.7, "grunt", 157, 78], [16.7, "grunt", 150, 74], [20.05, "grunt", 31, 217], [20.05, "grunt", 42, 203], [20.05, "grunt", 35, 233], [25.85, "grunt", 226, 128], [25.85, "grunt", 243, 115], [25.85, "grunt", 231, 100]]
 
 
 async def test_boss_spawns(browser):
     page, errors = await open_game(browser, STILL)
     r = await page.evaluate("""()=>{S.autoPush=false;S.best=60;S.equip.weapon.main=1e-9;seedRnd(5);setIdx(39);const out=[],was=spawnEnemy;let t=0;spawnEnemy=(...a)=>{was(...a);const e=R.enemies.at(-1);out.push([+t.toFixed(2),e.boss?'boss':e.role,Math.round(e.x),Math.round(e.y)]);};
       for(let k=0;k<600;k++){t+=.05;R.hero.immune=9;R.bossT=60;update(.05);if(k%100===99){for(const e of R.enemies)if(!e.boss)e.dead=true;R.enemies=R.enemies.filter(e=>!e.dead);}}return out}""")
-    check('boss stages spawn exactly as in v0.4.994 (same seed, same list)', r == BOSS_SPAWNS and not errors, (r, errors))
+    check('boss stages spawn exactly as recorded in v0.5.15 (same seed, same list)', r == BOSS_SPAWNS and not errors, (r, errors))
     await page.context.close()
 
 
@@ -562,7 +562,7 @@ async def test_layout(browser):
                     await page.click('[data-a=salvMode]')
                     await page.click('[data-a=salvChip][data-k=n]')
                 elif sub == 'stats':
-                    await page.click('[data-a=gearView][data-k=stats]')
+                    await edge_view(page, 'stats')
                 elif sub:
                     await page.click(f'.seg [data-k={sub}]')
                 await page.wait_for_timeout(150)
@@ -611,13 +611,13 @@ async def test_layout(browser):
         chk(f'layout {w}x{h}: nothing scrolls sideways', not sideways, sideways)
         if phone:
             sheet = await page.evaluate(RECT, '#sheet')
-            ok = (inside(full) and full['w'] >= w - 20 and full['h'] >= h * 0.45 and inside(sheet) and panel['h'] >= 150
+            ok = (inside(full) and full['w'] >= w - 20 and full['h'] >= h * 0.38 and inside(sheet) and panel['h'] >= 150
                   and inside(nav) and nav['b'] >= h - 1 and sheet['b'] <= nav['t'] + 0.5)
-            chk(f'layout {w}x{h}: arena fills the screen; the menu sheet fits above the nav',
+            chk(f'layout {w}x{h}: arena fills the top of the screen; the menu sheet fits above the nav',
                   ok, dict(full=full, sheet=sheet, panel=panel, nav=nav))
         else:
             side = arena['r'] <= panel['l'] and arena['t'] < panel['b'] and panel['t'] < arena['b']
-            chk(f'layout {w}x{h}: arena fully visible, arena and panel side by side', inside(arena) and side and arena['h'] >= 500,
+            chk(f'layout {w}x{h}: arena fully visible, arena and panel side by side', inside(arena) and side and arena['h'] >= 400,
                   (arena, panel))
         await ctx.close()
         return found
@@ -690,7 +690,7 @@ async def test_training_marker(browser):
     shown = await badge()
     await page.click('[data-tab=hero]')
     await page.wait_for_timeout(250)
-    gold_btns = await page.evaluate("document.querySelectorAll('.buy.afford').length")
+    gold_btns = await page.evaluate("document.querySelectorAll('#panel .buy.afford').length")
     cleared = not await badge()
     await page.click('[data-tab=gear]')
     await gold(25)  # more gold, nothing new affordable (level 1 costs 15 x 1.7 = 25.5)
@@ -802,7 +802,7 @@ async def test_gear_grid(browser):
        order:[y('.doll'),y('.gbtns'),y('.baghead'),y('#panel .grid')],
        bag:document.querySelector('.baghead').innerText.replace(/\\s+/g,' '),auto:!!document.querySelector('.baghead [data-a=gsAuto]'),
        sort:!!document.querySelector('.baghead [data-a=gsSort]'),salv:!!document.querySelector('.baghead [data-a=salvMode]'),
-       best:!!document.querySelector('.gbtns [data-a=equipBest]:not(.none)'),stats:!!document.querySelector('.gbtns .ic[data-a=gearView][data-k=stats][aria-label=Stats]')&&!!document.querySelector('.gbtns .ic[data-k=codex][aria-label=Collection]'),
+       best:!!document.querySelector('.gbtns [data-a=equipBest]:not(.none)'),stats:!document.querySelector('#panel [data-a=gearView][data-k=stats]')&&!!document.querySelector('#frame [data-a=gearView][data-k=stats][aria-label=Stats]')&&!!document.querySelector('#frame [data-k=codex][aria-label=Collection]'),
        last:document.querySelector('#panel .grid>:last-child').className,first:document.querySelector('#panel .grid .tile').dataset.id,
        badge:document.getElementById('gbadge').textContent,green:document.getElementById('gbadge').classList.contains('okb'),badgeOn:!document.getElementById('gbadge').hidden}}""")
     top_ok = (all(top['left']) and all(top['right']) and top['labels'] == []
@@ -838,7 +838,7 @@ async def test_gear_grid(browser):
     filt_ok = (sorted(filt['ids']) == ['R1', 'U2'] and filt['note'] == '7 items hidden by Sort & filter' and filt['saved'] == ['ilvl', 'offhand', 'false,true,true,true'])
     ok = (tiles_ok and top_ok and order == sorted(order, reverse=True) and filt_ok and closed is None
           and auto == [[True, False, False, False], 5, 'Common · 5+ below', 'true'] and held and held[0] == '2H HELD' and 'grayscale' in held[1] and no_badge)
-    check('gear tab: no stat strip, Power in the header; doll (no slot labels), Equip best (hidden with nothing better) + Stats and Collection icons, bag header (Auto-salvage in the Salvage screen), bag in that order; slots open the slot panel, tiles open Compare; '
+    check('gear tab: no stat strip, Power in the header; doll (no slot labels), Equip best (hidden with nothing better; Stats and Collection sit on the arena edge), bag header (Auto-salvage in the Salvage screen), bag in that order; slots open the slot panel, tiles open Compare; '
           'Sort & filter (Item level, slot and rarity filters, "n hidden") and Auto-salvage sheets work and save; "2H held" with a two-hander',
           ok and not errors, errors or dict(top={k:v for k,v in top.items() if k!='left' and k!='right'}, order=order, filt=filt, closed=closed, auto=auto, held=held, no_badge=no_badge))
     await page.context.close()
@@ -1188,7 +1188,7 @@ async def test_training_cards(browser):
           and by['str']['btn']['t'] == 'Train'+await page.evaluate("fmt(trainCost('str',22))")+' g' and not by['str']['btn']['dis'] and by['str']['btn']['bg'] == gold
           and by['vit']['btn']['t'].startswith('Breakthrough') and by['str']['max'] is None)
     check('training: cards show an icon, the level, the total ×X as the lead number, the Breakthrough bar, a gold Train button with its cost under it and Breakthrough on a Breakthrough level', ok, cards)
-    await page.click('[data-a=train][data-k=str]')
+    await page.click('#panel [data-a=train][data-k=str]')
     await page.wait_for_timeout(150)
     after = await page.evaluate("({l:S.training.str,lv:document.querySelector('.tcard[data-k=str] .lvb').textContent})")
     check('training: buying from a card levels up and redraws it', after == {'l': 23, 'lv': 'Lv 23'} and not errors, (after, errors))
@@ -1198,7 +1198,7 @@ async def test_training_cards(browser):
     await page.click('.tsw [data-a=buyMode][data-k=max]')
     await page.wait_for_timeout(150)
     mx = await page.evaluate("({on:document.querySelector('.tsw [data-k=max]').classList.contains('on'),save:S.buyMax,head:document.querySelector('.tcard[data-k=str] .tbuy .ch').textContent,n:document.querySelectorAll('.tcard .tbuy').length})")
-    await page.click('[data-a=train][data-k=str]')
+    await page.click('#panel [data-a=train][data-k=str]')
     await page.wait_for_timeout(150)
     mx['l'] = await page.evaluate('S.training.str')
     check('training: a ×1 / Max switch on top (saved); on Max one Train button buys every level you can afford',
@@ -1910,7 +1910,7 @@ async def test_sound_hooks(browser):
     await page.wait_for_function("__played.includes('hit')&&__played.includes('kill')", timeout=15000)
     await page.evaluate("__played.length=0;update=()=>{};S.gold=1e9")
     await page.click('[data-tab=hero]')
-    await page.click('[data-a=train][data-k=str]')
+    await page.click('#panel [data-a=train][data-k=str]')
     await page.evaluate("S.mastery.greatsword.lvl=5;S.equip.weapon=makeItem('greatsword',0,0);dirty();")
     await page.click('[data-tab=mastery]')
     await page.click('.mcard [data-a=pick]')
@@ -2800,12 +2800,16 @@ async def test_world_boss(browser):
 
 
 # A mid-game hero with fixed numbers (level 30, training 10, Rare gear with lines, picks at 5 and 15): GEAR.gs or GEAR.blunt
-# Gear › Stats: open it from the Gear tab's Stats button; STAT_ROWS reads its rows as {name: value}
+# Stats / Cards on the arena edge open that view in Gear (from Home: menus closed)
+async def edge_view(page, k):
+    await page.evaluate("tab='hero';panelOpen=false;R.gs=null;showTabs();")
+    await page.wait_for_timeout(300)
+    await page.click(f'#frame [data-a=gearView][data-k={k}]')
+
+
+# Gear › Stats: open it from the arena's Stats button; STAT_ROWS reads its rows as {name: value}
 async def open_stats(page):
-    if not await page.is_visible('#panel .doll'):
-        await page.click('[data-tab=gear]')
-        await page.wait_for_selector('#panel [data-a=gearView][data-k=stats]')
-    await page.click('#panel [data-a=gearView][data-k=stats]')
+    await edge_view(page, 'stats')
     await page.wait_for_selector('#panel .statrow')
 STAT_ROWS = "Object.fromEntries([...document.querySelectorAll('#panel .statrow')].map(t=>[t.querySelector('.stn b').textContent,t.querySelector('.sv').textContent]))"
 
@@ -4080,6 +4084,30 @@ async def test_talent_effects(browser):
     await page.context.close()
 
 
+async def test_home(browser):
+    """v0.5.15: Home rows under the arena: never empty, gear upgrade first, at most HOME_ROWS, buttons open the right screen or buy."""
+    page, errors = await open_game(browser)
+    rows = lambda: page.evaluate("[...document.querySelectorAll('#home .hrow b')].map(b=>b.textContent)")
+    await page.evaluate("S.gold=0;S.dust=0;S.inv=[];renderHome()")
+    await page.wait_for_timeout(700)
+    idle = await rows()
+    await page.evaluate("""S.gold=1e12;S.dust=1e6;const w=worn(S.equip)[0];const it=makeItem(w.kind,(w.ilvl||10)+60,3);it.slot=w.slot;S.inv.push(it);renderHome()""")
+    await page.wait_for_timeout(700)
+    busy = await rows()
+    n = await page.evaluate('HOME_ROWS')
+    g0 = await page.evaluate('S.gold+S.dust')
+    await page.click('#home .hrow .hbuy')
+    await page.wait_for_timeout(100)
+    paid = await page.evaluate(f'S.gold+S.dust<{g0}')
+    await page.click('#home .hrow.up .hgo')
+    await page.wait_for_timeout(300)
+    gear = await page.evaluate("tab==='gear'&&panelOpen")
+    check('home: one row (the next goal) when nothing can be done, gear upgrade first, at most HOME_ROWS rows, a buy row pays, Gear opens the gear window',
+          len(idle) == 1 and busy and busy[0] == 'Gear upgrade ready' and len(busy) <= n and paid and gear and not errors,
+          dict(idle=idle, busy=busy, paid=paid, gear=gear, errors=errors))
+    await page.context.close()
+
+
 async def test_collection(browser):
     """v0.5.11: Collection cards from drops and Evolve, Claim adds Codex levels (+0.5% damage and HP each), a full row unlocks a trophy;
     a v21 save fills the Collection from what it owns."""
@@ -4090,10 +4118,9 @@ async def test_collection(browser):
       codexClaim();o.lv=codexLvl();o.tro=trophy('blunt');o.dmg=stats().dmg/d0;o.hp=stats().hp/h0;
       const it=makeItem('helmet',30,0);S.inv.push(it);S.dust=1e6;for(let i=0;i<1;i++)S.inv.push(makeItem('helmet',10,0));evolve(it);o.evo=!!S.codex['helmet:1'];
       return o;})()""")
-    await page.click('[data-tab=gear]')
-    await page.wait_for_timeout(150)
-    dot = await page.evaluate("!!document.querySelector('[data-k=codex] .dot')")
-    await page.click('[data-a=gearView][data-k=codex]')
+    await page.wait_for_timeout(600)  # Home refreshes twice a second
+    dot = await page.evaluate("!document.getElementById('codexdot').hidden")
+    await edge_view(page, 'codex')
     await page.wait_for_timeout(200)
     ui = await page.evaluate("""({title:document.getElementById('sheettitle').textContent,rows:document.querySelectorAll('.crow').length,cards:document.querySelectorAll('.crow .colc').length,
       lit:document.querySelectorAll('.crow .colc:not(.off)').length,news:document.querySelectorAll('.colc.new').length,claim:!!document.querySelector('[data-a=claim]'),
@@ -4194,7 +4221,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_home, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

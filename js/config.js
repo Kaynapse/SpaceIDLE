@@ -2,12 +2,12 @@
 'use strict';
 
 // ================= CONFIG (all tuning numbers live here) =================
-// The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
+// The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.14';
+const GAME_NAME='Space IDLE', VERSION='0.5.15';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
-const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
+const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
 const FX_TEXT_MAX=6, FX_TEXT_LIFE=0.6, HERO_TXT_Y=27;// HERO_TXT_Y: how far above the hero his own numbers start (over his head)
 // Damage-number colours (Rajdhani, dark stroke): hit, crit, damage taken, heal, block/immune.
@@ -37,6 +37,7 @@ const threatOf=e=>ENEMY_ROLES[e.role].hp*(e.elite?eliteMult(stageIdx()):1);// gr
 const CHAMPION={hp:12,dmg:1.2,atk:1.6,spd:24,size:1.3,time:20,gold:12,xp:12,sprite:'brute',banner:1.2};// banner = seconds before it walks in
 const championStage=i=>i%STAGES_PER_CHAPTER===4;
 // Bag: starts at base slots; buy one grid row (+row slots) at a time, up to maxRows. Next row costs c0 * g^(rows bought).
+const HOME_ROWS=4;// Home: at most this many "do this now" rows under the arena
 const BAG={base:30,row:6,maxRows:10,c0:2000,g:4};
 const invCap=()=>BAG.base+BAG.row*S.bagRows, bagCost=()=>BAG.c0*BAG.g**S.bagRows;
 const OFFLINE_CAP_S=24*3600, OFFLINE_EFF=0.65, OFFLINE_MAX_TPS=0.15;// TPS: threat (grunts' worth of enemies) per second
@@ -152,7 +153,7 @@ const DIRECTOR={
 // Events: w = weight among unlocked events, from = first stage index, warn = seconds before they arrive (0: at once).
 const EVENTS={
  column:{w:40,from:4, warn:0,count:[5,8],roles:['grunt','rusher'],gap:{grunt:0.45,rusher:0.25}},// single file from one edge, one every gap s (so they don't overlap)
- ring:  {w:35,from:10,warn:0,count:[6,8],roles:['grunt','rusher'],radius:95},// evenly around the hero
+ ring:  {w:35,from:10,warn:0,count:[6,8],roles:['grunt','rusher'],radius:70},// evenly around the hero (fits the 240x230 arena)
  burst: {w:25,from:20,warn:0,count:[10,14],role:'swarmer',alt:{role:'rusher',count:[4,5]}},// swarm from a corner (alt until swarmers unlock)
  // Elites (count by first chapter) of one role with escorts (normal enemies of that role) from one edge. Ignores the budget, not the room.
  elite: {w:30,from:10,warn:0,count:{2:[1,1],4:[1,2],7:[2,3]},escort:[2,3]}};
@@ -422,6 +423,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.15',["Home screen: a smaller, busier arena with things to do right under it","Home rows show a gear upgrade, Forge, Mastery, Talents or Training you can do now","Stats and Cards (Collection) moved to the arena edge","Ring events are a bit tighter to fit the arena"]],
  ['0.5.14',["Menus open as a window over the game; tap the dimmed game or Home to go back","New tabs: Home, Gear, Hero, Mastery","The Forge moved into Gear: tap Upgrade on an item to Upgrade, Evolve or Recalibrate it"]],
  ['0.5.13.2',["Cost labels on buttons (Train, Forge, bag +6) no longer have a dark box behind them"]],
  ['0.5.13.1',["Each bag upgrade adds 6 slots, one full row (rows you already bought count as 6 too)","The bag buy tile just shows +6 and its cost","The NEW tag sits in the top corner, so the item level stays readable"]],

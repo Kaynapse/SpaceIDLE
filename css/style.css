@@ -112,7 +112,7 @@ svg{flex:none}
 #stnum{margin-left:0}#stwrap:not([hidden])~#stnum{margin-left:auto}
 #stwrap[hidden],.bossui[hidden],.bossin[hidden],.chin[hidden],.chin [hidden]{display:none}
 /* arena: all the spare height; the canvas scales the world to fit. The one holo element that is cut itself (it clips the canvas) */
-.frame{flex:1 1 0;min-height:150px;margin:0 8px;overflow:hidden;background:var(--panel-solid);clip-path:var(--ch)}
+.frame{flex:none;aspect-ratio:240/230;max-height:58%;min-height:150px;margin:0 8px;overflow:hidden;background:var(--panel-solid);clip-path:var(--ch)}
 .frame::before{z-index:1}.frame::after{content:none}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:manipulation}
 /* boss banner over the top of the arena (purple = boss) */
@@ -354,7 +354,14 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 /* MAP button: right edge of the arena, under the stage panel (and under the boss banner when one shows) */
 .mapb{position:absolute;top:8px;right:8px;z-index:2;width:52px;height:56px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
  color:var(--accent);font:700 12px/1 var(--f-title);letter-spacing:.06em;text-transform:uppercase;--cut:6px;--edge-c:var(--accent)}
-.bossui:not([hidden])~.mapb{top:66px}
+.edgeb.e1{top:70px}.edgeb.e2{top:132px}.bossui:not([hidden])~.mapb{top:66px}.bossui:not([hidden])~.edgeb.e1{top:128px}.bossui:not([hidden])~.edgeb.e2{top:190px}
+.edgeb .dot{position:absolute;top:4px;right:4px}
+/* Home: "do this now" rows under the arena (green = gear upgrade); the list scrolls if the screen is short */
+.home{flex:1 1 0;min-height:0;overflow-y:auto;margin:6px 8px 0;display:flex;flex-direction:column;gap:6px}
+.hrow{flex:none;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 12px;background:var(--grp);border:1px solid var(--hair)}
+.hrow.up{border-color:color-mix(in srgb,var(--ok) 55%,transparent)}
+.hn{min-width:0;display:flex;flex-direction:column}.hn b{font:600 16px/1.2 var(--f-body);color:var(--ink)}.hn small{font-size:13px;color:var(--dim)}
+.hrow .btn{flex:none;min-width:104px;min-height:44px}.hrow.up .hgo{--edge-c:var(--ok);color:var(--ok)}
 /* The map: full screen over everything, the starfield behind; the page column in the middle. Only the map zooms (touch-action:none). */
 .map{position:fixed;inset:0;z-index:12;background:var(--bg) url(../assets/sprites/map/stars.png) repeat 0 0;image-rendering:pixelated;touch-action:none;
  overscroll-behavior:none;-webkit-user-select:none;user-select:none}

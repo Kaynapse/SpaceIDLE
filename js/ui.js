@@ -304,7 +304,25 @@ function forgeHtml(){if(!['forge','evolve','recal'].includes(R.fmode))R.fmode='f
    :`<div class="fpips" role="img" aria-label="Upgrade level ${f} of ${FORGE.max}">${Array.from({length:FORGE.max},(_,i)=>`<i${i<f?' class="on"':''}></i>`).join('')}</div>`}</div></div>
  ${fodRow}${rc?recalBtn(it):evo?evoBtn(it,fod):forgeBtn(it,'fgo')}
  ${evo?`<p class="sgrp">Bag</p><div class="fgrid">${S.inv.map(bagTile).join('')}</div>`:''}</div>`;}
-function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
+// ===== Home: up to HOME_ROWS "do this now" rows under the arena; always at least one (the cheapest Training, as the next goal) =====
+const hrow=(title,sub,btn,cls='')=>`<div class="hrow${cls}"><span class="hn"><b>${title}</b><small>${sub}</small></span>${btn}</div>`;
+const goBtn=(k,t,sub='')=>`<button class="btn hgo" data-a="openTab" data-k="${k}"${sub?` data-sub="${sub}"`:''}>${t} ›</button>`;
+function homeRows(){const rows=[],ups=upgrades().size,pp=pendingPicks(),tf=talentFree();
+ if(ups)rows.push(hrow('Gear upgrade ready',`${ups} better item${ups>1?'s':''} in your bag`,goBtn('gear','Gear'),' up'));
+ const fx=worn(S.equip).filter(it=>(it.forge||0)<FORGE.max&&S.dust>=FORGE.cost[it.forge||0]).sort((a,b)=>FORGE.cost[a.forge||0]-FORGE.cost[b.forge||0])[0];
+ if(fx){const f=fx.forge||0;rows.push(hrow(`Upgrade ${KIND_NAME[fx.kind].toLowerCase()}`,`+${f} → +${f+1} · ${SLOT[fx.slot].n}`,
+  `<button class="btn hbuy cost" data-a="forge" data-id="${fx.id}">${costIn('Upgrade',fmt(FORGE.cost[f])+' ✦')}</button>`));}
+ if(pp)rows.push(hrow('Mastery pick ready',`${pp} waiting`,goBtn('mastery','Pick')));
+ if(tf>0)rows.push(hrow('Talent points',`${tf} to spend`,goBtn('hero','Talents','talents')));
+ const tr=Object.keys(TRAIN).map(k=>[k,trainCost(k,S.training[k])]).sort((a,b)=>a[1]-b[1]),
+  trow=([k,c])=>{const l=S.training[k],brk=(l+1)%BRK.every===0;return hrow(`${TRAIN[k].n} ×${multTxt(trainMult(k,l))}`,`×${BRK.mult} at Lv ${(Math.floor(l/BRK.every)+1)*BRK.every}`,
+   `<button class="btn buy hbuy cost${brk?' brk':''}" data-a="train" data-k="${k}" data-cost="${c}" data-label="${fmt(c)} g">${costIn(brk?'Breakthrough':'Train',fmt(c)+' g')}</button>`);};
+ for(const t of tr)if(S.gold>=t[1])rows.push(trow(t));
+ if(!rows.length)rows.push(trow(tr[0]));// nothing to do now: the next goal and what it costs
+ return rows.slice(0,HOME_ROWS).join('');}
+let homeKey='';
+function renderHome(){const h=homeRows();if(h!==homeKey){homeKey=h;$('home').innerHTML=h;}}
+function renderPanel(){renderGs();renderHome();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
  if(tab==='hero')html=segHtml('hero')+(sub==='talents'?talentsHtml():trainSwitch()+'<div class="scroll"><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>');
@@ -329,7 +347,7 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
     <div class="doll grp">${col(['helmet','armour','boots'])}
     <div class="dmid"><i class="leo" style="background-image:url(${SPRITE_DIR+SPRITES.hero[heroSheet(S.equip.weapon.kind)].file})" aria-hidden="true"></i></div>
     ${col(['weapon','offhand','ring'])}</div>
-   <div class="gbtns"><button class="btn eb${S.inv.some(isUpgrade)?'':' none'}" data-a="equipBest">${lineIcon('<path d="M12 3v12M6 9l6 6 6-6M5 20h14"/>')}Equip best</button><button class="btn ic" data-a="gearView" data-k="stats" aria-label="Stats">${lineIcon('<path d="M6 20V11M12 20V5M18 20v-6"/>')}</button><button class="btn ic" data-a="gearView" data-k="codex" aria-label="Collection">${lineIcon(TROPHY_ICON)}${codexNew()?'<i class="dot" aria-label="cards to claim"></i>':''}</button></div></div>
+   <div class="gbtns"><button class="btn eb${S.inv.some(isUpgrade)?'':' none'}" data-a="equipBest">${lineIcon('<path d="M12 3v12M6 9l6 6 6-6M5 20h14"/>')}Equip best</button></div></div>
    <div class="gright"><div class="baghead"><span class="bagn${full?' full':''}">Bag <b>${S.inv.length} / ${invCap()}</b></span>
     <button class="chip sort" data-a="gsSort" aria-label="Sort and filter: ${SORTS.find(x=>x[0]===S.bagSort)[1]}"><span>${uiIcon('sort')}</span></button>
     <button class="btn salvb" data-a="salvMode">Salvage</button></div>
@@ -345,7 +363,8 @@ function syncSettings(){$('autosalvv').textContent=autoLabel();
  const b=getBackup();$('restorerow').hidden=!b;if(b)$('restorelab').textContent=`Restore previous save (${backupLabel(b)})`;
  $('version').textContent=`${GAME_NAME} v${VERSION} · Warrior only`;
  $('testgrp').hidden=!testShown();$('testsw').setAttribute('aria-checked',String(!!S.test));}
-function updateHud(){const st=stats(),h=R.hero;placeTopToasts();$('update').hidden=!R.update||!!R.intro;if($('settings').classList.contains('show'))saveAgo();
+// Home rows follow gold and Stardust, so updateHud refreshes them twice a second.
+function updateHud(){const st=stats(),h=R.hero;const now=performance.now();if(!(R.homeT>now-500)){R.homeT=now;renderHome();$('codexdot').hidden=!codexNew();}placeTopToasts();$('update').hidden=!R.update||!!R.intro;if($('settings').classList.contains('show'))saveAgo();
  $('lvl').textContent='Lv '+S.level;$('xpbar').style.width=(S.xp/xpNeed(S.level)*100)+'%';$('gold').textContent=fmt(S.gold)+' g';$('dust').textContent=fmt(S.dust);
  // Boss stages: boss banner over the arena (name, purple HP bar, timer) and loot left instead of the stage bar. A champion gets the same banner
  // (gold edge) above the full stage bar.
