@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.17';
+const GAME_NAME='Space IDLE', VERSION='0.5.17.1';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -430,6 +430,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.17.1',["On cooldown the skill button greys out, with the seconds left in the middle and a ring that empties","Smaller skill button and Auto tag","Map, Stats and Cards float on the arena as plain icons"]],
  ['0.5.17',["Skills! Greatsword: Flying Slash, a crescent of energy that cuts through a line of enemies","Hammer: Falling Hammer, a giant hammer drops from the sky onto the biggest group","Skills fire on a timer; tap the skill button (bottom left of the arena) to use it when ready","Auto beside it fires the skill by itself as soon as it is ready (on by default)"]],
  ['0.5.16',["Three tabs: Home, Gear, Hero","Hero holds Talents and Mastery","Training moved to Home: Strength and Vitality right under the fight"]],
  ['0.5.15.1',["New items get a small dot instead of a NEW label, so the item stays readable","All new-item dots clear when you leave Gear"]],

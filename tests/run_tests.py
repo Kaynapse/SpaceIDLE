@@ -3779,8 +3779,8 @@ async def test_map_button(browser):
       const b2=document.getElementById('mapb').getBoundingClientRect(),bb=bu.getBoundingClientRect();bu.hidden=true;
       return {w:b.width,h:b.height,right:Math.round(f.right-b.right),under:b.top>=st.bottom&&b.top<f.top+20,label:document.getElementById('mapb').textContent.trim(),
         boss:b2.top>=bb.bottom-0.5,svg:!!document.querySelector('#mapb svg')}})()""")
-    check('map: a 52x56 MAP button with a planet icon at the right edge of the arena, just under the stage panel (under the boss banner when it shows)',
-          b['w'] == 52 and b['h'] == 56 and b['right'] <= 10 and b['under'] and b['label'] == 'Map' and b['boss'] and b['svg'], b)
+    check('map: a 44x44 floating planet icon (no frame, no label, v0.5.17.1) at the right edge of the arena, just under the stage panel (under the boss banner when it shows)',
+          b['w'] == 44 and b['h'] == 44 and b['right'] <= 10 and b['under'] and b['label'] == '' and b['boss'] and b['svg'], b)
     await page.evaluate("window.__n=0;const u0=update;update=dt=>{window.__n++;return u0(dt);};")
     await page.click('#mapb')
     await page.wait_for_timeout(700)

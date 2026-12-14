@@ -4,6 +4,11 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.17.1 (2026-12-14)
+
+- **Design:** Skill button 48px (was 56). On cooldown it is greyed (icon faded), the seconds left sit in the middle and a ring around it empties as the skill comes back; ready = gold edge and glow, no ring. Auto is a small tag on a 44px touch area.
+- **Design:** Map, Stats and Cards are frameless 44px icons floating on the arena (no labels, soft shadow); Stats and Cards sit closer under Map.
+
 ## v0.5.17 (2026-12-14)
 
 - **Build:** Skills, one per weapon type, on a timer (SKILLS in config.js). Greatsword: Flying Slash (every 8 s), a crescent that flies toward Leo's target and hits each enemy in its path once for 4× damage. Hammer: Falling Hammer (every 10 s), a giant hammer that lands after 0.45 s on the enemy with the most others within 50 and hits all of them for 6× damage. Starting numbers; the big balance pass sets them. Offline progress is unchanged.

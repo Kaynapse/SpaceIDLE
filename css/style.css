@@ -354,7 +354,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 /* MAP button: right edge of the arena, under the stage panel (and under the boss banner when one shows) */
 .mapb{position:absolute;top:8px;right:8px;z-index:2;width:52px;height:56px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
  color:var(--accent);font:700 12px/1 var(--f-title);letter-spacing:.06em;text-transform:uppercase;--cut:6px;--edge-c:var(--accent)}
-.edgeb.e1{top:70px}.edgeb.e2{top:132px}.bossui:not([hidden])~.mapb{top:66px}.bossui:not([hidden])~.edgeb.e1{top:128px}.bossui:not([hidden])~.edgeb.e2{top:190px}
+.mapb.flt{width:44px;height:44px;--fill:transparent;--edge-c:transparent;color:var(--ink);filter:drop-shadow(0 1px 2px var(--shade))}/* v0.5.17.1: icons float on the arena */
+.edgeb.e1{top:54px}.edgeb.e2{top:100px}.bossui:not([hidden])~.mapb{top:66px}.bossui:not([hidden])~.edgeb.e1{top:112px}.bossui:not([hidden])~.edgeb.e2{top:158px}
 .edgeb .dot{position:absolute;top:4px;right:4px}
 /* Home: "do this now" rows under the arena (green = gear upgrade); the list scrolls if the screen is short */
 .home{flex:1 1 0;min-height:0;overflow-y:auto;margin:6px 8px 0;display:flex;flex-direction:column;gap:6px}
@@ -619,10 +620,15 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .tcn{display:flex;flex-direction:column;gap:2px;min-width:0}.tcn b{font:700 15px/1.15 var(--f-title)}.tcn small{font-size:12px;color:var(--dim)}
 .tcl .btn{min-height:44px;width:100%}
 @media (max-height:700px) and (max-width:899px){.frame{max-height:44%}}/* short phones: room for Training under the arena */
-/* Skill button (v0.5.17), bottom-left of the arena: the cooldown fills from the bottom, gold when ready; Auto beside it */
-.mapb.skb{top:auto;right:auto;left:8px;bottom:8px;width:56px;height:56px;overflow:hidden}
-.skb .skf{position:absolute;left:0;right:0;bottom:0;height:var(--cd,0%);background:color-mix(in srgb,var(--accent) 28%,transparent);z-index:-1;pointer-events:none}
-.skb .skic{display:grid;place-items:center}.skb .sktm{position:absolute;right:5px;bottom:4px;font:700 12px/1 var(--f-title);color:var(--ink)}
-.skb.ready{color:var(--gold);--edge-c:var(--gold);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--gold) 55%,transparent))}
-.mapb.skauto{top:auto;right:auto;left:70px;bottom:8px;width:52px;height:44px}
-.skauto:not(.on){color:var(--dim);--edge-c:var(--line)}
+/* Skill button (v0.5.17), bottom-left of the arena: gold when ready; on cooldown greyed, the seconds left in the middle and a ring
+   that empties as it comes back. Auto beside it: a small tag on a full-size touch area */
+.mapb.skb{top:auto;right:auto;left:8px;bottom:8px;width:48px;height:48px}
+.skb .skic{display:grid;place-items:center}
+.skb .skr{position:absolute;inset:4px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--ink) calc(var(--cd,0)*1%),transparent 0);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),var(--ink) calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),var(--ink) calc(100% - 2.5px))}
+.skb .sktm{position:absolute;inset:0;display:grid;place-items:center;font:700 16px/1 var(--f-title);color:var(--ink)}
+.skb:not(.ready){color:var(--dim);--edge-c:var(--line)}.skb:not(.ready) .skic{opacity:.3}
+.skb.ready{color:var(--gold);--edge-c:var(--gold);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--gold) 55%,transparent))}.skb.ready .skr{display:none}
+.mapb.skauto{top:auto;right:auto;left:58px;bottom:10px;width:44px;height:44px;--fill:transparent;--edge-c:transparent}
+.skauto span{font:700 12px/1 var(--f-title);padding:3px 5px;border:1px solid currentColor;border-radius:3px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+.skauto:not(.on){color:var(--dim)}
