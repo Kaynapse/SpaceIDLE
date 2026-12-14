@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.18';
+const GAME_NAME='Space IDLE', VERSION='0.5.18.1';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -38,6 +38,7 @@ const CHAMPION={hp:12,dmg:1.2,atk:1.6,spd:24,size:1.3,time:20,gold:12,xp:12,spri
 const championStage=i=>i%STAGES_PER_CHAPTER===4;
 // Bag: starts at base slots; buy one grid row (+row slots) at a time, up to maxRows. Next row costs c0 * g^(rows bought).
 const HOME_ROWS=4;// Home: at most this many "do this now" rows under the arena
+const BRK_NEAR=2;// Home › Training shows the next Breakthrough only this many levels (or fewer) before it
 const BAG={base:30,row:6,maxRows:10,c0:2000,g:4};
 const invCap=()=>BAG.base+BAG.row*S.bagRows, bagCost=()=>BAG.c0*BAG.g**S.bagRows;
 const OFFLINE_CAP_S=24*3600, OFFLINE_EFF=0.65, OFFLINE_MAX_TPS=0.15;// TPS: threat (grunts' worth of enemies) per second
@@ -432,6 +433,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.18.1',["Messages now pop up over the fight instead of over the buttons below it","Home fits more: up to 3 action rows on most phones","The ×1 / Max switch sits next to your HP bar","Training shows the next Breakthrough only when it's close"]],
  ['0.5.18',["Hero › Skills: see what your skill does, its damage and cooldown, and how much of your damage it deals","Turn Auto on or off right on the Skills page","Three upgrade slots for your skill, opening at weapon Mastery 10, 20 and 30"]],
  ['0.5.17.3',["The Map icon's planet ring is no longer cut off"]],
  ['0.5.17.2',["Map, Stats and Cards icons are bigger, with a dark edge and a soft glow under them"]],

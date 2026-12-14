@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.18.1 (2026-12-14)
+
+- **Fix:** Plain toasts sat just above the tabs and hid the Home rows; they now sit at the top of the arena, under the item-found ones. While a menu window is open on a phone they show at the bottom, clear of its header and tabs.
+- **Fix:** Only one Home row fit fully on a 390×844 phone (none on 360×740). The Training header line is gone (its ×1 / Max switch sits beside the HP bar), Training cells are 85px (were 105) with name and level on one line, rows are 48px (were 58) and Home gaps 4px (were 6): 3 full rows at 390×844, 2 at 360×740.
+- **Design:** Training shows "×2 at N" only within 2 levels of a Breakthrough (BRK_NEAR).
+
 ## v0.5.18 (2026-12-14)
 
 - **Build:** Hero › Skills, a third tab next to Talents and Mastery: the equipped weapon's skill with its icon, name and what it does (new `d` in SKILLS), its damage (400% / 600%), cooldown (8 s / 10 s) and its share of all damage dealt since the game was opened.

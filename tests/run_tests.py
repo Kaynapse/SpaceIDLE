@@ -1185,7 +1185,7 @@ async def test_training_cards(browser):
     # The ×1 / Max switch: one Train button per card; on Max it buys every level you can afford; the choice is saved
     await page.evaluate("S.gold=trainCost('str',23)+trainCost('str',24)+trainCost('str',25)+1;dirty();")
     await page.wait_for_timeout(150)
-    await page.click('#home .tsw [data-a=buyMode][data-k=max]')
+    await page.click('.hprow .tsw [data-a=buyMode][data-k=max]')
     await page.wait_for_timeout(700)
     mx = await page.evaluate("({on:document.querySelector('.tsw [data-k=max]').classList.contains('on'),save:S.buyMax,head:document.querySelector('.tcl[data-k=str] .tbuy .ch').textContent,n:document.querySelectorAll('.tcl .tbuy').length})")
     await page.click('#home [data-a=train][data-k=str]')
@@ -4150,6 +4150,40 @@ async def test_home(browser):
     await page.context.close()
 
 
+async def test_home_fit(browser):
+    """v0.5.18.1: Home rows fit on phones (3 full rows at 390x844, 2 at 360x740), the ×1/Max switch sits beside the HP bar,
+    Training shows "×2 at N" only within 2 levels of a Breakthrough, and plain toasts sit over the arena, not over the Home rows."""
+    seed4 = """update=()=>{};S.level=60;S.talents={};S.gold=1e12;S.dust=1e6;for(const p in S.mastery)S.mastery[p].lvl=16;S.picks={greatsword:{},shield:{},blunt:{}};
+      const w=worn(S.equip)[0];const it=makeItem(w.kind,(w.ilvl||10)+60,3);it.slot=w.slot;S.inv.push(it);S.training={str:18,vit:12};renderHome();"""
+    fit = """(()=>{const h=document.getElementById('home').getBoundingClientRect(),rows=[...document.querySelectorAll('#home .hrow')];
+      return {n:rows.length,full:rows.filter(r=>r.getBoundingClientRect().bottom<=h.bottom+0.5).length,hd:!!document.querySelector('#home .trhd'),
+       sw:!!document.querySelector('.hprow .tsw [data-a=buyMode]'),cell:Math.round(document.querySelector('.tcl').getBoundingClientRect().height),
+       str:document.querySelector('.tcl[data-k=str] .tcn small').textContent,vit:document.querySelector('.tcl[data-k=vit] .tcn small').textContent}})()"""
+    out = {}
+    for w, h in [(390, 844), (360, 740)]:
+        page, errors = await open_game(browser)
+        await page.set_viewport_size({'width': w, 'height': h})
+        await page.evaluate(seed4)
+        await page.wait_for_timeout(700)
+        out[w] = await page.evaluate(fit)
+        out[w]['errors'] = errors
+        if w == 390:
+            await page.evaluate("toast('Saved on this device')")
+            out['toast'] = await page.evaluate("""(()=>{placeTopToasts();const t=document.getElementById('toasts').getBoundingClientRect(),f=document.getElementById('frame').getBoundingClientRect(),
+              m=document.getElementById('home').getBoundingClientRect();return {over:t.top>=f.top&&t.bottom<=f.bottom,clear:t.bottom<=m.top}})()""")
+            await page.click('[data-tab=hero]')
+            await page.wait_for_timeout(400)
+            await page.evaluate("toast('Saved on this device')")
+            out['sheet'] = await page.evaluate("""(()=>{placeTopToasts();const t=document.getElementById('toasts').getBoundingClientRect(),h=document.querySelector('.sheet .seg').getBoundingClientRect(),
+              n=document.querySelector('.tabs').getBoundingClientRect();return t.top>=h.bottom&&t.bottom<=n.top})()""")
+        await page.context.close()
+    a, b = out[390], out[360]
+    ok = (a['n'] == 4 and a['full'] >= 3 and b['full'] >= 2 and not a['hd'] and a['sw'] and a['cell'] <= 88
+          and a['str'] == 'Lv 18 · ×2 at 20' and a['vit'] == 'Lv 12' and out['toast'] == {'over': True, 'clear': True} and out['sheet'] is True and not a['errors'] and not b['errors'])
+    check('home fit: 3 full rows at 390x844 and 2 at 360x740, the ×1/Max switch beside the HP bar, Training cards at most 88px with "×2 at N" only near a Breakthrough, '
+          'plain toasts over the arena and clear of the Home rows (at the bottom, clear of the sheet header, while a sheet is open)', ok, out)
+
+
 async def test_collection(browser):
     """v0.5.11: Collection cards from drops and Evolve, Claim adds Codex levels (+0.5% damage and HP each), a full row unlocks a trophy;
     a v21 save fills the Collection from what it owns."""
@@ -4293,7 +4327,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_skills, test_skills_page, test_home, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_skills, test_skills_page, test_home, test_home_fit, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

@@ -6,11 +6,15 @@ const $=id=>document.getElementById(id);
 function fmt(n){if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));let i=-1;while(n>=1000&&i<NUM_SUFFIX.length-1){n/=1000;i++;}if(n>=1000)return (n*1000**(i+1)).toExponential(2).replace('+','');return n.toFixed(n<10?2:n<100?1:0)+NUM_SUFFIX[i];}
 const bagLabel=()=>`${fmt(bagCost()).replace(/(\.\d*?)0+(?=[A-Z])/,'$1').replace(/\.(?=[A-Z])/,'')} g`;// 8.00K -> 8K
 function toast(t,top,name,nc){if(R.quiet)return;const box=$(top?'ltoasts':'toasts');while(box.children.length>=3)box.firstChild.remove();const d=document.createElement('div');d.className='toast'+(top?' prize':'');if(top&&nc)d.style.setProperty('--rr',nc);
- if(name){const b=document.createElement('b');b.textContent=name;b.style.color=nc;d.append(b,t);}else d.textContent=t;box.appendChild(d);setTimeout(()=>d.remove(),3000);if(top)placeTopToasts();}
-// Item-found toasts sit at the top of the arena, under the boss banner when one shows (over the menu window when it's open)
-function placeTopToasts(){const box=$('ltoasts');if(!box.firstChild)return;const sheet=panelOpen&&!WIDE_MQ.matches,ref=$('frame').getBoundingClientRect();
- const top=sheet||$('bossui').hidden?ref.top:$('bossui').getBoundingClientRect().bottom;
- box.style.top=top+6+'px';box.style.left=ref.left+8+'px';box.style.width=ref.width-(sheet?16:72)+'px';}// clear of the MAP button
+ if(name){const b=document.createElement('b');b.textContent=name;b.style.color=nc;d.append(b,t);}else d.textContent=t;box.appendChild(d);setTimeout(()=>d.remove(),3000);placeTopToasts();}
+// Toasts sit at the top of the arena, under the boss banner when one shows: item-found ones first, plain ones under them (since
+// v0.5.18.1; at the screen bottom they hid the Home rows). While a menu window is open on a phone, item-found ones stay at its top
+// and plain ones go to the bottom, above the tabs, so the window's header and tabs stay readable.
+function placeTopToasts(){const sheet=panelOpen&&!WIDE_MQ.matches,ref=$('frame').getBoundingClientRect(),w=ref.width-(sheet?16:72)+'px';// clear of the MAP button
+ let y=(sheet||$('bossui').hidden?ref.top:$('bossui').getBoundingClientRect().bottom)+6;
+ for(const box of [$('ltoasts'),$('toasts')]){if(!box.firstChild)continue;const low=sheet&&box.id==='toasts';
+  box.style.top=(low?document.querySelector('.tabs').getBoundingClientRect().top-box.offsetHeight-8:y)+'px';box.style.left=ref.left+8+'px';box.style.width=w;
+  if(!low)y+=box.offsetHeight+6;}}
 // prize = the edge and glow colour of a reward moment (a rarity colour, or gold); plain cyan edge without it
 function showModal(html,cls='',prize=''){const c=$('mcard'),w=c.parentNode;c.className='card '+cls;w.className='mwrap'+(prize?' prize':'');w.style.cssText=prize?'--rr:'+prize:'';c.innerHTML=html;$('modal').classList.add('show');}
 let tab='hero',isDirty=true;const dirty=()=>{isDirty=true;};
@@ -223,9 +227,9 @@ const costIn=(h,c)=>`<span class="ch">${h}</span><span class="cc">${c}</span>`;
 // Hero tab › Training: the ×1 / Max switch (saved), then one card per training: icon, name and level, the total bonus as the lead
 // number, the bar to the next Breakthrough, one Train button (Breakthrough on the level that brings one).
 const trainSwitch=()=>`<div class="tsw">Buy<span class="tseg">${[['1','×1'],['max','Max']].map(([k,n])=>`<button class="${(k==='max')===!!S.buyMax?'on':''}" data-a="buyMode" data-k="${k}" aria-pressed="${(k==='max')===!!S.buyMax}">${n}</button>`).join('')}</span></div>`;
-// Home › Training: one cell per stat (multiplier, level, next Breakthrough) with its Train button
-function trainCell(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l),brk=(l+1)%BRK.every===0;
- return `<div class="tcl" data-k="${k}"><span class="tcn"><b>${t.n} ×${multTxt(trainMult(k,l))}</b><small>Lv ${l} · ×${BRK.mult} at ${(Math.floor(l/BRK.every)+1)*BRK.every}</small></span>
+// Home › Training: one cell per stat (multiplier and level on one line, the next Breakthrough only when it's BRK_NEAR levels away or less) with its Train button
+function trainCell(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l),brk=(l+1)%BRK.every===0,nx=(Math.floor(l/BRK.every)+1)*BRK.every;
+ return `<div class="tcl" data-k="${k}"><span class="tcn"><b>${t.n} ×${multTxt(trainMult(k,l))}</b><small>Lv ${l}${nx-l<=BRK_NEAR?` · ×${BRK.mult} at ${nx}`:''}</small></span>
   <button class="btn buy tbuy cost${brk?' brk':''}" data-a="train" data-k="${k}" data-cost="${c}" data-label="${fmt(c)} g">${costIn(brk?'Breakthrough':S.buyMax?'Train max':'Train',fmt(c)+' g')}</button></div>`;}
 // Hero tab › Talents: one line (free points, the level of the next one) and a Reset link, the branch bar (each branch has its colour),
 // then the branch along a spine that fills as points go in; its diamonds are the tier gates. Stat talents sit in pairs of small cards
@@ -321,9 +325,10 @@ function homeRows(){const rows=[],ups=upgrades().size,pp=pendingPicks(),tf=talen
   `<button class="btn hbuy cost" data-a="forge" data-id="${fx.id}">${costIn('Upgrade',fmt(FORGE.cost[f])+' ✦')}</button>`));}
  if(pp)rows.push(hrow('Mastery pick ready',`${pp} waiting`,goBtn('hero','Pick','mastery')));
  if(tf>0)rows.push(hrow('Talent points',`${tf} to spend`,goBtn('hero','Talents','talents')));
- return `<div class="trhd"><span class="tsh">Training</span>${trainSwitch()}</div><div class="tst">${Object.keys(TRAIN).map(trainCell).join('')}</div>`+rows.slice(0,HOME_ROWS).join('');}
+ return `<div class="tst">${Object.keys(TRAIN).map(trainCell).join('')}</div>`+rows.slice(0,HOME_ROWS).join('');}
 let homeKey='';
-function renderHome(){const h=homeRows();if(h!==homeKey){homeKey=h;$('home').innerHTML=h;}}
+let swKey='';// the ×1/Max switch sits beside the HP bar (v0.5.18.1)
+function renderHome(){const h=homeRows(),w=trainSwitch();if(h!==homeKey){homeKey=h;$('home').innerHTML=h;}if(w!==swKey){swKey=w;$('tswbox').innerHTML=w;}}
 function renderPanel(){renderGs();renderHome();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';

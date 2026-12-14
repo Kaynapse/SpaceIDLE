@@ -144,7 +144,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .bosstime{flex:none;min-width:48px;height:28px;padding:0 8px;border-radius:3px;background:var(--timer-bg);border:1px solid var(--timer-line);color:var(--ink);font-weight:700;font-size:16px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
 .bosstime.urgent{background:var(--red-fill);border-color:var(--ink);color:var(--ink);animation:timePulse .6s ease-in-out infinite alternate}@keyframes timePulse{to{transform:scale(1.12)}}
 /* hero HP (red = you) */
-.bar.hp{flex:none;height:22px;margin:8px 8px 0}
+.hprow{flex:none;display:flex;align-items:center;gap:8px;margin:6px 8px 0}.bar.hp{flex:1;min-width:0;height:22px;align-self:flex-start}/* stays right under the arena; the switch hangs beside it */
+.hprow .tseg{padding:0}.hprow .tseg button{min-width:48px}
 .bar.hp>i{background:linear-gradient(var(--blood),var(--hp-low));box-shadow:inset 0 -4px 0 var(--hp-edge)}
 .bar.hp>b{position:absolute;inset:0 auto 0 0;width:0;background:var(--hp-trail)}
 .bar.hp.low>i{animation:hpPulse .8s ease-in-out infinite}@keyframes hpPulse{50%{filter:brightness(1.6)}}
@@ -259,9 +260,9 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .bagbar .btn:not(.red){font-size:14px}
 .pxi{display:block;image-rendering:pixelated}/* pixel art icon: whole multiples of 32px only */
 .lockb[aria-pressed=true]{--edge-c:var(--accent);color:var(--accent)}
-.toasts{position:fixed;bottom:calc(var(--nav-h) + 8px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:11;width:min(440px,92vw);pointer-events:none}
+.toasts{position:fixed;top:0;left:0;display:flex;flex-direction:column;gap:6px;z-index:11;pointer-events:none}/* placed over the arena by placeTopToasts */
 .toast{color:var(--ink);padding:9px 14px;animation:fade 3s forwards}
-.toasts.top{bottom:auto;transform:none;left:0;width:auto}/* item found: top of the arena, placed by placeTopToasts() */
+/* item found: top of the arena, placed by placeTopToasts() */
 /* a new version is waiting: over the bottom of the arena until tapped */
 .upd{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;min-height:44px}.upd[hidden],.install[hidden]{display:none}
 .install{margin-top:10px;width:100%;text-align:center}
@@ -366,8 +367,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .edgeb.e1{top:54px}.edgeb.e2{top:100px}.bossui:not([hidden])~.mapb{top:66px}.bossui:not([hidden])~.edgeb.e1{top:112px}.bossui:not([hidden])~.edgeb.e2{top:158px}
 .edgeb .dot{position:absolute;top:4px;right:4px}
 /* Home: "do this now" rows under the arena (green = gear upgrade); the list scrolls if the screen is short */
-.home{flex:1 1 0;min-height:0;overflow-y:auto;margin:6px 8px 0;display:flex;flex-direction:column;gap:6px}
-.hrow{flex:none;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 12px;background:var(--grp);border:1px solid var(--hair)}
+.home{flex:1 1 0;min-height:0;overflow-y:auto;margin:4px 8px 0;display:flex;flex-direction:column;gap:4px}
+.hrow{flex:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:1px 2px 1px 12px;background:var(--grp);border:1px solid var(--hair)}
 .hrow.up{border-color:color-mix(in srgb,var(--ok) 55%,transparent)}
 .hn{min-width:0;display:flex;flex-direction:column}.hn b{font:600 16px/1.2 var(--f-body);color:var(--ink)}.hn small{font-size:13px;color:var(--dim)}
 .hrow .btn{flex:none;min-width:104px;min-height:44px}.hrow.up .hgo{--edge-c:var(--ok);color:var(--ok)}
@@ -514,7 +515,6 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
  .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
  .sheetbox{margin:0;padding-top:10px}
  .tabs{height:auto;border:1px solid var(--line);padding:0 4px 4px}
- .toasts{bottom:calc(16px + var(--sb))}
 }
 /* Gear tab on wide screens (900px and up): over the page, at most 900px wide and centred; hero, slots and buttons left, the bag right
    (7 columns of 62px tiles that don't grow with the screen) */
@@ -620,12 +620,10 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .tcard.tal.feat .btn.tplus{position:static;flex:none;width:44px;height:44px}
 .tpair .tcard.tal.feat{flex-direction:column;align-items:flex-start}.tpair .tcard.tal.feat .btn.tplus{position:absolute;right:6px;top:6px;width:36px;height:36px}
 
-/* Home › Training: header with the ×1/Max switch, then one cell per stat */
-.trhd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
-.tsh{font-size:12px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+/* Home › Training: one cell per stat (name and level on one line, then Train); the ×1/Max switch sits beside the HP bar (.hprow) */
 .tst{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .tcl{display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--grp);border:1px solid var(--hair)}
-.tcn{display:flex;flex-direction:column;gap:2px;min-width:0}.tcn b{font:700 15px/1.15 var(--f-title)}.tcn small{font-size:12px;color:var(--dim)}
+.tcn{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}.tcn small{white-space:nowrap}.tcn b{font:700 15px/1.15 var(--f-title)}.tcn small{font-size:12px;color:var(--dim)}
 .tcl .btn{min-height:44px;width:100%}
 @media (max-height:700px) and (max-width:899px){.frame{max-height:44%}}/* short phones: room for Training under the arena */
 /* Skill button (v0.5.17), bottom-left of the arena: gold when ready; on cooldown greyed, the seconds left in the middle and a ring
