@@ -6,3 +6,4 @@ node_modules/
 .vscode/
 tests/.timings.json
 tests/.rebuild_ok
+.claude/settings.local.json
