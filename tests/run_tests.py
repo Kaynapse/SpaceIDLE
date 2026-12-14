@@ -2921,6 +2921,21 @@ async def test_balance_bot(browser):
           and abs(sum(b['share'] for b in rep['buckets']) - 1) < 1e-9 and 'of par (off' in text and 'share' in text, (p.returncode, text[-800:]))
 
 
+async def test_bot_seed(browser):
+    # --seed: the same seed plays the same run (bosses, deaths, kills all equal); another seed plays another one
+    async def run(seed, d):
+        out = Path(d) / f'bot{seed}.json'
+        p = await asyncio.create_subprocess_exec(sys.executable, str(ROOT / 'tools/boss_bot.py'), '0.25', '--seed', str(seed), '--json', str(out),
+                                                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+        await p.wait()
+        return json.loads(out.read_text(encoding='utf-8')) if out.exists() else {}
+    with tempfile.TemporaryDirectory() as d:
+        a, b, c = await asyncio.gather(run(3, d), run(3, d), run(4, d))
+    key = lambda r: json.dumps({k: r.get(k) for k in ('best', 'falls', 'tally', 'bosses')}, sort_keys=True)
+    check('balance bot: --seed 3 twice plays the same run, --seed 4 another; the seed is written to the JSON',
+          a and a.get('seed') == 3 and key(a) == key(b) and key(a) != key(c), (a.get('seed'), key(a)[:300], key(c)[:300]))
+
+
 async def test_bot_gold(browser):
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / 'bot.json'
@@ -4697,7 +4712,7 @@ TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_fl
          test_feel_same_fight, test_feel_freeze, test_feel_shake, test_feel_particles, test_feel_numbers, test_feel_edges, test_feel_boss_intro, test_feel_setting, test_fonts,
          test_name, test_hosting_files, test_relative_paths, test_precache_list, test_web_app, test_worker_update, test_no_worker_on_file, test_install, test_safe_areas,
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
-         test_buckets, test_caps, test_damage_counter, test_balance_bot,
+         test_buckets, test_caps, test_damage_counter, test_balance_bot, test_bot_seed,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
          test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_skills, test_skills_page, test_skill_hold_tip, test_home, test_home_fit, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)

@@ -1,6 +1,6 @@
 """Boss balance bot: plays the real game headless at high speed like a normal player and reports every boss fight.
 
-    python tools/boss_bot.py HOURS [--weapon greatsword|blunt] [--json FILE] [@overrides.txt]
+    python tools/boss_bot.py HOURS [--weapon greatsword|blunt] [--seed N] [--json FILE] [@overrides.txt]
 
 The bot pushes stages, farms 120s after a death, buys the cheapest training, equips upgrades
 (Gear tab comparison), takes the first mutation at each milestone, and auto-salvages commons.
@@ -18,17 +18,20 @@ the next training costs. A full bag is salvaged for gold (everything but upgrade
 Target since v0.4.3: first attempts take ~25-45s, ttk and ttd in the same range, a few tries at most.
 
 --weapon  plays one weapon type only (blunt = hammer + shield) and salvages what it can't use.
+--seed    the run's random seed (default 1): the same seed and the same numbers play the same run. Effects keep their own random.
 --json    also writes the boss log, the hourly lines and the bucket reports to FILE.
 
 Optional overrides file, one per line, to test numbers without editing the game:
     NAME=value                    replaces a config.js constant, e.g. BOSS_TIME_S=45
     --src                         then lines like  js/combat.js=old text>>new text
-Needs Python 3 and Playwright (same as tests/run_tests.py). Results vary run to run; compare a few runs.
+Needs Python 3 and Playwright (same as tests/run_tests.py). One seed is one run: compare several seeds (build_compare.py does).
 """
 import asyncio, json, sys, shutil, tempfile, re
 from pathlib import Path
 from playwright.async_api import async_playwright
 REPO=Path(__file__).resolve().parent.parent
+# Seeded Math.random (mulberry32, the same as buildRnd in builds.js), set before the game's own scripts run
+SEED_JS='(s=>{Math.random=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;};})(%d);'
 BOT=r"""
 window.__log=[];window.__t=0;window.__spent=0;window.__salv=0;let farmT=0,cur=null,lastMsg='';
 const _toast=toast;toast=m=>{lastMsg=m;};
@@ -81,7 +84,7 @@ async def main():
     def option(name):
         if name not in argv:return None
         i=argv.index(name);v=argv[i+1];del argv[i:i+2];return v
-    weapon,out=option('--weapon'),option('--json')
+    weapon,out,seed=option('--weapon'),option('--json'),int(option('--seed') or 1)
     for a in argv:
         args+= [l for l in open(a[1:]).read().splitlines() if l.strip()] if a.startswith('@') else [a]
     tmp=Path(tempfile.mkdtemp());shutil.copytree(REPO,tmp/'g',ignore=shutil.ignore_patterns('.git','tests','tools'))
@@ -98,7 +101,7 @@ async def main():
         f,rest=a.split('=',1);old,new=rest.split('>>',1);fp=tmp/'g'/f;t=fp.read_text(encoding='utf-8');assert old in t,(f,old);fp.write_text(t.replace(old,new),encoding='utf-8')
     async with async_playwright() as p:
         b=await p.chromium.launch();pg=await b.new_page()
-        await pg.add_init_script("window.requestAnimationFrame=()=>0;")
+        await pg.add_init_script("window.requestAnimationFrame=()=>0;"+SEED_JS%seed)
         await pg.goto((tmp/'g/index.html').as_uri());await pg.wait_for_timeout(300)
         if weapon and not await pg.evaluate("k=>k in WEP",weapon):sys.exit(f'--weapon {weapon}: no such weapon in config.js')
         await pg.evaluate(f"window.__weapon={json.dumps(weapon)};"+BOT)
@@ -120,7 +123,7 @@ async def main():
         if seen[k]>=caps[k]-1e-9:print(f"CAP reached: {k} at {seen[k]:.0%}")
     if out:
         span=min(60,len(earned)-1)
-        Path(out).write_text(json.dumps({'hours':hours,'weapon':weapon,'best':sn['best'],'falls':sn['falls'],'gpm':(earned[-1]-earned[-1-span])/span,'tally':sn['tally'],'seen':seen,'gapStages':gap,'bosses':log,'hourly':snaps}),encoding='utf-8')
+        Path(out).write_text(json.dumps({'hours':hours,'weapon':weapon,'seed':seed,'best':sn['best'],'falls':sn['falls'],'gpm':(earned[-1]-earned[-1-span])/span,'tally':sn['tally'],'seen':seen,'gapStages':gap,'bosses':log,'hourly':snaps}),encoding='utf-8')
 def hourly(snaps):
     # Where the bot stands each hour, champions (attempts, won, failed) and elites killed that hour, and gold income (last 10 min,
     # counting what it spent) against the next training costs

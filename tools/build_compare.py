@@ -3,7 +3,7 @@
     python tools/build_compare.py HOURS [RUNS]
 
 Plays RUNS bots per build (default 5), side by side, each HOURS of game time (boss_bot.py --weapon), and
-averages them: gold varies by 30% and more from run to run. Prints one table. gap = Hammer + shield against
+averages them: gold varies by 30% and more from run to run. Run k plays seed k (the same seeds for both builds), so a rerun gives the same table. Prints one table. gap = Hammer + shield against
 Greatsword; shares are compared in points. The boss rows are taken at the last boss every run of both builds
 reached, at its first attempt: the slower build gets there later, so with more power; read "minutes to
 reach it" first. ttk and ttd (the middle run) leave combat picks out, the shares include them, power ÷ par only those that work on a boss.
@@ -17,9 +17,9 @@ from boss_bot import bucket_lines
 BOT=Path(__file__).resolve().parent/'boss_bot.py'
 BUILDS=[('greatsword','Greatsword'),('blunt','Hammer + shield')]
 mean=lambda v:sum(v)/len(v)
-async def play(gate,weapon,hours,out):
+async def play(gate,weapon,hours,out,seed):
     async with gate:
-        p=await asyncio.create_subprocess_exec(sys.executable,str(BOT),hours,'--weapon',weapon,'--json',str(out),
+        p=await asyncio.create_subprocess_exec(sys.executable,str(BOT),hours,'--weapon',weapon,'--seed',str(seed),'--json',str(out),
             stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.PIPE)
         err=(await p.communicate())[1]
         if p.returncode:sys.exit(f'boss_bot.py --weapon {weapon} failed:\n'+err.decode(errors='replace'))
@@ -28,7 +28,7 @@ async def main():
     hours,runs=sys.argv[1],int(sys.argv[2]) if len(sys.argv)>2 else 5
     gate=asyncio.Semaphore(max(2,(os.cpu_count() or 4)-2))
     with tempfile.TemporaryDirectory() as d:
-        flat=await asyncio.gather(*[play(gate,w,hours,Path(d)/f'{w}{k}.json') for w,_ in BUILDS for k in range(runs)])
+        flat=await asyncio.gather(*[play(gate,w,hours,Path(d)/f'{w}{k}.json',k+1) for w,_ in BUILDS for k in range(runs)])
     A,B=flat[:runs],flat[runs:]
     at=[{b['idx']:b for b in r['bosses'] if b.get('report')} for r in flat]  # per run: each boss's first attempt
     common=set.intersection(*[set(x) for x in at])
