@@ -4,7 +4,11 @@
     python tools/boss_bot.py --player engaged|light|idle --days N [...the same options]
 
 The bot pushes stages, farms 120s after a death, buys the cheapest training, equips upgrades
-(Gear tab comparison), takes the first mutation at each milestone, and auto-salvages commons.
+(Gear tab comparison) and auto-salvages commons. Like a player it also (choices from its own seeded random, apart from the game's):
+picks one of the two mutations at each milestone at random, spends talent points on a random open talent, buys a bag row when the
+bag is nearly full, claims new Collection cards, spends Stardust on its worn items (Recalibrate when 10+ item levels behind, then
+Evolve, then Upgrade), fills open skill slots with its Imprints, and enters an anomaly run (twist with an Imprint it lacks first)
+whenever it has Dark Matter and isn't at a boss. A run still going when a session ends is played out first.
 For each chapter boss it prints: player level, hero HP and DPS, boss HP and hit, ttk (seconds to
 kill the boss alone), ttd (seconds the hero survives the boss alone), then each attempt
 (k=kill, d=death, t=timeout, with seconds) and which attempt won.
@@ -37,7 +41,13 @@ REPO=Path(__file__).resolve().parent.parent
 # Seeded Math.random (mulberry32, the same as buildRnd in builds.js), set before the game's own scripts run
 SEED_JS='(s=>{Math.random=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;};})(%d);'
 BOT=r"""
-window.__log=[];window.__t=0;window.__spent=0;window.__salv=0;window.__off=0;let farmT=0,cur=null,lastMsg='';
+window.__log=[];window.__t=0;window.__spent=0;window.__salv=0;window.__off=0;
+// The bot's own choices use their own seeded random, so the game's random sequence stays the game's
+const brnd=(s=>()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;})(window.__seed*7919+17);
+const any=a=>a[Math.floor(brnd()*a.length)];
+// What the bot did with each system (the JSON's "systems")
+window.__sys={talents:0,picks:0,rows:0,claims:0,upgrades:0,evolves:0,recals:0,dustSpent:0,runs:0,wins:0,stars:[0,0,0,0],depth:1,imprints:{}};
+const _end=anomEnd;anomEnd=win=>{const r0=S.anom.depth;_end(win);const r=R.anomRes;__sys.runs++;if(win)__sys.wins++;__sys.stars[r.stars]++;__sys.depth=S.anom.depth;__sys.imprints={...S.anom.imp};$('modal').classList.remove('show');};let farmT=0,cur=null,lastMsg='';
 const _toast=toast;toast=m=>{lastMsg=m;};
 // Gold from salvage (auto-salvage, full bag, and what the bot salvages itself), counted apart from kill gold
 const salvOf=it=>typeof salvageGold==='function'?salvageGold(it.ilvl,it.rar):salvageVal(it);
@@ -66,8 +76,23 @@ function botTick(){
  else{let bi=-1,bs=1.005;S.inv.forEach((it,i)=>{const s=compare(it).score;if(s>bs){bs=s;bi=i;}});// builds before v0.5.0
   if(bi>=0){const it=S.inv[bi],slot=it.kind==='shield'?'shield':'weapon';S.inv[bi]=S.equip[slot];S.equip[slot]=it;}}
  if(S.inv.length>=invCap()-2){const keep=S.inv.filter(x=>compare(x).score>1.005||x.rar>=2).slice(-20);for(const it of S.inv)if(!keep.includes(it))salvage(it);S.inv=keep;}// a full bag: salvage the rest
- // mutation picks: first option
- for(const p in PATHS)for(const ms of msFor(p))if(S.mastery[p].lvl>=ms&&!S.picks[p][ms])S.picks[p][ms]=MUT[p][ms][0][0];
+ // mutation picks: one of the two at random
+ for(const p in PATHS)for(const ms of msFor(p))if(S.mastery[p].lvl>=ms&&!S.picks[p][ms]){S.picks[p][ms]=any(MUT[p][ms])[0];__sys.picks++;}
+ // talents: a random open talent while points are free
+ for(let x;talentFree()>0&&(x=TALENTS.filter(canRank)).length;){const t=any(x);S.talents[t.id]=(S.talents[t.id]||0)+1;__sys.talents++;}
+ // bag row when nearly full and affordable; new Collection cards
+ if(S.inv.length>=invCap()-6&&S.bagRows<BAG.maxRows&&S.gold>=bagCost()){const c=bagCost();S.gold-=c;__spent+=c;S.bagRows++;__sys.rows++;}
+ if(codexNew()){codexClaim();__sys.claims++;}
+ // Stardust on worn items: Recalibrate (10+ item levels behind), then Evolve, then Upgrade, cheapest first
+ for(const s of SLOTS){const it=S.equip[s.id];if(!it)continue;const d0=S.dust,g0=S.gold;
+  if(recalGap(it)>=10&&recalibrate(it)){__sys.recals++;__spent+=g0-S.gold;}
+  if(evolve(it))__sys.evolves++;
+  const f=it.forge||0;if(f<FORGE.max&&S.dust>=FORGE.cost[f]){S.dust-=FORGE.cost[f];it.forge=f+1;__sys.upgrades++;}
+  __sys.dustSpent+=Math.max(0,d0-S.dust);}
+ // Imprints into open empty skill slots
+ for(let k=0;k<skillSlotsOpen();k++)if(!S.anom.slots[k]){const id=Object.keys(S.anom.imp).find(x=>!S.anom.slots.includes(x));if(id)S.anom.slots[k]=id;}
+ // anomaly run: whenever there is Dark Matter, not at a boss and not in a run
+ if(!R.anom&&S.dm>=1&&!isBoss()&&!cur){const sc=anomScan(),k=Math.max(0,sc.findIndex(tw=>!S.anom.imp[ANOMALY.twists[tw].imp]));anomEnter(k);}
  // re-push after farming 120s
  if(!S.autoPush){if((farmT+=1)>=120){S.autoPush=true;farmT=0;}}
  {const st=stats(),k=S.equip.weapon.kind;__seen.weapons[k]=1;__seen.crit=Math.max(__seen.crit,st.crit);__seen.block=Math.max(__seen.block,st.block);__seen.aspd=Math.max(__seen.aspd,st.aps/WEP[k].aps-1);}
@@ -79,8 +104,8 @@ function botTick(){
    ttk:+(b.max/dpsOf(st)).toFixed(1),ttd:+(st.hp/Math.max(1,b.dmg/(typeof BOSS==='object'?BOSS.atk:1.2)*(1-Math.min(st.block,0.75))*(1-(st.armour||0))-st.hp*st.regen)).toFixed(1),weapon:S.equip.weapon.kind};
   if(!reported.has(i)){reported.add(i);cur.report=bucketReport(i);}}}}
 // Offline between sessions: the game's own applyOffline; its gold is counted apart (__off), so earned stays active-play gold
-window.__away=s=>{const g=S.gold;applyOffline(s);__off+=S.gold-g;$('modal').classList.remove('show');return S.gold-g;};
-window.__snap=()=>({falls:R.fails||0,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level,dps:Math.round(dpsOf(stats())),earned:S.gold+__spent-__off,off:__off,spent:__spent,salv:__salv,tally:{...R.tally},
+window.__away=s=>{while(R.anom){update(0.05);__t+=0.05;}const g=S.gold;applyOffline(s);__off+=S.gold-g;$('modal').classList.remove('show');return S.gold-g;};
+window.__snap=()=>({sys:{...__sys,stars:[...__sys.stars]},dust:S.dust,dm:S.dm,falls:R.fails||0,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level,dps:Math.round(dpsOf(stats())),earned:S.gold+__spent-__off,off:__off,spent:__spent,salv:__salv,tally:{...R.tally},
  train:Object.keys(TRAIN).map(k=>{const t=TRAIN[k],l=S.training[k];return [t.n,l,t.max&&l>=t.max?null:Math.round(trainCost(k,l))];})});
 window.__run=secs=>{const end=__t+secs;let acc=0;while(__t<end){update(0.05);__t+=0.05;acc+=0.05;if(acc>=1){acc=0;botTick();}}
  return {t:__t,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level};};
@@ -112,7 +137,7 @@ async def main():
         await pg.add_init_script("window.requestAnimationFrame=()=>0;"+SEED_JS%seed)
         await pg.goto((tmp/'g/index.html').as_uri());await pg.wait_for_timeout(300)
         if weapon and not await pg.evaluate("k=>k in WEP",weapon):sys.exit(f'--weapon {weapon}: no such weapon in config.js')
-        await pg.evaluate(f"window.__weapon={json.dumps(weapon)};"+BOT)
+        await pg.evaluate(f"window.__weapon={json.dumps(weapon)};window.__seed={seed};"+BOT)
         earned=[0];snaps=[];daily=[];mins=[0]
         async def minute():
             k=mins[0];mins[0]+=1
@@ -148,11 +173,16 @@ async def main():
     summary(log)
     if not player:hourly(snaps)
     shares(log)
+    y=sn['sys']
+    print(f"Systems: talents {y['talents']}, picks {y['picks']}, bag rows {y['rows']}, Collection claims {y['claims']} | Forge: "
+          f"{y['recals']} recalibrated, {y['evolves']} evolved, {y['upgrades']} upgrades, {y['dustSpent']:,} Stardust spent, {sn['dust']:,} left | "
+          f"anomaly runs {y['runs']} ({y['wins']} won; stars 0/1/2/3: {'/'.join(map(str,y['stars']))}), Depth {y['depth']}, Imprints "
+          +(', '.join(f"{k} {v}" for k,v in y['imprints'].items()) or 'none')+f", Dark Matter left {sn['dm']}")
     for k in ('crit','block','aspd'):
         if seen[k]>=caps[k]-1e-9:print(f"CAP reached: {k} at {seen[k]:.0%}")
     if out:
         span=min(60,len(earned)-1)
-        Path(out).write_text(json.dumps({'hours':hours,'weapon':weapon,'seed':seed,'player':player,'days':days,'daily':daily,'best':sn['best'],'falls':sn['falls'],'gpm':(earned[-1]-earned[-1-span])/span,'tally':sn['tally'],'seen':seen,'gapStages':gap,'bosses':log,'hourly':snaps}),encoding='utf-8')
+        Path(out).write_text(json.dumps({'hours':hours,'weapon':weapon,'seed':seed,'systems':sn['sys'],'dust':sn['dust'],'dm':sn['dm'],'player':player,'days':days,'daily':daily,'best':sn['best'],'falls':sn['falls'],'gpm':(earned[-1]-earned[-1-span])/span,'tally':sn['tally'],'seen':seen,'gapStages':gap,'bosses':log,'hourly':snaps}),encoding='utf-8')
 def hourly(snaps):
     # Where the bot stands each hour, champions (attempts, won, failed) and elites killed that hour, and gold income (last 10 min,
     # counting what it spent) against the next training costs

@@ -1,21 +1,21 @@
 {
- "version": "0.5.2",
- "hash": "9f9798b4",
- "date": "2026-12-12",
+ "version": "0.5.26",
+ "hash": "4a278a01",
+ "date": "2026-12-14",
  "from": "9 bots per weapon, 3 h each (build_sweep.py --calibrate)",
  "checkpoints": [
   {
    "idx": 15,
    "place": "Earth 2",
    "why": [
-    "Greatsword milestone 5",
     "Hammer milestone 5",
+    "Greatsword milestone 5",
     "world start",
     "Greatsword milestone 10"
    ],
    "level": 11,
    "ilvl": 5,
-   "gold": 1077,
+   "gold": 992,
    "mastery": {
     "greatsword": 10,
     "blunt": 10,
@@ -24,16 +24,16 @@
    "by": {
     "greatsword": {
      "level": 11,
-     "ilvl": 4,
-     "gold": 1077,
+     "ilvl": 5,
+     "gold": 992,
      "mastery": {
       "greatsword": 10
      }
     },
     "blunt": {
      "level": 11,
-     "ilvl": 7,
-     "gold": 1077,
+     "ilvl": 5,
+     "gold": 992,
      "mastery": {
       "blunt": 10,
       "shield": 3
@@ -42,70 +42,70 @@
    }
   },
   {
-   "idx": 21,
+   "idx": 24,
    "place": "Earth 3",
    "why": [
     "Shield milestone 5"
    ],
-   "level": 13,
-   "ilvl": 11,
-   "gold": 1950,
+   "level": 15,
+   "ilvl": 13,
+   "gold": 2947,
    "mastery": {
-    "greatsword": 11,
-    "blunt": 11,
+    "greatsword": 12,
+    "blunt": 12,
     "shield": 5
    },
    "by": {
     "greatsword": {
-     "level": 13,
-     "ilvl": 11,
-     "gold": 1950,
+     "level": 15,
+     "ilvl": 13,
+     "gold": 2947,
      "mastery": {
-      "greatsword": 11
+      "greatsword": 12
      }
     },
     "blunt": {
-     "level": 13,
-     "ilvl": 10,
-     "gold": 1950,
+     "level": 15,
+     "ilvl": 13,
+     "gold": 2947,
      "mastery": {
-      "blunt": 11,
+      "blunt": 12,
       "shield": 5
      }
     }
    }
   },
   {
-   "idx": 32,
+   "idx": 35,
    "place": "Earth 4",
    "why": [
-    "Hammer milestone 15",
-    "Greatsword milestone 15"
+    "Greatsword milestone 15",
+    "Hammer milestone 15"
    ],
    "level": 20,
-   "ilvl": 21,
-   "gold": 9119,
+   "ilvl": 23,
+   "gold": 5039,
    "mastery": {
-    "greatsword": 15,
-    "blunt": 16,
-    "shield": 9
+    "greatsword": 17,
+    "blunt": 15,
+    "shield": 8
    },
    "by": {
     "greatsword": {
-     "level": 20,
-     "ilvl": 22,
-     "gold": 10150,
+     "level": 22,
+     "ilvl": 24,
+     "gold": 16958,
      "mastery": {
-      "greatsword": 15
+      "greatsword": 17
      }
     },
     "blunt": {
-     "level": 19,
-     "ilvl": 20,
-     "gold": 7267,
+     "level": 20,
+     "ilvl": 22,
+     "gold": 5039,
      "mastery": {
-      "blunt": 16,
-      "shield": 9
+      "blunt": 15,
+      "shield": 8
      }
     }
    }
@@ -114,81 +114,115 @@
    "idx": 60,
    "place": "Mars 2",
    "why": [
-    "Shield milestone 15",
     "Greatsword milestone 20",
     "world start"
    ],
-   "level": 33,
-   "ilvl": 50,
-   "gold": 177275,
+   "level": 31,
+   "ilvl": 48,
+   "gold": 103978,
    "mastery": {
     "greatsword": 21,
-    "blunt": 22,
-    "shield": 19
+    "blunt": 18,
+    "shield": 11
    },
    "by": {
     "greatsword": {
-     "level": 33,
-     "ilvl": 50,
-     "gold": 177275,
+     "level": 31,
+     "ilvl": 47,
+     "gold": 113606,
      "mastery": {
       "greatsword": 21
      }
     },
     "blunt": {
-     "level": 33,
-     "ilvl": 50,
-     "gold": 194754,
+     "level": 31,
+     "ilvl": 48,
+     "gold": 96350,
+     "mastery": {
+      "blunt": 18,
+      "shield": 11
+     }
+    }
+   }
+  },
+  {
+   "idx": 91,
+   "place": "Mars 5",
+   "why": [
+    "Shield milestone 15",
+    "Greatsword milestone 25"
+   ],
+   "level": 46,
+   "ilvl": 81,
+   "gold": 3242644,
+   "mastery": {
+    "greatsword": 25,
+    "blunt": 22,
+    "shield": 15
+   },
+   "by": {
+    "greatsword": {
+     "level": 47,
+     "ilvl": 82,
+     "gold": 4123462,
+     "mastery": {
+      "greatsword": 25
+     }
+    },
+    "blunt": {
+     "level": 45,
+     "ilvl": 80,
+     "gold": 1208784,
      "mastery": {
       "blunt": 22,
+      "shield": 15
+     }
+    }
+   }
+  },
+  {
+   "idx": 110,
+   "place": "Ceres 2",
+   "why": [
+    "world start"
+   ],
+   "level": 53,
+   "ilvl": 96,
+   "gold": 15117722,
+   "mastery": {
+    "greatsword": 26,
+    "blunt": 23,
+    "shield": 19
+   },
+   "by": {
+    "greatsword": {
+     "level": 53,
+     "ilvl": 98,
+     "gold": 17165722,
+     "mastery": {
+      "greatsword": 26
+     }
+    },
+    "blunt": {
+     "level": 53,
+     "ilvl": 93,
+     "gold": 14170586,
+     "mastery": {
+      "blunt": 23,
       "shield": 19
      }
     }
    }
   },
   {
-   "idx": 75,
-   "place": "Mars 3",
-   "why": [
-    "Greatsword milestone 25"
-   ],
-   "level": 42,
-   "ilvl": 69,
-   "gold": 1476911,
-   "mastery": {
-    "greatsword": 25,
-    "blunt": 26,
-    "shield": 27
-   },
-   "by": {
-    "greatsword": {
-     "level": 42,
-     "ilvl": 68,
-     "gold": 1476911,
-     "mastery": {
-      "greatsword": 25
-     }
-    },
-    "blunt": {
-     "level": 44,
-     "ilvl": 70,
-     "gold": 1890379,
-     "mastery": {
-      "blunt": 26,
-      "shield": 27
-     }
-    }
-   }
-  },
-  {
-   "idx": 75,
-   "place": "Mars 3 +",
+   "idx": 110,
+   "place": "Ceres 2 +",
    "why": [
     "not reached by the bot yet: Greatsword milestone 30, Hammer milestone 30, Shield milestone 30"
    ],
-   "level": 42,
-   "ilvl": 69,
-   "gold": 1476911,
+   "level": 53,
+   "ilvl": 96,
+   "gold": 15117722,
    "mastery": {
     "greatsword": 30,
     "blunt": 30,
@@ -196,17 +230,17 @@
    },
    "by": {
     "greatsword": {
-     "level": 42,
-     "ilvl": 68,
-     "gold": 1476911,
+     "level": 53,
+     "ilvl": 98,
+     "gold": 17165722,
      "mastery": {
       "greatsword": 30
      }
     },
     "blunt": {
-     "level": 44,
-     "ilvl": 70,
-     "gold": 1890379,
+     "level": 53,
+     "ilvl": 93,
+     "gold": 14170586,
      "mastery": {
       "blunt": 30,
       "shield": 30

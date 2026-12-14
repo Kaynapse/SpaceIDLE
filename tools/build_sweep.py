@@ -40,7 +40,8 @@ WORKERS = max(2, (getattr(os, 'process_cpu_count', os.cpu_count)() or 2) - 1)
 
 # Notes the hero the first time the bot gets to a stage. ilvl: the item level at which Rare gear (builds.js: MAIN_RAR) is as strong as the bot's
 TRACK = r"""window.__at={};let __far=-1;const __ilvl=it=>Math.max(0,Math.log(it.main/(SLOT[it.slot].base*RAR[MAIN_RAR].m))/Math.log(itemGrowth(1)));
-function trackStage(){const i=stageIdx();if(i<=__far)return;__far=i;const g=worn(S.equip).filter(it=>SLOT[it.slot].mainScale!=='flat').map(__ilvl);// rings don't grow with item level
+// An anomaly run's stage is best + Depth, not a story stage: skipped
+function trackStage(){if(R.anom)return;const i=stageIdx();if(i<=__far)return;__far=i;const g=worn(S.equip).filter(it=>SLOT[it.slot].mainScale!=='flat').map(__ilvl);// rings don't grow with item level
  __at[i]={level:S.level,ilvl:g.reduce((a,x)=>a+x,0)/g.length,gold:__spent,mastery:Object.fromEntries(Object.keys(S.mastery).map(p=>[p,S.mastery[p].lvl]))};}
 """
 
@@ -83,7 +84,7 @@ async def calibrate(p, page, digest):
         await pg.reload()  # a new bot needs a page without the last one's code
         await pg.add_script_tag(path=str(TOOLS / 'builds.js'))
         await pg.evaluate('s=>{Math.random=buildRnd(s);S=newState();setIdx(0)}', seed)
-        await pg.evaluate(f'window.__weapon={json.dumps(weapon)};' + BOT.replace('function botTick(){', TRACK + 'function botTick(){trackStage();', 1) + ';0')
+        await pg.evaluate(f'window.__weapon={json.dumps(weapon)};window.__seed={seed};' + BOT.replace('function botTick(){', TRACK + 'function botTick(){trackStage();', 1) + ';0')
         await pg.evaluate(f'(()=>{{trackStage();__run({CAL_HOURS * 3600})}})()')
         return {'weapon': weapon, 'at': await pg.evaluate('__at')}
     runs = await spread(p, [(w, k + 1) for w in weapons for k in range(CAL_RUNS)], run)
