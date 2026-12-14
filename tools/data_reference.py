@@ -172,7 +172,10 @@ def render(d):
         f'(bosses, elites and champions {num(F["big"] * 100)}%), the hero {num(F["hero"] * 100)}% of max HP (never deadly) while his skill recharges ×{F["cd"]}. '
         f'Imprint {G["n"]}: Flying Slash burns for {num(G["slash"]["mult"] * 100)}% over {G["slash"]["dur"]}s; the Hammer\'s crater burns {num(G["hammer"]["mult"] * 100)}% a second for {G["hammer"]["dur"]}s.')
     add(f'- {E["n"]}: {E["every"]}s of light, then {E["dur"]}s of dark: enemies move ×{E["spd"]}; when the light returns they are stunned {E["stun"]}s '
-        f'(bosses, elites and champions {E["big"]}s). Imprint {Z["n"]}: Flying Slash stuns {Z["slash"]["stun"]}s, the Hammer\'s crater {Z["hammer"]["stun"]}s.\n')
+        f'(bosses, elites and champions {E["big"]}s). Imprint {Z["n"]}: Flying Slash stuns {Z["slash"]["stun"]}s, the Hammer\'s crater {Z["hammer"]["stun"]}s.')
+    add(f'- Rank II: a 2-star clear at Depth {A["rank2"]} or deeper raises an owned Imprint to II, for both skills. {I["drag"]["n"]} II: a {I["drag"]["r2"]["stun"]}s stun when the pull ends. '
+        f'{I["impact"]["n"]} II: one more meteor. {G["n"]} II: a burning enemy that dies sets enemies within {G["r2"]["r"]} px on fire. '
+        f'{Z["n"]} II: the stun jumps to one more enemy within {Z["r2"]["r"]} px.\n')
     rows = [[stage_name(b['i'], per), num(b['hp'] * B['hp']), num(b['dmg'] * B['dmg']), num(b['gold'] * B['gold']), num(b['xp'] * B['xp'])]
             for _, b in d['stages']]
     add(table(['Boss', 'HP', 'Hit', 'Gold', 'XP'], rows))

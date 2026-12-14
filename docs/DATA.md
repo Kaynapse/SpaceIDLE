@@ -107,6 +107,7 @@ Weight among unlocked events. Wait = seconds before they arrive (0: at once, no 
 - Meteor Shower: every 4s one lands near the hero after a 1.5s warning, radius 40 px: the hero takes 2 enemy hits, enemies lose 20% of their HP (bosses, elites and champions 5%). Imprint Impact: a meteor for 200% where the slash ends; 2 meteors for 150% each around the Hammer's crater.
 - Solar Flare: every 10s one hits after a 1.5s warning; everything burns for 3s: enemies lose 15% of their HP (bosses, elites and champions 4%), the hero 6% of max HP (never deadly) while his skill recharges ×2. Imprint Ignite: Flying Slash burns for 100% over 3s; the Hammer's crater burns 50% a second for 3s.
 - Eclipse: 12s of light, then 4s of dark: enemies move ×1.5; when the light returns they are stunned 1.5s (bosses, elites and champions 0.5s). Imprint Dazzle: Flying Slash stuns 0.8s, the Hammer's crater 1.2s.
+- Rank II: a 2-star clear at Depth 10 or deeper raises an owned Imprint to II, for both skills. Drag II: a 0.5s stun when the pull ends. Impact II: one more meteor. Ignite II: a burning enemy that dies sets enemies within 50 px on fire. Dazzle II: the stun jumps to one more enemy within 60 px.
 
 | Boss | HP | Hit | Gold | XP |
 |---|---|---|---|---|

@@ -247,7 +247,7 @@ function talentRow(x){const r=S.talents[x.id]||0,open=talentOpen(x),can=canRank(
 function skillsHtml(){const K=skillOf(),lv=S.mastery[S.equip.weapon.kind].lvl,all=Object.values(R.dmgBy).reduce((a,d)=>a+d,0);
  const tile=(v,l)=>`<div class="stile plain"><span class="sv">${v}</span><span class="sl">${l}</span></div>`;
  const own=Object.keys(S.anom.imp).length,slots=SKILL_SLOTS.map((m,k)=>{const id=S.anom.slots[k],I=id&&ANOMALY.imprints[id];
-  return lv>=m?I?`<button class="tcard feat skslot open on" data-a="imprint" data-k="${k}" aria-label="Imprint ${I.n}: tap to change"><span class="anico">${lineIcon(AN_ICON.imprint,20)}</span><div class="tinfo"><b>${I.n}</b><span class="small">${I[K.id].d}</span></div></button>`
+  return lv>=m?I?`<button class="tcard feat skslot open on" data-a="imprint" data-k="${k}" aria-label="Imprint ${imprintName(id)}: tap to change"><span class="anico">${lineIcon(AN_ICON.imprint,20)}</span><div class="tinfo"><b>${imprintName(id)}</b><span class="small">${I[K.id].d}</span>${S.anom.imp[id]>1?`<span class="small r2">${I.r2.d}</span>`:''}</div></button>`
    :own?`<button class="tcard skslot open" data-a="imprint" data-k="${k}"><span class="small">Empty · tap to add an Imprint</span></button>`:`<div class="tcard skslot open"><span class="small">Empty</span></div>`
   :`<div class="tcard skslot">${lockSvg(true)}<span class="small">Mastery ${m}</span></div>`;}).join('');
  return `<div class="scroll"><div class="tcard skcard"><div class="tname"><span class="skico">${SKILL_ICON[K.id]}</span><b>${K.n}</b></div>

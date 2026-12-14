@@ -4,6 +4,13 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.23 (2026-12-14)
+
+- **Build:** Imprint rank II. A 2-star clear at your own Depth, at Depth 10 or deeper, raises that twist's Imprint from I to II (you must own rank I first). Each rank II adds one effect, for both skills.
+- **Build:** Drag II: enemies are stunned 0.5 s when the pull ends. Impact II: one more meteor (slash 2, Hammer 3). Ignite II: an enemy that dies burning from Ignite, or in the burning crater, sets enemies within 50 px on fire. Dazzle II: the stun jumps to one more enemy within 60 px.
+- **Build:** The scan card shows "Ignite II" in gold when the run can give it and "II at Depth 10" before that; Hero › Skills shows the rank and its extra line; the result says "Imprint upgraded".
+- **Code:** No save change (the save already stored a rank per Imprint).
+
 ## v0.5.22 (2026-12-14)
 
 - **Build:** Twist Solar Flare: every 10 s a flare hits after a 1.5 s warning glow. Everything burns for 3 s: enemies lose 15% of their HP (bosses, elites, champions 4%), the hero 6% of max HP. A burn never kills the hero, and his skill recharges twice as fast while he burns.

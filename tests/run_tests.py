@@ -4535,7 +4535,42 @@ async def test_anomaly_flare_eclipse(browser):
     await page.context.close()
 
 
-TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_flare_eclipse, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
+async def test_imprint_rank2(browser):
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""()=>{update=()=>{};const o={},A=ANOMALY,I=A.imprints,near=(a,b)=>Math.abs(a-b)<1e-6;
+      const foe=(x,y)=>{spawnEnemy(false,x,y,'grunt');const e=R.enemies.at(-1);e.hp=e.max=1e12;return e;};
+      const win=()=>{R.anom.t=60;R.clear=true;endStage();const g=[R.anomRes.got,R.anomRes.rank];document.getElementById('modal').classList.remove('show');return g;};
+      S.best=33;setIdx(20);S.dm=9;S.mastery.greatsword.lvl=30;S.mastery.blunt.lvl=30;
+      // earning it: rank I first, no rank II below Depth rank2, rank II at it, nothing after
+      S.anom.scan=['flare','well','meteor'];anomEnter(0);o.first=win();S.anom.depth=A.rank2-1;S.anom.scan=['flare','well','meteor'];anomAction({dataset:{a:'anomScan'}});
+      o.card1=document.querySelector('#mcard .ancard small').textContent;anomEnter(0);o.low=win();o.depth=S.anom.depth;
+      S.anom.scan=['flare','well','meteor'];anomAction({dataset:{a:'anomScan'}});o.card2=[document.querySelector('#mcard .ancard small').textContent,document.querySelector('#mcard .anrew').classList.contains('own')];
+      anomEnter(0);R.anom.t=60;R.clear=true;endStage();o.up=[R.anomRes.got,R.anomRes.rank,S.anom.imp.ignite,document.querySelector('#mcard .anwon .tk').textContent,document.querySelector('#mcard .anwon b').textContent,document.querySelector('#mcard .anwon .small').textContent===I.ignite.r2.d];
+      document.getElementById('modal').classList.remove('show');S.anom.scan=['flare','well','meteor'];anomAction({dataset:{a:'anomScan'}});o.card3=document.querySelector('#mcard .ancard small').textContent;anomEnter(0);o.after=win();
+      // the four effects, in a story fight; rank I must not have them
+      const slash=()=>{R.skillCd=0;S.autoSkill=false;R.meteors=[];castSkill();for(let k=0;k<40&&R.skills.length;k++)stepSkills(0.05);};
+      const run=rk=>{const q={};S.anom.imp={drag:rk,impact:rk,ignite:rk,dazzle:rk};
+        S.anom.slots=['ignite','dazzle','impact'];setIdx(20);R.enemies=[];let e=foe(R.hero.x+40,R.hero.y),n=foe(R.hero.x+40,R.hero.y+50),far=foe(R.hero.x+40,R.hero.y-150);
+        slash();q.met=R.meteors.length;q.jumpStun=n.stun>0;q.farStun=far.stun>0;q.flag=e.burn.jump;e.hp=1e-9;n.burn=null;anomStep(0.05);q.dead=e.dead;q.spread=!!n.burn&&n.burn.src==='imprint';q.farBurn=!!far.burn;
+        S.anom.slots=['drag',null,null];setIdx(20);R.enemies=[];e=foe(R.hero.x+40,R.hero.y);slash();const st0=e.stun;for(let k=0;k<10;k++)anomStep(0.05);q.drag=[st0,e.drag,near(e.stun,rk>1?I.drag.r2.stun*stunMulOf(e):0)];
+        // Hammer: crater pull ends in a stun, 3 meteors, a death in the crater spreads fire, the stun jumps outside the crater
+        S.anom.slots=['drag','impact',null];setIdx(20);R.enemies=[];e=foe(100,200);const wk=S.equip.weapon.kind;S.equip.weapon.kind='blunt';imprintHammer({x:100,y:200,d:600});q.hmet=R.meteors.length;R.meteors=[];
+        anomStep(I.drag.hammer.dur+0.01);q.hpull=near(e.stun,rk>1?I.drag.r2.stun*stunMulOf(e):0);
+        S.anom.slots=['ignite','dazzle',null];setIdx(20);R.enemies=[];e=foe(100,200);n=foe(100+SKILLS.blunt.r+30,200);far=foe(100,200-SKILLS.blunt.r-120);imprintHammer({x:100,y:200,d:600});S.equip.weapon.kind=wk;
+        q.hjump=[e.stun>0,n.stun>0,far.stun>0];e.hp=1e-9;n.x=130;anomStep(0.05);q.hspread=[e.dead,!!n.burn&&n.burn.jump===true];return q;};
+      o.r1=run(1);o.r2=run(2);
+      S.anom.slots=['ignite',null,null];S.anom.imp={ignite:2};S.tab='hero';dirty();o.name=[imprintName('ignite'),rank2('ignite')===I.ignite.r2,imprintName('drag')];S.anom.slots=[null,null,null];o.off=rank2('ignite');return o;}""")
+    eff = lambda on: dict(met=2 if on else 1, jumpStun=on, farStun=False, flag=on, dead=True, spread=on, farBurn=False, drag=[0, None, True], hmet=3 if on else 2, hpull=True,
+                          hjump=[True, on, False], hspread=[True, on])
+    want = dict(first=['ignite', 1], card1='II at Depth 10', low=[None, None], depth=10, card2=['Ignite II', False], up=['ignite', 2, 2, 'Imprint upgraded', 'Ignite II', True],
+                card3='Owned', after=[None, None], r1=eff(False), r2=eff(True), name=['Ignite II', True, 'Drag'], off=None)
+    check('Imprint rank II: earned by a 2-star clear at Depth 10 or deeper for an owned Imprint (scan card, result card); Drag II stuns when the pull ends, '
+          'Impact II adds a meteor, Ignite II spreads fire from a burning enemy that dies, Dazzle II stuns one more enemy; rank I has none of them',
+          r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
+    await page.context.close()
+
+
+TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_flare_eclipse, test_imprint_rank2, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,

@@ -4,7 +4,7 @@
 
 An idle RPG set in space: your hero fights on his own, grows from the build you choose (gear, Talents, Mastery, skills), and keeps progressing while you're away.
 
-Current build: **v0.5.22** (Warrior-only prototype).
+Current build: **v0.5.23** (Warrior-only prototype).
 
 ## Run it
 

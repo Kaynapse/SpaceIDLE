@@ -660,7 +660,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .stage.anom h1{color:var(--boss-hi)}.stage.anom .bar.st>i{background:var(--boss)}
 #anleave[hidden],#push[hidden]{display:none}#anleave{opacity:1;color:var(--ink)}
 .skslots:has(.on){grid-template-columns:minmax(0,1fr)}
-.skslot.on{flex-direction:row;text-align:left;gap:10px;padding:10px 12px;color:var(--ink);--edge-c:var(--gold)}.skslot.on b{font:700 15px/1.15 var(--f-title)}
+.skslot.on{flex-direction:row;text-align:left;gap:10px;padding:10px 12px;color:var(--ink);--edge-c:var(--gold)}.skslot.on b{font:700 15px/1.15 var(--f-title)}.skslot .r2{color:var(--gold)}
 /* v0.5.21: the result's star pop, hint and damage bars; the run clock's warning */
 .anstars i.on{animation:starpop .3s both;animation-delay:calc(var(--n)*var(--gap))}.anstars.calm i.on{animation:none}
 @keyframes starpop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:none;opacity:1}}

@@ -189,7 +189,7 @@ function killPerks(st){const P=PICK;
  if(act('greatsword','frenzy'))R.frenzy=Math.min(Math.round(P.frenzy.max/P.frenzy.dmg),R.frenzy+1);}
 function gainDm(e,n){S.dm+=n;dirty();fxText(e.x,e.y-e.r-22,`+${n} Dark Matter`,DARK_MATTER.col,true);}
 // Rewards: bosses and champions by their tables; elites pay ×eliteMult in gold, XP and drop chance, and roll rarity twice (dropItem luck)
-function kill(e,o){e.dead=true;R.dying.push({e,ch:S.chapter,t:SPRITE_FX.fade});feelKill(e);play(e.boss?'bossDown':'kill');const i=stageIdx(),st=stats(),ro=roleOf(e),m=e.elite?eliteMult(i):1,live=1+talent('live');
+function kill(e,o){e.dead=true;igniteJump(e);R.dying.push({e,ch:S.chapter,t:SPRITE_FX.fade});feelKill(e);play(e.boss?'bossDown':'kill');const i=stageIdx(),st=stats(),ro=roleOf(e),m=e.elite?eliteMult(i):1,live=1+talent('live');
  if(!R.anom){// an anomaly run pays no gold, XP, items or Dark Matter: its reward comes at the end
  S.gold+=goldFor(i)*(e.boss?BOSS.gold:e.champ?CHAMPION.gold:ro.loot*m)*(1+talent('gold'))*live;addXp(xpFor(i)*(e.boss?BOSS.xp:e.champ?CHAMPION.xp:ro.loot*m)*live);
  if(e.boss){// first kill: full loot and Dark Matter; repeat kills drop no items and fill the Dark Matter meter

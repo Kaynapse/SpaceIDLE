@@ -4,6 +4,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Imprint ranks are split: rank II in v0.5.23, rank III in v0.5.24, boss twists move to v0.5.25. Each rank adds one new effect, not a bigger number.
 - Anomaly results show stars, time and damage bars, no score: a third number is clutter.
 - The rift on the Map gets its own patch (v0.5.21.1), apart from the result-screen polish.
 - Anomaly run (v0.5.20) ships with 2 twists done well (Gravity Well, Meteor Shower); Solar Flare and Eclipse follow in their own patch.
