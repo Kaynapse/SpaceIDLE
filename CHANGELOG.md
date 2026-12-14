@@ -4,6 +4,14 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.22 (2026-12-14)
+
+- **Build:** Twist Solar Flare: every 10 s a flare hits after a 1.5 s warning glow. Everything burns for 3 s: enemies lose 15% of their HP (bosses, elites, champions 4%), the hero 6% of max HP. A burn never kills the hero, and his skill recharges twice as fast while he burns.
+- **Build:** Twist Eclipse: 12 s of light, then 4 s of dark that closes in over the last 1.5 s. In the dark enemies move 50% faster and only a circle around the hero is lit. When the light returns, enemies are stunned 1.5 s (bosses, elites, champions 0.5 s).
+- **Build:** Imprint Ignite (from Solar Flare): Flying Slash burns enemies for 100% over 3 s; the Hammer's crater burns for 3 s, 50% a second. Imprint Dazzle (from Eclipse): Flying Slash stuns 0.8 s, the Hammer's crater 1.2 s (the usual stun rules for bosses and elites).
+- **Build:** With 4 twists the scan shows 3 at random; 4 Imprints share the 3 skill slots. The result's "Meteors" bar is now "Twist".
+- **Code:** No save change.
+
 ## v0.5.21.1 (2026-12-14)
 
 - **Build:** Rift on the Map (MAP_RIFT): while you own Dark Matter and no run is on, a purple marker sits beside the chapter that holds your best stage. Tapping it closes the Map and opens the scan. It picks the first of 4 spots that stays on the map and clear of other nodes and labels.

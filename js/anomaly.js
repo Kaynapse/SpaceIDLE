@@ -10,7 +10,7 @@ function anomScan(){if(!S.anom.scan){const a=Object.keys(ANOMALY.twists);
   for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]];}S.anom.scan=a.slice(0,ANOMALY.cards);}
  return S.anom.scan;}
 function anomEnter(k){const tw=anomScan()[k],T=ANOMALY.twists[tw];if(R.anom||S.dm<1||!T)return false;S.dm--;
- R.anom={tw,wave:1,t:0,depth:S.anom.depth,i:Math.min(ALL_STAGES-1,Math.max(0,S.best)+S.anom.depth-1),next:ANOMALY.twists.meteor.every,ban:ANOMALY.banner,dmg0:{...R.dmgBy}};
+ R.anom={tw,wave:1,t:0,depth:S.anom.depth,i:Math.min(ALL_STAGES-1,Math.max(0,S.best)+S.anom.depth-1),next:T.every,warnT:0,dark:0,ban:ANOMALY.banner,dmg0:{...R.dmgBy}};
  resetStage();if(tw==='well')R.pulls.push({x:ARENA_W/2,y:GROUND_MID,r:T.r,pull:T.pull,t:Infinity,well:true});
  S.anom.run=true;anomBanner();play('bossLand');saveGame();dirty();return true;}
 // A save loaded with a run still open: the game was closed during it. The run is lost and a new scan comes up.
@@ -41,24 +41,47 @@ function anomEnd(win){const A=R.anom,T=ANOMALY.twists[A.tw],stars=win?anomStars(
 function meteorLand(m){const T=ANOMALY.twists.meteor,h=R.hero;fxRing(m.x,m.y,m.r,T.col);R.scorch.push({x:m.x,y:m.y,r:m.r,t:ANOMALY.scorch});shake('heavy');if(R.live){play('bossLand');sparks(m.x,m.y,-Math.PI/2,8,T.col);}
  for(const e of R.enemies)if(!e.dead&&Math.hypot(e.x-m.x,e.y-m.y)<m.r+e.r)hit(e,m.tw?e.max*(bossLike(e)?T.big:T.foe):m.d,{src:m.tw?'twist':'imprint'});
  if(m.tw&&Math.hypot(h.x-m.x,h.y-m.y)<m.r+HERO_R)damageHero({dmg:enemyDmg(stageIdx())*T.hero},true);}
+// Burn damage (Solar Flare, Ignite): quiet hits, shown as one small number every ANOMALY.burnTick s; drawAnomSky() draws the flames
+function burnHit(e,dps,dt,src){const d=dps*dt;hit(e,d,{quiet:true,src});if(e.dead)return;e.burnSum=(e.burnSum||0)+d;
+ if((e.burnT=(e.burnT||0)+dt)>=ANOMALY.burnTick){if(S.fx)fxText(e.x,e.y-e.r,dmgTxt(e.burnSum),ANOMALY.twists.flare.col,false,true);e.burnSum=e.burnT=0;}}
+function flareHit(){const T=ANOMALY.twists.flare;R.anom.flash=T.flashS;shake('heavy');if(R.live)play('bossLand');if(!(R.hero.immune>0))R.heroBurn=T.dur;
+ for(const e of R.enemies)if(!e.dead)e.burn={dps:e.max*(bossLike(e)?T.big:T.foe)/T.dur,t:T.dur,src:'twist'};}
+function eclipseEnd(){const T=ANOMALY.twists.eclipse,h=R.hero;R.anom.lift=T.out;fxRing(h.x,h.y,T.ringR,T.col);if(R.live)play('loot1');
+ for(const e of R.enemies)if(!e.dead)e.stun=Math.max(e.stun,bossLike(e)?T.big:T.stun);}
+// Eclipse: how fast enemies move (faster in the dark), and how much of the dark shows (it closes in before, and lifts after)
+const anomSpd=()=>R.anom?.dark>0?ANOMALY.twists.eclipse.spd:1;
+function anomDark(){const A=R.anom,T=ANOMALY.twists.eclipse;if(!A||A.tw!=='eclipse')return 0;return A.dark>0?1:A.lift>0?A.lift/T.out:A.next<T.warn?1-A.next/T.warn:0;}
 function anomStep(dt){const A=R.anom;if(R.anomFade>0)R.anomFade-=dt;
  if(R.scorch.length){for(const s of R.scorch)s.t-=dt;R.scorch=R.scorch.filter(s=>s.t>0);}
  if(A){A.t+=dt;if(A.t>=ANOMALY.limit&&!R.clear)R.death=true;if(A.ban>0&&(A.ban-=dt)<=0)$('anin').hidden=true;
+  if(A.flash>0)A.flash-=dt;if(A.lift>0)A.lift-=dt;
+  if(A.tw==='flare'){const T=ANOMALY.twists.flare;if(A.warnT>0){if((A.warnT-=dt)<=0)flareHit();}else if((A.next-=dt)<=0){A.next+=T.every;A.warnT=T.warn;}}
+  if(A.tw==='eclipse'){const T=ANOMALY.twists.eclipse;if(A.dark>0){if((A.dark-=dt)<=0){A.dark=0;eclipseEnd();}}else if((A.next-=dt)<=0){A.next+=T.every;A.dark=T.dur;if(R.live)play('swoosh');}}
   if(A.tw==='meteor'&&(A.next-=dt)<=0){const T=ANOMALY.twists.meteor,h=R.hero;A.next+=T.every;
    R.meteors.push({x:clampX(h.x+(Math.random()*2-1)*T.spread,10),y:clampY(h.y+(Math.random()*2-1)*T.spread,10),t:T.warn,warn:T.warn,r:T.r,tw:true});}}
  for(const p of R.pulls){p.t-=dt;for(const e of R.enemies){if(e.dead||e.boss)continue;const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
   if(d<p.r&&d>e.r){const mv=Math.min(p.pull*dt,d-e.r);e.x+=dx/d*mv;e.y+=dy/d*mv;}}}
  if(R.pulls.length)R.pulls=R.pulls.filter(p=>p.t>0);
+ for(const e of R.enemies)if(e.burn&&!e.dead){const b=e.burn;burnHit(e,b.dps,Math.min(dt,b.t),b.src);if((b.t-=dt)<=0)e.burn=null;}
+ for(const z of R.zones){z.t-=dt;for(const e of R.enemies)if(!e.dead&&Math.hypot(e.x-z.x,e.y-z.y)<z.r+e.r)burnHit(e,z.dps,dt,'imprint');}
+ if(R.zones.length)R.zones=R.zones.filter(z=>z.t>0);
+ if(R.heroBurn>0){const T=ANOMALY.twists.flare,h=R.hero,s=Math.min(dt,R.heroBurn);h.hp=Math.max(Math.min(h.hp,1),h.hp-stats().hp*T.hero/T.dur*s);R.heroBurn-=dt;// never deadly, and never a heal for a hero at 0
+  if(R.skillCd>0)R.skillCd-=s*(T.cd-1);}
  for(const m of R.meteors)if((m.t-=dt)<=0)meteorLand(m);
  if(R.meteors.length)R.meteors=R.meteors.filter(m=>m.t>0);
  for(const e of R.enemies)if(e.drag){const s=Math.min(dt,e.drag.t);if(R.live&&!calmFx())particle(e.x,e.y,0,0,0.25,0,2,ANOMALY.twists.well.col,'');// a short trail
   e.x=clampX(e.x+e.drag.vx*s,e.r);e.y=clampY(e.y+e.drag.vy*s,e.r);if((e.drag.t-=dt)<=0)e.drag=null;}}
 // What the Imprints in open slots add to a skill (called from stepSkills in combat.js). base = the hero's damage without the skill's multiplier.
 const imprintOf=K=>id=>imprintOn(id)?ANOMALY.imprints[id][K.id]:null;
-function imprintSlashHit(f,e){const D=imprintOf(SKILLS.greatsword)('drag');if(D&&!e.boss&&!e.dead)e.drag={vx:f.vx,vy:f.vy,t:D.px/SKILLS.greatsword.speed};}
+function imprintSlashHit(f,e){if(e.dead)return;const K=SKILLS.greatsword,of=imprintOf(K),D=of('drag'),G=of('ignite'),Z=of('dazzle');
+ if(D&&!e.boss)e.drag={vx:f.vx,vy:f.vy,t:D.px/K.speed};
+ if(G)e.burn={dps:f.d/K.mult*G.mult/G.dur,t:G.dur,src:'imprint'};
+ if(Z)stunEnemy(e,Z.stun);}
 function imprintSlashEnd(f){const I=imprintOf(SKILLS.greatsword)('impact');
  if(I)R.meteors.push({x:clampX(f.x,10),y:clampY(f.y,10),t:I.fall,warn:I.fall,r:I.r,d:f.d/SKILLS.greatsword.mult*I.mult});}
-function imprintHammer(f){const of=imprintOf(SKILLS.blunt),D=of('drag'),I=of('impact');
+function imprintHammer(f){const K=SKILLS.blunt,of=imprintOf(K),D=of('drag'),I=of('impact'),G=of('ignite'),Z=of('dazzle');
+ if(G)R.zones.push({x:f.x,y:f.y,r:K.r,t:G.dur,dps:f.d/K.mult*G.mult});
+ if(Z){fxRing(f.x,f.y,K.r,ANOMALY.twists.eclipse.col);for(const e of R.enemies)if(!e.dead&&Math.hypot(e.x-f.x,e.y-f.y)<K.r+e.r)stunEnemy(e,Z.stun);}
  if(D)R.pulls.push({x:f.x,y:f.y,r:D.r,pull:D.pull,t:D.dur,max:D.dur});
  if(I)for(let k=1;k<=I.n;k++){const a=Math.random()*Math.PI*2;
   R.meteors.push({x:clampX(f.x+Math.cos(a)*I.off,10),y:clampY(f.y+Math.sin(a)*I.off,10),t:I.gap*k,warn:I.gap*k,r:I.r,d:f.d/SKILLS.blunt.mult*I.mult});}}
@@ -68,6 +91,7 @@ const flat=(c,x,y,r)=>{c.beginPath();c.ellipse(x,y,r,r*.45,0,0,7);};// a circle 
 // How dark the arena is: the tint fades in when a run starts and out when it ends
 const anomTint=()=>ANOMALY.tintA*(R.anom?Math.min(1,R.anom.t/ANOMALY.fade):Math.max(0,R.anomFade||0)/ANOMALY.fade);
 function drawAnomGround(c,now){
+ for(const z of R.zones){const T=ANOMALY.twists.flare,a=Math.min(1,z.t/0.4);c.fillStyle=c.strokeStyle=T.col;c.globalAlpha=a*(0.22+0.08*Math.sin(now/90));flat(c,z.x,z.y,z.r);c.fill();c.globalAlpha=a*.7;c.lineWidth=1.5;c.stroke();c.globalAlpha=1;}
  for(const s of R.scorch){c.globalAlpha=0.5*Math.min(1,s.t);c.fillStyle=ANOMALY.dark;flat(c,s.x,s.y,s.r*0.7);c.fill();c.globalAlpha=1;}
  for(const p of R.pulls){const T=ANOMALY.twists.well,a=p.well?1:Math.min(1,p.t/0.4),core=p.well?20:12;c.globalAlpha=a;c.fillStyle=ANOMALY.dark;flat(c,p.x,p.y,core);c.fill();
   c.strokeStyle=T.col;c.lineWidth=1.5;for(let j=0;j<3;j++){const k=(now/1400+j/3)%1;c.globalAlpha=a*k*0.7;flat(c,p.x,p.y,core+(p.r-core)*(1-k));c.stroke();}
@@ -75,6 +99,23 @@ function drawAnomGround(c,now){
    c.globalAlpha=a*Math.min(1,k*3);c.fillRect(Math.round(p.x+Math.cos(an)*rad),Math.round(p.y+Math.sin(an)*rad*.45),2,2);}c.globalAlpha=1;}
  for(const m of R.meteors){const T=ANOMALY.twists.meteor,k=1-m.t/m.warn;c.fillStyle=ANOMALY.shadow;flat(c,m.x,m.y,m.r*(0.3+0.7*k));c.fill();
   c.globalAlpha=0.35+0.5*k;c.strokeStyle=T.col;c.lineWidth=1.5;flat(c,m.x,m.y,m.r);c.stroke();c.globalAlpha=1;}}
+// Over the fight, under the damage numbers (screen pixels): the flare's warning glow, tint and flash, flames on whatever burns, and the Eclipse's dark
+// with the hero's circle of light (a ready-made picture of the hole, with plain dark around it: a full-screen gradient each frame is slow on phones)
+let holeCv=null,holeR=0;
+function darkHole(r){if(r!==holeR){holeR=r;const R2=Math.ceil(r*1.2),cvs=holeCv=document.createElement('canvas'),g=cvs.getContext('2d');cvs.width=cvs.height=R2*2;
+  const gr=g.createRadialGradient(R2,R2,r*.55,R2,R2,R2);gr.addColorStop(0,'#0000');gr.addColorStop(1,ANOMALY.dark);g.fillStyle=gr;g.fillRect(0,0,R2*2,R2*2);}return holeCv;}
+function flames(c,V,x,y,r,now){const n=ANOMALY.flames,s=V.s;for(let j=0;j<n;j++){const k=(now/1000/ANOMALY.flameS+j/n)%1;c.fillStyle=k>.6?ANOMALY.hot:ANOMALY.twists.flare.col;
+  c.fillRect(Math.round((x+((j*.618)%1-.5)*r*1.6)*V.k+V.ox),Math.round((y-k*r*1.4)*V.k+V.oy),3*s,(k>.6?3:5)*s);}}
+function drawAnomSky(c,V,now){const A=R.anom,h=R.hero,W=cv.width,H=cv.height;
+ for(const e of R.enemies)if(e.burn&&!e.dead)flames(c,V,e.x,e.y,e.r,now);
+ if(R.heroBurn>0)flames(c,V,h.x,h.y,HERO_R,now);
+ if(!A)return;
+ if(A.tw==='flare'){const T=ANOMALY.twists.flare,a=(R.heroBurn>0?T.tintA:0)+(A.flash>0&&!calmFx()?T.flashA*A.flash/T.flashS:0);
+  if(a>0){c.globalAlpha=a;c.fillStyle=T.col;c.fillRect(0,0,W,H);c.globalAlpha=1;}
+  if(A.warnT>0){const k=1-A.warnT/T.warn,g=c.createLinearGradient(0,0,0,H*(.25+.75*k));g.addColorStop(0,T.col);g.addColorStop(1,'#0000');c.globalAlpha=T.glowA*k;c.fillStyle=g;c.fillRect(0,0,W,H);c.globalAlpha=1;}}
+ const k=anomDark();if(k>0){const T=ANOMALY.twists.eclipse,r=Math.round(T.light*V.k),img=darkHole(r),D=img.width,x=Math.round(h.x*V.k+V.ox-D/2),y=Math.round((h.y-8)*V.k+V.oy-D/2);
+  c.globalAlpha=k*T.darkA;c.fillStyle=ANOMALY.dark;c.drawImage(img,x,y);
+  if(y>0)c.fillRect(0,0,W,y);if(y+D<H)c.fillRect(0,y+D,W,H-y-D);if(x>0)c.fillRect(0,y,x,D);if(x+D<W)c.fillRect(x+D,y,W-x-D,D);c.globalAlpha=1;}}
 function drawAnomAir(c){const T=ANOMALY.twists.meteor;
  for(const m of R.meteors){const q=m.t/T.streak;if(q>1)continue;const x=m.x+36*q,y=m.y-170*q;
   c.strokeStyle=T.col;c.lineWidth=3;c.globalAlpha=0.6;c.beginPath();c.moveTo(x+9,y-42);c.lineTo(x,y);c.stroke();c.globalAlpha=1;c.fillStyle=T.rock;c.fillRect(Math.round(x)-4,Math.round(y)-4,8,8);}}
@@ -83,6 +124,8 @@ function drawAnomAir(c){const T=ANOMALY.twists.meteor;
 const AN_ICON={well:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5"/>',
  meteor:'<circle cx="8" cy="16" r="4.5"/><path d="M12.5 11.5l8-8M15 15.5l5-5M8.5 9l5-5"/>',
  imprint:'<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><circle cx="12" cy="12" r="3"/>',
+ flare:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',
+ eclipse:'<circle cx="12" cy="12" r="8.5"/><path d="M15.5 4.3a8.5 8.5 0 0 0 0 15.4"/>',
  rift:'<path d="M12 3a9 9 0 0 1 8 5M21 12a9 9 0 0 1-5 8M12 21a9 9 0 0 1-8-5M3 12a9 9 0 0 1 5-8"/><path d="M12 7.5l2.5 4.5-2.5 4.5-2.5-4.5z"/>',
  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
  star:'<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z"/>'};

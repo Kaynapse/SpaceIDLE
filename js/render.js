@@ -134,7 +134,7 @@ function draw(){const c=cx,h=R.hero,V=VIEW,now=performance.now(),ch=S.chapter;
  for(const f of R.fx)if(f.k==='l'){const dx=f.x2-f.x,dy=f.y2-f.y,L=Math.hypot(dx,dy)||1,nx=-dy/L*4,ny=dx/L*4;c.globalAlpha=Math.min(1,f.life/0.15);c.strokeStyle=f.c;c.lineWidth=2;c.beginPath();c.moveTo(f.x,f.y);
   for(let k=1;k<4;k++){const s=k%2?1:-1;c.lineTo(f.x+dx*k/4+nx*s,f.y+dy*k/4+ny*s);}c.lineTo(f.x2,f.y2);c.stroke();c.globalAlpha=1;}
  for(const f of R.fx)if(f.k==='r'&&f.life<=0.35){c.globalAlpha=f.life/0.35;c.strokeStyle=f.c;c.lineWidth=3;c.beginPath();c.arc(f.x,f.y,f.r*(1.2-f.life),0,7);c.stroke();c.globalAlpha=1;}
- screenView();drawParticles(c,V);worldView();
+ screenView();drawParticles(c,V);drawAnomSky(c,V,now);worldView();
  // damage numbers (colours in FX_COL): small white hits, bigger yellow crits (with a dark outline), red for damage to the hero; they pop in and fade out
  screenView();for(const f of R.fx)if(f.k==='t'){const b=numImage(f,V),z=numScale(f);c.globalAlpha=Math.min(1,f.life/(f.max*GF.num.fade));c.imageSmoothingEnabled=z!==1;
   c.drawImage(b.cv,Math.round(f.x*V.k+V.ox-b.cv.width*z/2),Math.round(f.y*V.k+V.oy-b.base*z),Math.round(b.cv.width*z),Math.round(b.cv.height*z));c.globalAlpha=1;}

@@ -4379,7 +4379,7 @@ async def test_anomaly(browser):
     r = await page.evaluate("""()=>{update=()=>{};const o={},A=ANOMALY,rnd=Math.random,near=(a,b)=>Math.abs(a-b)<1e-6;
       const row=()=>{homeKey='';renderHome();return !!document.querySelector('#home [data-a="anomScan"]');};
       S.best=33;setIdx(20);S.dm=0;S.gold=100;S.mastery.greatsword.lvl=12;o.row0=row();S.dm=2;o.row1=row();
-      const sc=[...anomScan()];o.scan=[sc.length,sc.includes('well'),sc.includes('meteor'),JSON.stringify(anomScan())===JSON.stringify(sc)];
+      const sc=[...anomScan()];o.scan=[sc.length,sc.every(k=>ANOMALY.twists[k]),new Set(sc).size===sc.length,JSON.stringify(anomScan())===JSON.stringify(sc)];
       S.anom.scan=['well','meteor','well'];anomAction({dataset:{a:'anomScan'}});o.cards=document.querySelectorAll('#mcard .ancard').length;o.cost=document.querySelector('#mcard .anenter .cc').textContent;
       o.enter=anomEnter(0);o.open=S.anom.run;o.in=[S.dm,R.anom.tw,R.anom.i,R.anom.wave,isBoss(),stageIdx(),S.chapter,S.stage,R.pulls.length,row()];
       updateHud();o.hud=[document.getElementById('stagelbl').textContent,document.getElementById('stnum').textContent,document.getElementById('sttxt').textContent,document.getElementById('anleave').hidden,document.getElementById('push').hidden];
@@ -4412,12 +4412,12 @@ async def test_anomaly(browser):
       o.hammer=[R.pulls.length,R.pulls[0]?.t,R.meteors.length,near(R.meteors[0]?.d,600/SKILLS.blunt.mult*A.imprints.impact.hammer.mult)];
       S.mastery.greatsword.lvl=12;S.anom.slots=[null,null,null];const cyc=[];for(let k=0;k<3;k++){imprintCycle(0);cyc.push(S.anom.slots[0]);}S.anom.slots=[null,'drag',null];imprintCycle(0);cyc.push(S.anom.slots[0]);o.cycle=cyc;
       return o;}""")
-    want = dict(row0=False, row1=True, scan=[2, True, True, True], cards=3, cost='1 Dark Matter', enter=True, open=True, **{'in': [1, 'well', 33, 1, False, 33, 3, 1, 1, False]},
+    want = dict(row0=False, row1=True, scan=[3, True, True, True], cards=3, cost='1 Dark Matter', enter=True, open=True, **{'in': [1, 'well', 33, 1, False, 33, 3, 1, 1, False]},
                 hud=['Gravity Well · Depth 1', 'Wave 1/3', '0:00 / 1:45', False, True], wave2=[2, 0], champ=[3, True, False], noPay=[True, True, True, 0, 33], cleared=True, shut=False,
                 win2=[None, 2, 2, 1, 'drag', None, 3, 1, 33, 2, 'drag'], sheet=[2, True, True], stars=[3, 2, 2, 1], depth2=34, win1=[2, 1, 1, False],
                 lost=[2, 0, False, True], late=True, noDm=False, well=True, wellFar=True, met0=0, met1=[1, True, True], land=[0, True, True], barrier=True, clock=['1:46 / 2:30', '2:31 / 4:00'], both=True, adopt=None,
                 slashDrag=[True, True], dragMove=True, slashImpact=[1, True], locked=[True, 0, False], hammer=[1, 2, 2, True], cycle=['drag', 'impact', None, 'impact'])
-    check('anomaly: the Home row and scan (one card per twist, 1 Dark Matter); a run fights at best stage + Depth, pays nothing while it runs, has 3 waves then a champion; '
+    check('anomaly: the Home row and scan (3 different twists, 1 Dark Matter); a run fights at best stage + Depth, pays nothing while it runs, has 3 waves then a champion; '
           'stars by time; 2 stars go one Depth deeper, refund and give the Imprint; 1 star, a loss, the time limit give nothing; Gravity Well pulls, meteors hit both sides; '
           'Imprints change the skill only in an open slot',
           r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
@@ -4492,7 +4492,7 @@ async def test_map_rift(browser):
       S.best=33;setIdx(33);S.dm=0;openMap();o.none=n('#mplanet .mrift');closeMap();S.dm=2;openMap();o.one=[n('#mplanet .mrift'),document.querySelector('.mrift').getAttribute('aria-label')];
       mapZoomOut();o.dot=[n('#msystem .mriftdot'),document.querySelector('.mwld[data-w="0"]').getAttribute('aria-label').includes('anomaly rift'),document.querySelector('.mwld[data-w="1"]').getAttribute('aria-label').includes('rift')];
       closeMap();S.best=63;setIdx(63);S.test=true;openMap();mapZoom('planet',0);o.otherWorld=n('#mplanet .mrift');mapZoom('planet',1);o.mars=n('#mplanet .mrift');S.test=false;closeMap();
-      S.best=33;setIdx(33);openMap();document.querySelector('.mrift').click();o.tap=[document.getElementById('map').hidden,document.getElementById('modal').classList.contains('show'),n('#mcard .ancard'),document.querySelector('#mcard .anhint').textContent];
+      S.best=33;setIdx(33);S.anom.scan=['well','meteor'];openMap();document.querySelector('.mrift').click();o.tap=[document.getElementById('map').hidden,document.getElementById('modal').classList.contains('show'),n('#mcard .ancard'),document.querySelector('#mcard .anhint').textContent];
       anomEnter(0);openMap();o.inRun=n('#mplanet .mrift');return o;}""")
     place = await page.evaluate("WORLDS[0].places[3]")
     want = dict(none=0, one=[1, 'Anomaly rift: open the scan'], dot=[1, True, False], otherWorld=0, mars=1, tap=[True, True, 2, f'{place} · Depth 1 · clear in 2:30 for 2 stars'], inRun=0)
@@ -4502,7 +4502,40 @@ async def test_map_rift(browser):
     await page.context.close()
 
 
-TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
+async def test_anomaly_flare_eclipse(browser):
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""()=>{update=()=>{};const o={},A=ANOMALY,F=A.twists.flare,E=A.twists.eclipse,near=(a,b)=>Math.abs(a-b)<1e-6;
+      const foe=(x,y,k)=>{spawnEnemy(false,x,y,k||'grunt');const e=R.enemies.at(-1);e.hp=e.max=1000;return e;};
+      S.best=33;setIdx(20);S.dm=9;S.mastery.greatsword.lvl=30;S.mastery.blunt.lvl=30;
+      // Solar Flare: warning, then everything burns; the hero's burn is never deadly and speeds his skill up
+      S.anom.scan=['flare','eclipse','well'];anomEnter(0);let e=foe(100,200);anomStep(F.every-0.01);o.f0=[R.anom.warnT,e.burn==null];anomStep(0.02);o.f1=near(R.anom.warnT,F.warn);
+      anomStep(F.warn-0.01);o.f2=[e.burn==null,R.heroBurn];R.hero.hp=stats().hp;R.skillCd=5;anomStep(0.02);o.f3=[near(e.burn.dps,1000*F.foe/F.dur),near(R.heroBurn,F.dur-0.02),R.anom.flash>0];
+      const hp0=R.hero.hp,eh=e.hp,cd0=R.skillCd;anomStep(1);o.f4=[near(eh-e.hp,1000*F.foe/F.dur),near(hp0-R.hero.hp,stats().hp*F.hero/F.dur),near(cd0-R.skillCd,F.cd-1)];
+      anomStep(F.dur);o.f5=[e.burn,R.heroBurn<=0,near(1000-e.hp,1000*F.foe)];R.hero.hp=2;R.heroBurn=F.dur;anomStep(F.dur);o.f6=[R.hero.hp,R.death];
+      const ch=foe(120,200);ch.champ=true;R.anom.warnT=0.01;anomStep(0.02);o.f7=near(ch.burn.dps,1000*F.big/F.dur);R.death=true;endStage();
+      // Eclipse: light, then dark (faster enemies), then the light returns and stuns
+      S.anom.scan=['flare','eclipse','well'];anomEnter(1);e=foe(100,200);const c2=foe(120,200);c2.champ=true;o.e0=[anomSpd(),anomDark()];
+      anomStep(E.every-E.warn/2);o.e1=[anomSpd(),near(anomDark(),0.5)];anomStep(E.warn/2+0.01);o.e2=[anomSpd()===E.spd,anomDark(),R.anom.dark>0];
+      anomStep(E.dur);o.e3=[anomSpd(),near(e.stun,E.stun),near(c2.stun,E.big),R.anom.lift>0,anomDark()>0];anomStep(E.out+0.01);o.e4=anomDark();R.death=true;endStage();
+      // Ignite and Dazzle on the Flying Slash, in a story fight
+      S.anom.imp={ignite:1,dazzle:1};S.anom.slots=['ignite','dazzle',null];setIdx(20);e=foe(R.hero.x+40,R.hero.y);e.hp=e.max=1e12;R.skillCd=0;S.autoSkill=false;castSkill();for(let k=0;k<10;k++)stepSkills(0.05);
+      const G=A.imprints.ignite,Z=A.imprints.dazzle;o.slash=[near(e.burn.dps,stats().dmg*G.slash.mult/G.slash.dur),e.burn.src,near(e.stun,Z.slash.stun*stunMulOf(e))];
+      // ... and on the Hammer: a burning crater and a stun
+      setIdx(20);R.enemies=[];e=foe(100,200);const far=foe(300,200),wk=S.equip.weapon.kind;S.equip.weapon.kind='blunt';imprintHammer({x:100,y:200,d:600});S.equip.weapon.kind=wk;
+      o.ham=[R.zones.length,near(R.zones[0].dps,600/SKILLS.blunt.mult*G.hammer.mult),near(e.stun,Z.hammer.stun*stunMulOf(e)),far.stun];
+      const h1=e.hp,h2=far.hp;anomStep(1);o.zone=[near(h1-e.hp,R.zones[0].dps),far.hp===h2];anomStep(G.hammer.dur);o.zoneEnd=R.zones.length;
+      o.bars=Object.keys(A.src);o.icons=Object.keys(A.twists).every(k=>AN_ICON[k])&&Object.values(A.twists).every(t=>A.imprints[t.imp]);
+      S.anom.scan=['flare','eclipse','well'];anomAction({dataset:{a:'anomScan'}});o.cards=[...document.querySelectorAll('#mcard .ancard b')].map(b=>b.textContent);return o;}""")
+    want = dict(f0=[0, True], f1=True, f2=[True, 0], f3=[True, True, True], f4=[True, True, True], f5=[None, True, True], f6=[1, False], f7=True,
+                e0=[1, 0], e1=[1, True], e2=[True, 1, True], e3=[1, True, True, True, True], e4=0, slash=[True, 'imprint', True], ham=[1, True, True, 0],
+                zone=[True, True], zoneEnd=0, bars=['Attacks', 'Skill', 'Imprints', 'Mastery', 'Talents', 'Twist'], icons=True, cards=['Solar Flare', 'Eclipse', 'Gravity Well'])
+    check('Solar Flare (warning, burn on both sides, never deadly, faster skill) and Eclipse (dark closes in, enemies rush, the light stuns them); '
+          'Ignite burns from the slash and in the Hammer\'s crater, Dazzle stuns; every twist has an icon and an Imprint',
+          r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
+    await page.context.close()
+
+
+TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_flare_eclipse, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,

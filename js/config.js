@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.21.1';
+const GAME_NAME='Space IDLE', VERSION='0.5.22';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -30,11 +30,21 @@ const DARK_MATTER={boss:1,world:3,meter:5,champ:0.05,back:1,col:'#9a5bff'};
 // scorch s = how long a meteor's mark stays; bars = damage sources on the result, grouped by src (name: hit() sources).
 const ANOMALY={waves:3,stars:[150,105],limit:240,cards:3,banner:1.6,tint:'#1a0b33',tintA:0.3,dark:'#05020c',shadow:'#0008',
  fade:0.5,starGap:0.25,count:0.6,warnS:10,waveR:70,dust:12,dustS:2.2,scorch:2,bars:4,
- src:{Attacks:['main'],Skill:['skill'],Imprints:['imprint'],Mastery:['cleave','whirl','quake','shockwave','bulwark','thorns','bleed'],Talents:['combo','arc','overcharge','aftershock','echo'],Meteors:['twist']},
+ src:{Attacks:['main'],Skill:['skill'],Imprints:['imprint'],Mastery:['cleave','whirl','quake','shockwave','bulwark','thorns','bleed'],Talents:['combo','arc','overcharge','aftershock','echo'],Twist:['twist']},
  twists:{well:{n:'Gravity Well',d:'Enemies are pulled together',imp:'drag',r:130,pull:45,col:'#9a5bff'},
-  meteor:{n:'Meteor Shower',d:'Meteors hit everyone',imp:'impact',every:4,warn:1.5,r:40,spread:60,hero:2,foe:0.2,big:0.05,streak:0.3,col:'#f0c46a',rock:'#ffe2b0'}},
+  meteor:{n:'Meteor Shower',d:'Meteors hit everyone',imp:'impact',every:4,warn:1.5,r:40,spread:60,hero:2,foe:0.2,big:0.05,streak:0.3,col:'#f0c46a',rock:'#ffe2b0'},
+  // flare (v0.5.22): every s one hits after warn s; everything burns for dur s: enemies lose foe of their HP over it (bosses, elites, champions big),
+  // the hero `hero` of max HP (a burn never kills him), and his skill recharges cd times as fast. glowA = the warning glow pouring down from the sky,
+  // tintA = the arena's tint while things burn, flashA / flashS = the flash when it hits.
+  flare:{n:'Solar Flare',d:'Flares burn everyone',imp:'ignite',every:10,warn:1.5,dur:3,foe:0.15,big:0.04,hero:0.06,cd:2,tintA:0.16,glowA:0.5,flashA:0.3,flashS:0.3,col:'#ff8a5c'},
+  // eclipse: after every s of light, dur s of dark (it closes in over the last warn s): enemies move spd times as fast; when the light returns they are
+  // stunned for stun s (bosses, elites, champions big). light = radius lit around the hero (px), darkA = how dark the rest is, out = s the dark takes to lift.
+  eclipse:{n:'Eclipse',d:'Enemies rush in the dark',imp:'dazzle',every:12,warn:1.5,dur:4,spd:1.5,stun:1.5,big:0.5,light:90,darkA:0.85,out:0.3,ringR:170,col:'#8fc2ff'}},
  imprints:{drag:{n:'Drag',slash:{d:'Flying Slash carries enemies along with it.',px:60},hammer:{d:'The crater pulls enemies in for 2 s.',r:90,dur:2,pull:60}},
-  impact:{n:'Impact',slash:{d:'A meteor falls where the slash ends: 200% damage.',mult:2,r:40,fall:0.35},hammer:{d:'Two aftershock meteors fall near the crater: 150% each.',mult:1.5,r:40,n:2,gap:0.4,off:45}}}};
+  impact:{n:'Impact',slash:{d:'A meteor falls where the slash ends: 200% damage.',mult:2,r:40,fall:0.35},hammer:{d:'Two aftershock meteors fall near the crater: 150% each.',mult:1.5,r:40,n:2,gap:0.4,off:45}},
+  ignite:{n:'Ignite',slash:{d:'Flying Slash sets enemies on fire: 100% damage over 3 s.',mult:1,dur:3},hammer:{d:'The crater burns for 3 s: 50% damage a second.',mult:0.5,dur:3}},
+  dazzle:{n:'Dazzle',slash:{d:'Flying Slash stuns the enemies it hits for 0.8 s.',stun:0.8},hammer:{d:'The crater flashes and stuns for 1.2 s.',stun:1.2}}},
+ burnTick:0.5,flames:4,flameS:0.5,hot:'#ffd9a0'};// burn damage shows as one small number every burnTick s; flames rise from a burning unit, each over flameS s (hot = their tips)
 const LOOT_FX={max:8,fly:0.45,hold:0.5,flash:0.15,flashA:0.25,arc:18,orbR:3.5,stagger:0.12,offset:10,burstR:16,salvC:'#8a8f99',goldC:'#ffd257'};
 // Big-number suffixes, one per ×1000 (K = 10^3 … Vg = 10^63); past the last one numbers show as 1.23e66
 const NUM_SUFFIX=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qad','Qid','Sxd','Spd','Ocd','Nod','Vg'];
@@ -454,6 +464,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.22',["Two new anomalies: Solar Flare and Eclipse","Solar Flare: flares burn everyone, and your skill recharges twice as fast while you burn","Eclipse: enemies rush you in the dark, then the returning light stuns them","Two new Imprints: Ignite sets enemies on fire, Dazzle stuns them","The scan now offers 3 of the 4 anomalies, and you have 4 Imprints for 3 slots"]],
  ['0.5.21.1',["The Map shows an anomaly rift beside the chapter of your best stage: tap it to open the scan","The Solar System view marks the world that holds the rift","The scan names the place the anomaly is in"]],
  ['0.5.21',["Anomaly results: stars pop in one by one and the time counts up","The result shows where your damage came from and how much faster the next star needs","The run clock turns amber 10 seconds before a star is lost","Gravity Wells pull in drifting specks, meteors leave a mark, Drag leaves a trail","The arena darkens smoothly when a run starts and clears when it ends"]],
  ['0.5.20',["Anomalies are open: spend 1 Dark Matter on a short run with a twist","Pick an anomaly on the scan, then fight 3 waves and a champion","Two twists: Gravity Well pulls enemies together, Meteor Shower hits everyone","Clear it fast for 2 or 3 stars: you go one Depth deeper and get the Dark Matter back","Each twist gives an Imprint that changes your skill. It goes into the slots on Hero › Skills","A run pays no gold or items, and losing one costs only the Dark Matter"]],

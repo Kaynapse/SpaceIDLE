@@ -166,7 +166,13 @@ def render(d):
         f'{I["drag"]["slash"]["px"]} px; the Hammer\'s crater pulls enemies within {I["drag"]["hammer"]["r"]} px at {I["drag"]["hammer"]["pull"]} px/s for {I["drag"]["hammer"]["dur"]}s.')
     add(f'- {M["n"]}: every {M["every"]}s one lands near the hero after a {M["warn"]}s warning, radius {M["r"]} px: the hero takes {M["hero"]} enemy hits, '
         f'enemies lose {num(M["foe"] * 100)}% of their HP (bosses, elites and champions {num(M["big"] * 100)}%). Imprint {I["impact"]["n"]}: a meteor for '
-        f'{num(I["impact"]["slash"]["mult"] * 100)}% where the slash ends; {I["impact"]["hammer"]["n"]} meteors for {num(I["impact"]["hammer"]["mult"] * 100)}% each around the Hammer\'s crater.\n')
+        f'{num(I["impact"]["slash"]["mult"] * 100)}% where the slash ends; {I["impact"]["hammer"]["n"]} meteors for {num(I["impact"]["hammer"]["mult"] * 100)}% each around the Hammer\'s crater.')
+    F = A['twists']['flare']; E = A['twists']['eclipse']; G = I['ignite']; Z = I['dazzle']
+    add(f'- {F["n"]}: every {F["every"]}s one hits after a {F["warn"]}s warning; everything burns for {F["dur"]}s: enemies lose {num(F["foe"] * 100)}% of their HP '
+        f'(bosses, elites and champions {num(F["big"] * 100)}%), the hero {num(F["hero"] * 100)}% of max HP (never deadly) while his skill recharges ×{F["cd"]}. '
+        f'Imprint {G["n"]}: Flying Slash burns for {num(G["slash"]["mult"] * 100)}% over {G["slash"]["dur"]}s; the Hammer\'s crater burns {num(G["hammer"]["mult"] * 100)}% a second for {G["hammer"]["dur"]}s.')
+    add(f'- {E["n"]}: {E["every"]}s of light, then {E["dur"]}s of dark: enemies move ×{E["spd"]}; when the light returns they are stunned {E["stun"]}s '
+        f'(bosses, elites and champions {E["big"]}s). Imprint {Z["n"]}: Flying Slash stuns {Z["slash"]["stun"]}s, the Hammer\'s crater {Z["hammer"]["stun"]}s.\n')
     rows = [[stage_name(b['i'], per), num(b['hp'] * B['hp']), num(b['dmg'] * B['dmg']), num(b['gold'] * B['gold']), num(b['xp'] * B['xp'])]
             for _, b in d['stages']]
     add(table(['Boss', 'HP', 'Hit', 'Gold', 'XP'], rows))

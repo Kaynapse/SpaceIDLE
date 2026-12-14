@@ -39,6 +39,7 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 ## Anomalies
 
 - v0.5.20 numbers are first guesses: star times (2:30 / 1:45), meteor damage, pull speeds, +1 stage per Depth. Measure real run times with the bot.
+- v0.5.22 first guesses: flare burn (15% / 4% / hero 6%, skill ×2), Eclipse (speed ×1.5, stun 1.5 s / 0.5 s), Ignite (100% over 3 s; crater 50%/s), Dazzle (0.8 s / 1.2 s). Dazzle on an 8 s skill may be strong with stun picks.
 - Meteors can't be blocked (armour and Barrier still work): check that shield builds aren't worse off in Meteor Shower.
 - Imprints work in story fights too: a new power source the buckets don't count yet.
 - A strong build chains refunded runs until it stops 2-starring: check how far Depth runs ahead of the story.

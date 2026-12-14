@@ -643,7 +643,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .skauto span{font:700 12px/1 var(--f-title);padding:3px 5px;border:1px solid currentColor;border-radius:3px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .skauto:not(.on){color:var(--dim)}
 /* anomalies (v0.5.20): Home row, scan cards, the run's header, the end sheet, Imprints in skill slots */
-.tw-well{--bc:var(--boss-hi)}.tw-meteor{--bc:var(--amber)}
+.tw-well{--bc:var(--boss-hi)}.tw-meteor{--bc:var(--amber)}.tw-flare{--bc:var(--fury)}.tw-eclipse{--bc:var(--sky)}
 .anomc .anhint{margin:0 0 8px}.anlist{display:flex;flex-direction:column;gap:8px}
 .ancard{width:100%;text-align:left;gap:12px;min-height:64px;padding:10px 12px;--edge-c:var(--edge-dim);color:var(--ink)}
 .ancard.on{--edge-c:var(--bc);--ew:2px}

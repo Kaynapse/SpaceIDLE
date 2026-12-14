@@ -9,8 +9,8 @@ The end-game side content. A run plays out from your build and ends with a reada
 - **Run:** 3 waves of one stage's threat, then a champion. Enemies are built from your best stage + Depth - 1. No gold, XP, items, Mastery or Dark Matter inside a run. Leaving or closing the game loses it; after a close, the next start says so.
 - **Stars:** 1 for a clear, 2 within 2:30, 3 within 1:45. Death or 4:00 is a loss. The header shows the time next to the time to beat.
 - **Depth:** one shared ladder. 2 or 3 stars at your own Depth: one Depth deeper and the Dark Matter back. Anything else gives nothing; Depth never drops.
-- **Twists:** Gravity Well (enemies are pulled to the centre), Meteor Shower (meteors land near the hero after a shadow warning and hit everyone).
-- **Imprints (rank I):** the first 2-star clear of a twist gives its Imprint. They sit in the skill slots on Hero › Skills (Mastery 10 / 20 / 30) and work in every fight. Drag: the slash carries enemies along, the Hammer's crater pulls them in. Impact: a meteor where the slash ends, two around the Hammer's crater.
+- **Twists:** Gravity Well (enemies are pulled to the centre), Meteor Shower (meteors land near the hero after a shadow warning and hit everyone), Solar Flare (flares burn everyone; the hero's skill recharges faster while he burns, and a burn never kills him), Eclipse (enemies rush in the dark; the returning light stuns them). The scan shows 3 of the 4.
+- **Imprints (rank I):** the first 2-star clear of a twist gives its Imprint. They sit in the skill slots on Hero › Skills (Mastery 10 / 20 / 30) and work in every fight. Drag: the slash carries enemies along, the Hammer's crater pulls them in. Impact: a meteor where the slash ends, two around the Hammer's crater. Ignite: the slash sets enemies on fire, the Hammer's crater burns. Dazzle: the slash and the crater stun. 4 Imprints, 3 slots.
 
 - **Result (v0.5.21):** stars pop in, the time counts up, a hint says how much faster the next star needs, and bars show the run's top 4 damage sources. No score.
 - **Run cues:** the clock turns amber 10 s before a star is lost; a ring and a sound mark a new wave; wells pull in specks, meteors leave a mark, Drag leaves a trail.
@@ -19,6 +19,6 @@ The end-game side content. A run plays out from your build and ends with a reada
 
 ## Next
 
-- Twists: Solar Flare, Eclipse, then Low Gravity, Pulsar, Alien Hive, Event Horizon. Boss twists: split, binary, skill-only shield, grows.
+- Twists: Low Gravity, Pulsar, Alien Hive, Event Horizon. Boss twists: split, binary, skill-only shield, grows.
 - Imprint ranks II (Depth 10) and III (Depth 25); 2 twists per run from Depth 10, 3 from Depth 25.
 - Danger levels, entering below your Depth, gear rewards: not decided.
