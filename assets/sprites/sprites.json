@@ -449,6 +449,50 @@
    "faces": "left"
   }
  },
+ "fx": {
+  "slash": {
+   "file": "fx_slash.png",
+   "cell": [
+    48,
+    40
+   ],
+   "anchor": [
+    26,
+    20
+   ],
+   "frames": 6,
+   "loop_from": 2,
+   "ms": 60,
+   "faces": "right"
+  },
+  "hammer": {
+   "file": "fx_hammer.png",
+   "cell": [
+    40,
+    64
+   ],
+   "anchor": [
+    20,
+    62
+   ],
+   "frames": 2,
+   "loop_from": 0,
+   "ms": 80
+  },
+  "impact": {
+   "file": "fx_impact.png",
+   "cell": [
+    112,
+    64
+   ],
+   "anchor": [
+    56,
+    44
+   ],
+   "frames": 7,
+   "ms": 70
+  }
+ },
  "map": {
   "earth_surface": {
    "file": "map/earth_surface.png",

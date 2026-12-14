@@ -619,3 +619,10 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .tcn{display:flex;flex-direction:column;gap:2px;min-width:0}.tcn b{font:700 15px/1.15 var(--f-title)}.tcn small{font-size:12px;color:var(--dim)}
 .tcl .btn{min-height:44px;width:100%}
 @media (max-height:700px) and (max-width:899px){.frame{max-height:44%}}/* short phones: room for Training under the arena */
+/* Skill button (v0.5.17), bottom-left of the arena: the cooldown fills from the bottom, gold when ready; Auto beside it */
+.mapb.skb{top:auto;right:auto;left:8px;bottom:8px;width:56px;height:56px;overflow:hidden}
+.skb .skf{position:absolute;left:0;right:0;bottom:0;height:var(--cd,0%);background:color-mix(in srgb,var(--accent) 28%,transparent);z-index:-1;pointer-events:none}
+.skb .skic{display:grid;place-items:center}.skb .sktm{position:absolute;right:5px;bottom:4px;font:700 12px/1 var(--f-title);color:var(--ink)}
+.skb.ready{color:var(--gold);--edge-c:var(--gold);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--gold) 55%,transparent))}
+.mapb.skauto{top:auto;right:auto;left:70px;bottom:8px;width:52px;height:44px}
+.skauto:not(.on){color:var(--dim);--edge-c:var(--line)}

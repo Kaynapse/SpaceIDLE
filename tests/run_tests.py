@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 GAME = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 KEY = 'idleRpg_v0'
 now = lambda: int(time.time() * 1000)  # for a save's lastSave: one from over a minute ago opens the offline summary, which covers the buttons
-SAVE_V = 23  # current save format: migration tests expect old saves to end up here
+SAVE_V = 24  # current save format: migration tests expect old saves to end up here
 results = []
 _out = contextvars.ContextVar('out', default=None)  # each running test collects its own lines, printed in order
 
@@ -2061,6 +2061,7 @@ async def test_sprite_files(browser):
     want.update({d['file']: d['size'] for d in S['icons'].values()})
     for d in [*S['enemies'].values(), *S['bosses'].values()]:
         want.update({f: d['size'] for f in d['files'].values()})
+    want.update({d['file']: [d['cell'][0] * d['frames'], d['cell'][1]] for d in S['fx'].values()})  # skill effects (v0.5.17)
     bad = {}
     for f, size in want.items():
         path = root / 'assets/sprites' / f
@@ -2068,13 +2069,13 @@ async def test_sprite_files(browser):
         got = [int.from_bytes(head[16:20], 'big'), int.from_bytes(head[20:24], 'big')] if head[:8] == b'\x89PNG\r\n\x1a\n' else None
         if got != size:
             bad[f] = (got, size)
-    check(f'sprites: all {len(want)} images exist with the size in sprites.js', len(want) == 39 and not bad, bad)
+    check(f'sprites: all {len(want)} images exist with the size in sprites.js', len(want) == 42 and not bad, bad)
     anims = [n for n, d in S['hero'].items() if not (0 <= d['attack_hit_frame'] < d['anims']['attack']['frames']
              and set(d['timing_ms']) == set(d['anims']) and all(v > 0 for v in d['timing_ms'].values()))]
     check("sprites: Leo's attack hit frame is inside the attack, all timings positive", not anims, anims)
     await page.wait_for_function('SPRITE_FILES.every(f=>SPR[f].white||SPR[f].bad)')
     r = await page.evaluate("({n:SPRITE_FILES.length,bad:SPRITE_FILES.filter(f=>SPR[f].bad)})")
-    check('sprites: the game loads them all, each with a white hit-flash copy', r == {'n': 39, 'bad': []} and not errors, (r, errors))
+    check('sprites: the game loads them all, each with a white hit-flash copy', r == {'n': 42, 'bad': []} and not errors, (r, errors))
     await page.context.close()
 
 
@@ -2133,7 +2134,7 @@ async def test_sprite_missing(browser):
     await page.wait_for_timeout(400)
     r = await page.evaluate("({svg:!!document.querySelector('#panel .tile svg'),img:!!document.querySelector('#panel .tile img')})")
     check('sprites: with every image blocked the game still runs, warns once per file, and item icons fall back',
-          not errors and len(warns) == 39 and len(set(warns)) == 39 and r == {'svg': True, 'img': False}, (errors, len(warns), r))
+          not errors and len(warns) == 42 and len(set(warns)) == 42 and r == {'svg': True, 'img': False}, (errors, len(warns), r))
     await ctx.close()
 
 
@@ -2865,7 +2866,7 @@ async def test_caps(browser):
 async def test_damage_counter(browser):
     async def fight(sword_picks, secs=60):
         page, errors = await open_game(browser, STILL + "seedRnd(7);")
-        r = await page.evaluate("([picks,secs])=>{seedRnd(7);" + MID_GAME + """S.equip=GEAR.gs;S.equip.weapon.main=8;S.equip.armour={...makeItem("armour",0,0),main:9e4};S.picks.greatsword=picks;S.autoPush=false;S.best=99;setIdx(26);R.dmgBy={};R.dmgBase=0;
+        r = await page.evaluate("([picks,secs])=>{seedRnd(7);" + MID_GAME + """S.equip=GEAR.gs;S.equip.weapon.main=8;S.equip.armour={...makeItem("armour",0,0),main:9e4};S.picks.greatsword=picks;S.autoPush=false;S.autoSkill=false;S.best=99;setIdx(26);R.dmgBy={};R.dmgBase=0;
           let kills=0;const k0=kill;kill=(...a)=>{kills++;k0(...a)};for(let t=0;t<secs;t+=.05)update(.05);kill=k0;
           return {by:R.dmgBy,base:R.dmgBase,mult:combatMult(),gold:S.gold,kills,hp:R.hero.hp}}""", [sword_picks, secs])
         await page.context.close()
@@ -3006,7 +3007,7 @@ async def test_sweep_smoke(browser):
 # A seeded fight for the pick tests: one weapon, some picks, the given enemies (hp 1e12 and harmless unless set), nothing else spawns.
 # Every hit is logged: time, source, damage dealt, which enemy (index), its HP share and stun before the hit. HP is refilled every tick unless keepHp.
 PICK_FIGHT = """window.pickFight=o=>{const rnd=Math.random;Math.random=()=>o.rnd??0.99;// 0.99: no crits, blocks or Concussion; 0: all of them
- S=newState();S.sound=false;S.level=10;S.equip.weapon=makeItem(o.weapon,10,0);S.picks={greatsword:{},shield:{},blunt:{},...o.picks};
+ S=newState();S.sound=false;S.autoSkill=false;R.skills=[];S.level=10;S.equip.weapon=makeItem(o.weapon,10,0);S.picks={greatsword:{},shield:{},blunt:{},...o.picks};
  for(const p in S.mastery)S.mastery[p].lvl=30;setIdx(o.boss?STAGES_PER_CHAPTER-1:5);R.enemies=[];Object.assign(R.hero,{attacks:0,hits:0,blocks:0,fortT:0,immune:0,atkCd:0,focusOn:null});
  const h=R.hero,E=o.foes.map(f=>{spawnEnemy(!!f.boss,h.x+(f.dx??20),h.y+(f.dy??0),f.role||'grunt',!!f.elite);const e=R.enemies[R.enemies.length-1];if(f.champ)e.champ=true;
   e.hp=e.max=f.hp??1e9;if(f.left)e.hp=e.max*f.left;e.dmg=f.dmg??0;if(f.still)e.spd=0;return e;});
@@ -4086,6 +4087,45 @@ async def test_talent_effects(browser):
     await page.context.close()
 
 
+async def test_skills(browser):
+    """v0.5.17: one skill per weapon on a timer; the button fires it when ready; Auto (saved, on by default) fires it by itself;
+    Flying Slash hits each enemy in its path once, Falling Hammer hits every enemy near where it lands; a v23 save gets Auto on."""
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""(()=>{const o={};update=()=>{};o.def=S.autoSkill;S.autoSkill=false;
+      const mk=(x,y)=>{spawnEnemy(false,x,y);const e=R.enemies[R.enemies.length-1];e.hp=e.max=1e12;e.x=x;e.y=y;e.vx=e.vy=0;return e;};
+      R.enemies=[];R.skills=[];R.skillCd=0;R.dmgBy={};const h=R.hero;h.x=60;h.y=150;h.target=null;
+      S.equip.weapon=makeItem('greatsword',5,1);const a=mk(110,150),b=mk(150,152),far=mk(60,60);
+      o.cast=castSkill();o.again=castSkill();o.cd=R.skillCd;
+      for(let k=0;k<60;k++)stepSkills(1/60);o.slashHit=[a,b,far].map(e=>e.hp<e.max);o.slashDmg=(a.max-a.hp)/stats().dmg;
+      for(let k=0;k<120;k++)stepSkills(1/60);o.gone=R.skills.length;
+      S.equip.weapon=makeItem('blunt',5,1);R.enemies=[];R.skills=[];R.skillCd=0;const c=mk(170,170),d=mk(180,175),e=mk(30,90);
+      castSkill();o.land=[R.skills[0].x,R.skills[0].y];stepSkills(SKILLS.blunt.fall/2);o.early=c.hp===c.max;
+      for(let k=0;k<60;k++)stepSkills(1/60);o.hamHit=[c,d,e].map(x=>x.hp<x.max);o.hamDmg=(c.max-c.hp)/stats().dmg;
+      R.skillCd=0.01;S.autoSkill=true;R.skills=[];stepSkills(0.02);o.auto=R.skills.length;
+      o.cfg=[SKILLS.greatsword.mult,SKILLS.blunt.mult,SKILLS.greatsword.cd,SKILLS.blunt.cd];return o;})()""")
+    await page.evaluate("S.autoSkill=false;R.skillCd=3.2;")
+    await page.wait_for_timeout(600)
+    ui = await page.evaluate("({k:document.getElementById('skb').dataset.k,t:document.getElementById('sktm').textContent,ready:document.getElementById('skb').classList.contains('ready'),auto:document.getElementById('skauto').getAttribute('aria-pressed')})")
+    await page.click('#skauto')
+    await page.wait_for_timeout(300)
+    saved = await page.evaluate("S.autoSkill===true&&document.getElementById('skauto').getAttribute('aria-pressed')!=='false'")
+    await page.click('#skauto')
+    files = await page.evaluate("Object.values(SPRITES.fx).map(d=>[d.file,SPR[d.file]&&SPR[d.file].img.naturalWidth===d.cell[0]*d.frames])")
+    g, m = r['cfg'][0], r['cfg'][1]
+    ok = (r['def'] is True and r['cast'] and not r['again'] and abs(r['cd'] - r['cfg'][2]) < 1e-9 and r['slashHit'] == [True, True, False]
+          and abs(r['slashDmg'] - g) < 0.01 and r['gone'] == 0 and r['early'] and r['hamHit'] == [True, True, False] and abs(r['hamDmg'] - m) < 0.01
+          and r['auto'] == 1 and ui['k'] == 'hammer' and ui['ready'] is False and ui['auto'] == 'false' and saved and all(f[1] for f in files) and len(files) == 3)
+    check('skills: one per weapon on a timer (button shows the seconds left); Flying Slash hits each enemy in its path once, Falling Hammer everything where it lands after its fall; Auto (on by default, saved) fires it when ready; effect sheets load',
+          ok and not errors, errors or dict(r=r, ui=ui, saved=saved, files=files))
+    await page.context.close()
+    old = {'v': 23, 'build': '0.5.16', 'gold': 100, 'dust': 5, 'level': 30, 'xp': 0, 'chapter': 1, 'stage': 1, 'best': 5, 'autoPush': True,
+           'training': {'str': 4, 'vit': 2}, 'talents': {}, 'respecs': 0, 'codex': {}, 'buyMax': False, 'lastSave': now(), 'inv': []}
+    page, errors = await open_game(browser, seed(old))
+    m2 = await page.evaluate("({v:S.v,auto:S.autoSkill,str:S.training.str,gold:S.gold})")
+    check('v23 -> v24: skills start with Auto on, nothing else changes', m2 == {'v': SAVE_V, 'auto': True, 'str': 4, 'gold': 100} and not errors, (m2, errors))
+    await page.context.close()
+
+
 async def test_home(browser):
     """v0.5.15: Home rows under the arena: never empty, gear upgrade first, at most HOME_ROWS, buttons open the right screen or buy."""
     page, errors = await open_game(browser)
@@ -4223,7 +4263,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_home, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_skills, test_home, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end

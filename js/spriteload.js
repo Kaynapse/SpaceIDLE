@@ -5,7 +5,7 @@
 // file → {img, white (the hit-flash copy, made on load and again whenever its canvas is lost), bad (failed to load: that thing is drawn as a circle instead)}
 const SPRITE_DIR='assets/sprites/',SPR={};
 const SPRITE_FILES=[...Object.values(SPRITES.hero),...Object.values(SPRITES.icons)].map(d=>d.file)
- .concat([...Object.values(SPRITES.enemies),...Object.values(SPRITES.bosses)].flatMap(d=>Object.values(d.files)));
+ .concat([...Object.values(SPRITES.enemies),...Object.values(SPRITES.bosses)].flatMap(d=>Object.values(d.files)),Object.values(SPRITES.fx).map(d=>d.file));
 function loadSprite(file){const o=SPR[file]={img:new Image(),white:null,bad:false},im=o.img;
  im.onload=()=>flashCopy(o);
  im.onerror=()=>{o.bad=true;console.warn('Sprite failed to load: '+file);if(typeof dirty==='function')dirty();};

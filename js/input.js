@@ -10,6 +10,8 @@ function onAction(el){const a=el.dataset.a;
  if(a.startsWith('map')){mapAction(el);return;}// map.js
  if(a==='test'){toggleTest();saveGame();return;}
  if(a==='train'){let n=0;while(n<(S.buyMax?1000:1)&&buyTrain(el.dataset.k))n++;if(n)play('buy');}// ×1 or Max (the switch on top)
+ else if(a==='cast'){castSkill();return;}
+ else if(a==='autoSkill'){S.autoSkill=!S.autoSkill;saveGame();return;}
  else if(a==='buyMode'){S.buyMax=el.dataset.k==='max';dirty();return;}
  else if(a==='talent'){const x=TALENTS.find(y=>y.id===el.dataset.id);if(!x||!canRank(x))return;S.talents[x.id]=(S.talents[x.id]||0)+1;play('mutation');if(x.t===4)toast(`Capstone chosen: ${x.n}`);}
  else if(a==='tbranch'){R.tb=el.dataset.k;dirty();return;}

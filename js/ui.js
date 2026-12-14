@@ -354,8 +354,15 @@ function syncSettings(){$('autosalvv').textContent=autoLabel();
  const b=getBackup();$('restorerow').hidden=!b;if(b)$('restorelab').textContent=`Restore previous save (${backupLabel(b)})`;
  $('version').textContent=`${GAME_NAME} v${VERSION} · Warrior only`;
  $('testgrp').hidden=!testShown();$('testsw').setAttribute('aria-checked',String(!!S.test));}
+// Skill button icons (line style, like the nav)
+const SKILL_ICON={slash:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M8 3a10 10 0 0 1 0 18a7.5 7.5 0 0 0 0-18z"/><path d="M2 9h4M3 13h3M2 17h3"/></svg>',
+ hammer:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 2v11M5 13h14v6H5z"/><path d="M3 22h18"/></svg>'};
+function skillHud(){const K=skillOf(),b=$('skb');if(!K)return;if(b.dataset.k!==K.id){b.dataset.k=K.id;$('skic').innerHTML=SKILL_ICON[K.id];b.setAttribute('aria-label',K.n);b.title=K.n;}
+ const left=Math.max(0,R.skillCd||0),rd=left<=0,tx=rd?'':String(Math.ceil(left));b.classList.toggle('ready',rd);b.style.setProperty('--cd',(rd?0:left/K.cd*100)+'%');
+ if($('sktm').textContent!==tx)$('sktm').textContent=tx;
+ const au=$('skauto'),on=!!S.autoSkill;if(au.classList.contains('on')!==on){au.classList.toggle('on',on);au.setAttribute('aria-pressed',String(on));}}
 // Home rows follow gold and Stardust, so updateHud refreshes them twice a second.
-function updateHud(){const st=stats(),h=R.hero;const now=performance.now();if(!(R.homeT>now-500)){R.homeT=now;renderHome();$('codexdot').hidden=!codexNew();}placeTopToasts();$('update').hidden=!R.update||!!R.intro;if($('settings').classList.contains('show'))saveAgo();
+function updateHud(){const st=stats(),h=R.hero;skillHud();const now=performance.now();if(!(R.homeT>now-500)){R.homeT=now;renderHome();$('codexdot').hidden=!codexNew();}placeTopToasts();$('update').hidden=!R.update||!!R.intro;if($('settings').classList.contains('show'))saveAgo();
  $('lvl').textContent='Lv '+S.level;$('xpbar').style.width=(S.xp/xpNeed(S.level)*100)+'%';$('gold').textContent=fmt(S.gold)+' g';$('dust').textContent=fmt(S.dust);
  // Boss stages: boss banner over the arena (name, purple HP bar, timer) and loot left instead of the stage bar. A champion gets the same banner
  // (gold edge) above the full stage bar.

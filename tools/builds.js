@@ -88,7 +88,7 @@ function heroAt(cp,w){const h=cp.by?.[w];return h?{...cp,...h,mastery:{...cp.mas
 function setBuild(b,cp){const h=heroAt(cp,b.weapon);S=newState();S.sound=false;S.level=h.level;S.training=spendTraining(b.train,h.gold);S.autoSalvR=[true,true,true,false];S.inv=[];
  for(const g of b.gear){const it=withRandom(()=>0.5,()=>makeItem(g.kind,h.ilvl,MAIN_RAR));it.rar=g.rar;it.lines=g.lines.map(l=>({...l,tier:tierAt(h.ilvl)}));S.equip[it.slot]=it;}
  for(const p in b.picks){S.mastery[p].lvl=h.mastery[p];for(const ms in b.picks[p])if(+ms<=h.mastery[p])S.picks[p][ms]=b.picks[p][ms];}
- S.best=cp.idx-1;S.autoPush=true;R.swCd=0;Object.assign(R.hero,{attacks:0,hits:0,blocks:0,fortT:0,immune:0,atkCd:0,swing:0});R.newCh=0;R.fx=[];R.loot=[];R.dying=[];R.fails=0;R.dmgBy={};R.dmgBase=0;setIdx(cp.idx);}
+ S.best=cp.idx-1;S.autoPush=true;R.swCd=0;R.skillCd=0;R.skills=[];Object.assign(R.hero,{attacks:0,hits:0,blocks:0,fortT:0,immune:0,atkCd:0,swing:0});R.newCh=0;R.fx=[];R.loot=[];R.dying=[];R.fails=0;R.dmgBy={};R.dmgBase=0;setIdx(cp.idx);}
 // Plays it for some minutes of game time by the bot's rules (push, and farm 120 s after a defeat), without buying, equipping or picking anything.
 // progress = stages gained: the furthest point reached, with the part of that stage that was done (threat meter, or the boss's HP).
 // stageT = the average time from the start of a normal stage (not boss, not champion) to its clear (farmed ones too), for the sweep's chapter time. A build that cleared none

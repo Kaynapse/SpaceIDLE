@@ -8,6 +8,7 @@ import pixkit
 from pixkit import R
 import pixaliens
 import pixplanets
+import pixfx
 
 ALT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None
 OUT = os.path.join(ALT, "assets", "sprites") if ALT else os.path.join(os.path.dirname(__file__), "..", "..", "assets", "sprites")
@@ -121,6 +122,12 @@ for n, fn in pixaliens.BOSSES:
         files[v], cols[v] = f, burst(im)
     bbox = im.getbbox()
     meta["bosses"][slug(n)] = {"name": n, "files": files, "burst": cols, "size": list(im.size), "anchor": [(bbox[0] + bbox[2]) // 2, bbox[3] - 1], "faces": FACES.get(slug(n), "none")}
+
+# skill effects (v0.5.17): one row of frames per sheet
+meta["fx"] = {}
+for name, (im, m) in pixfx.build().items():
+    save(im, os.path.join(OUT, name + ".png"))
+    meta["fx"][name.replace("fx_", "")] = {"file": name + ".png", **m}
 
 # map art: planet surfaces (with their chapter nodes), small planets, world card icons, the sun, the starfield
 meta["map"] = {}

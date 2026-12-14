@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.17 (2026-12-14)
+
+- **Build:** Skills, one per weapon type, on a timer (SKILLS in config.js). Greatsword: Flying Slash (every 8 s), a crescent that flies toward Leo's target and hits each enemy in its path once for 4× damage. Hammer: Falling Hammer (every 10 s), a giant hammer that lands after 0.45 s on the enemy with the most others within 50 and hits all of them for 6× damage. Starting numbers; the big balance pass sets them. Offline progress is unchanged.
+- **Build:** Skill button at the bottom left of the arena (cooldown fills it, seconds left, gold when ready; tap to fire) and an Auto toggle beside it, saved, on by default (save v24).
+- **Build:** Pixel-art effect sheets made by tools/sprites/pixfx.py: the slash crescent (6 frames, with after-images), the falling hammer (2 frames, drawn at double size with a landing shadow) and its impact (7 frames: flash ring, dust, debris, cracks). Shake and the landing sound follow the usual Screen effects and sound rules.
+
 ## v0.5.16 (2026-12-14)
 
 - **Design:** The nav is Home, Gear, Hero (wide screens: Gear, Hero). Hero holds Talents | Mastery; Mastery keeps its weapon tabs and star chart. The Mastery tab is gone.

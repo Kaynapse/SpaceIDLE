@@ -51,6 +51,20 @@ function drawHero(now){const h=R.hero,d=SPRITES.hero[heroSheet(S.equip.weapon.ki
  const r=spriteRect(h.x,h.y+HERO_R,w,hh,d.anchor[0],d.anchor[1],flip),fwd=(flip?-1:1)*VIEW.s;
  if(!REDUCED_MQ.matches)r.x+=name==='attack'&&f===d.attack_hit_frame?fwd*GF.leo.lunge:name==='hit'&&f===0?-fwd*GF.leo.pain:0;// lunge into a hit, flinch back
  blit(o.img,f*w,d.anims[name].row*hh,w,hh,r,flip);}
+// Skills (v0.5.17), drawn over the fight in whole art pixels: the Flying Slash crescent with two fading after-images; the Falling
+// Hammer (drawn at 2 screen pixels per art pixel: it is giant) drops with a shrinking shadow where it will land, then its impact (flash ring, dust, debris, cracks). A sheet that failed
+// to load is skipped (the skill still hits).
+const fxFrame=(d,t)=>{const n=Math.floor(t*1000/d.ms);return n<d.frames?n:d.loop_from+(n-d.loop_from)%(d.frames-d.loop_from);};
+function drawSkills(){if(!R.skills.length)return;const c=cx,big={...VIEW,s:VIEW.s*2},ok=d=>{const o=SPR[d.file];return o&&!o.bad&&o.img.complete&&o.img.naturalWidth?o:null;};
+ worldView();c.fillStyle='#0007';for(const f of R.skills)if(f.k==='hammer'&&!f.done){const k=Math.min(1,f.t/SKILLS.blunt.fall);c.beginPath();c.ellipse(f.x,f.y,6+12*k,(6+12*k)*.4,0,0,7);c.fill();}
+ for(const f of R.skills){let d,o,fr,x=f.x,y=f.y;
+  if(f.k==='slash'){d=SPRITES.fx.slash;o=ok(d);if(!o)continue;fr=fxFrame(d,f.t);const flip=f.vx<0,[w,h]=d.cell;
+   for(const [b,al] of [[0.07,0.25],[0.035,0.5],[0,1]]){c.globalAlpha=al;blit(o.img,fr*w,0,w,h,spriteRect(x-f.vx*b,y-f.vy*b-8,w,h,d.anchor[0],d.anchor[1],flip),flip);}c.globalAlpha=1;continue;}
+  const F=SKILLS.blunt.fall;
+  if(!f.done){d=SPRITES.fx.hammer;o=ok(d);if(!o)continue;y-=(1-(f.t/F)**2)*170;fr=Math.floor(f.t*1000/d.ms)%d.frames;}
+  else{d=SPRITES.fx.impact;o=ok(d);if(!o)continue;fr=Math.min(d.frames-1,Math.floor((f.t-F)*1000/d.ms));}
+  blit(o.img,fr*d.cell[0],0,d.cell[0],d.cell[1],spriteRect(x,y,d.cell[0],d.cell[1],d.anchor[0],d.anchor[1],false,big),false);}
+ worldView();}
 // Fallback looks, only for a sprite that failed to load
 function enemyCircle(e){const c=cx,ro=roleOf(e);c.fillStyle=e.boss?'#6d3fa0':ro.fill||`hsl(${e.hue},45%,38%)`;c.strokeStyle=e.boss?'#d8b25a':ro.line;c.lineWidth=e.boss?2.5:ro.lw;
  c.beginPath();c.arc(e.x,e.y,e.r,0,7);c.fill();c.stroke();
@@ -104,7 +118,7 @@ function draw(){const c=cx,h=R.hero,V=VIEW,now=performance.now(),ch=S.chapter;
  c.fillStyle='#0006';for(const e of E){if(introLift(e)>0)continue;c.beginPath();c.ellipse(e.x,feetY(e)-e.r*.1,e.r,e.r*.4,0,0,7);c.fill();}
  c.beginPath();c.ellipse(h.x,h.y+HERO_R-1,11,4,0,0,7);c.fill();
  for(const q of all){const k=q.t===undefined?1:q.t/SPRITE_FX.fade;drawEnemy(q.e,q.ch,now,k>.67?1:k>.34?.66:.33);}
- drawHero(now);
+ drawHero(now);drawSkills();
  // Marks on enemies, in whole art pixels above the sprite: HP bar, stun stars, bleeding drips
  screenView();
  for(const e of E){const d=enemyArt(e,ch),sx=Math.round(e.x*V.k+V.ox),fy=Math.round(feetY(e)*V.k+V.oy),top=fy-d.anchor[1]*artS(e);

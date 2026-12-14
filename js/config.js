@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.16';
+const GAME_NAME='Space IDLE', VERSION='0.5.17';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -49,6 +49,12 @@ const DROP_CHANCE=0.03, CLEAVE_R=50, BOSS_DAILY=5, MILESTONES=[5,15,30];
 const msFor=p=>p==='greatsword'?[5,10,15,20,25,30]:MILESTONES;
 // c = rarity colour (tile edge and tint, icon, loot orb, reward edge); t = lighter readable version for item names
 const RAR=[{n:'Common',c:'#a8a196',t:'#cfc9bf',m:1,w:70},{n:'Uncommon',c:'#4fb86c',t:'#8fdca2',m:1.3,w:22},{n:'Rare',c:'#3d8fe0',t:'#8fc0f2',m:1.7,w:7},{n:'Epic',c:'#9a63ea',t:'#c7a6f7',m:1.9,w:1}];
+// Skills (v0.5.17): one per weapon type, on a timer (cd, seconds); with Auto on (S.autoSkill) it fires as soon as it is ready and
+// an enemy is there. Flying Slash: a crescent flies from Leo toward his target at speed (world px/s) up to range, hitting each enemy
+// within w (+ its radius) of it once for mult × damage. Falling Hammer: a giant hammer lands after fall seconds on the enemy with the
+// most others within r, hitting all of them for mult × damage. Starting numbers: the big balance pass sets them.
+const SKILLS={greatsword:{id:'slash',n:'Flying Slash',cd:8,mult:4,speed:230,w:12,range:230},
+ blunt:{id:'hammer',n:'Falling Hammer',cd:10,mult:6,r:50,fall:0.45}};
 const WEP={greatsword:{n:'Greatsword',aps:1.2,mult:1.25,range:30,twoHand:true},blunt:{n:'Hammer',aps:0.8,mult:1.6,range:26}};
 const twoHanded=()=>!!WEP[S.equip.weapon.kind].twoHand;
 // Bonus lines: each rarity adds one random line (Common none, Epic three); two-handed weapons roll one more. An item stores each line as
@@ -409,6 +415,7 @@ const SOUNDS={
  block:   {w:'square',f:1400,to:1250,d:0.05,v:0.06,hp:900,gap:150},
  bossDown:{w:'triangle',f:330,to:440,d:0.4,v:0.4,notes:[1,1.25,1.5,2],step:0.09},
  bossLand:{w:'triangle',f:130,to:38,d:0.4,v:0.28,lp:700},
+ swoosh:  {w:'noise',d:0.18,v:0.2,lp:2600,gap:200},
  fall:    {w:'sine',f:440,to:110,d:0.6,v:0.3},
  clear:   {w:'sine',f:660,to:990,d:0.12,v:0.22,notes:[1,1.5],step:0.07,gap:150},
  levelUp: {w:'sine',f:523,d:0.22,v:0.4,notes:[1,1.26,1.5,2],step:0.08,gap:300},
@@ -423,6 +430,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.17',["Skills! Greatsword: Flying Slash, a crescent of energy that cuts through a line of enemies","Hammer: Falling Hammer, a giant hammer drops from the sky onto the biggest group","Skills fire on a timer; tap the skill button (bottom left of the arena) to use it when ready","Auto beside it fires the skill by itself as soon as it is ready (on by default)"]],
  ['0.5.16',["Three tabs: Home, Gear, Hero","Hero holds Talents and Mastery","Training moved to Home: Strength and Vitality right under the fight"]],
  ['0.5.15.1',["New items get a small dot instead of a NEW label, so the item stays readable","All new-item dots clear when you leave Gear"]],
  ['0.5.15',["Home screen: a smaller, busier arena with things to do right under it","Home rows show a gear upgrade, Forge, Mastery, Talents or Training you can do now","Stats and Cards (Collection) moved to the arena edge","Ring events are a bit tighter to fit the arena"]],

@@ -4,14 +4,14 @@
 // ================= RUNTIME (not saved) =================
 // The fight happens on the ground only: from a little below the horizon to the bottom edge. The hero starts each stage in the middle of it.
 const GROUND_TOP=ARENA_GROUND.horizon+ARENA_GROUND.gap, GROUND_MID=(GROUND_TOP+ARENA_H)/2;
-const R={hpShow:1,hpTrail:1,hurtT:0,hero:{x:ARENA_W/2,y:GROUND_MID,hp:1,atkCd:0,target:null,retarget:0,attacks:0,hits:0,blocks:0,fortT:0,immune:0,swing:0,face:0,moving:false,hitT:0,hitCd:0,focusOn:null,focusT:0},
+const R={skills:[],skillCd:0,hpShow:1,hpTrail:1,hurtT:0,hero:{x:ARENA_W/2,y:GROUND_MID,hp:1,atkCd:0,target:null,retarget:0,attacks:0,hits:0,blocks:0,fortT:0,immune:0,swing:0,face:0,moving:false,hitT:0,hitCd:0,focusOn:null,focusT:0},
  enemies:[],dying:[],fx:[],loot:[],flash:0,threat:0,spawnT:0,queue:[],pending:null,bossSpawned:false,clear:false,death:false,newCh:0,dmgBy:{},dmgBase:0,
  tally:{champ:0,champWin:0,champFail:0,elites:0}};// tally: champion attempts, wins and fails (deaths) and elites killed since the page opened (for the balance bot)
 // Bosses, elites and champions count as bosses for Giant Slayer, Executioner and the kill-based picks
 const bossLike=e=>!!(e.boss||e.elite||e.champ);
 // How long stuns last on it: bosses fully, elites and champions at most ELITE.stunMul, others by role
 const stunMulOf=e=>e.boss?1:Math.min(roleOf(e).stunMul??1,e.elite?ELITE.stunMul:1);
-function resetStage(){R.mom=0;R.momT=0;R.rage=0;R.rageT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.bossSpawned=false;R.bossT=BOSS_TIME_S;R.bossEnr=R.champEnr=null;R.barrier=null;R.charge=0;R.cracks=[];R.reb=0;R.rebT=0;R.lastStand=false;R.stageT=0;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
+function resetStage(){R.skills=[];R.mom=0;R.momT=0;R.rage=0;R.rageT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.bossSpawned=false;R.bossT=BOSS_TIME_S;R.bossEnr=R.champEnr=null;R.barrier=null;R.charge=0;R.cracks=[];R.reb=0;R.rebT=0;R.lastStand=false;R.stageT=0;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
  R.hold=R.clear=R.death=false;if(R.intro)endIntro();// a stage end still waiting, or a boss's entrance, is dropped
  R.hero.hp=stats().hp;R.hpShow=R.hpTrail=1;}// every stage starts at full HP
 // The furthest stage you can go to: the one after your best, or any stage on the map in test mode
@@ -140,7 +140,7 @@ function lootFx(it,kept,x,y,n=0){const L=LOOT_FX,c=kept?RAR[it.rar].c:L.salvC;
 // without mastery picks (R.dmgBase). Not measured yet: defensive combat picks (Iron Will, Second Wind, Fortress, Bash, Concussion).
 // one = against a single enemy (a boss): without the area picks.
 const AREA_SRC=['cleave','whirl','quake','shockwave','bulwark'];
-const TALENT_SRC=['combo','arc','overcharge','aftershock','echo'];// talent and trophy damage, not a mastery pick's
+const TALENT_SRC=['combo','arc','overcharge','aftershock','echo','skill'];// talent, trophy and skill damage, not a mastery pick's
 const combatMult=one=>R.dmgBase?Object.entries(R.dmgBy).reduce((a,[k,d])=>a+(one&&AREA_SRC.includes(k)||TALENT_SRC.includes(k)?0:d),0)/R.dmgBase:1;
 const shieldHit=o=>o.src==='thorns'||o.src==='bulwark';
 // Damage taken: Sunder, Giant Slayer (weapon hits on a boss), Punish (any stun), Shield Bash (only while its own stun lasts: e.bashT)
@@ -223,6 +223,25 @@ function damageHero(e){const h=R.hero,st=stats(),P=PICK;
  if(h.hp<=0)R.death=true;}
 
 // Run stats: play time counts fight time while the game runs (never offline time)
+// ---- Skills (v0.5.17) ----
+const skillOf=()=>SKILLS[S.equip.weapon.kind],impactS=()=>SPRITES.fx.impact.frames*SPRITES.fx.impact.ms/1000;
+// Fires the weapon's skill if it is ready and an enemy is there; true when it fired
+function castSkill(){const K=skillOf(),h=R.hero,a=R.enemies.filter(e=>!e.dead);if(!K||R.skillCd>0||!a.length)return false;
+ const d=stats().dmg*K.mult;R.skillCd=K.cd;R.skillN=(R.skillN||0)+1;
+ if(K.id==='slash'){const t=h.target&&!h.target.dead?h.target:a.reduce((b,e)=>dist(e)<dist(b)?e:b),ang=Math.atan2(t.y-h.y,t.x-h.x);
+  R.skills.push({k:'slash',x:h.x,y:h.y,vx:Math.cos(ang)*K.speed,vy:Math.sin(ang)*K.speed,go:0,d,hit:[],t:0});if(R.live)play('swoosh');}
+ else{let best=a[0],n=-1;for(const e of a){const c=a.filter(o=>Math.hypot(o.x-e.x,o.y-e.y)<K.r).length;if(c>n||c===n&&dist(e)<dist(best)){best=e;n=c;}}
+  R.skills.push({k:'hammer',x:best.x,y:best.y,d,t:0,done:false});}
+ return true;}
+function stepSkills(dt){if(R.skillCd>0)R.skillCd-=dt;if(S.autoSkill&&!(R.skillCd>0))castSkill();
+ for(const f of R.skills){f.t+=dt;
+  if(f.k==='slash'){const K=SKILLS.greatsword;f.x+=f.vx*dt;f.y+=f.vy*dt;f.go+=K.speed*dt;
+   for(const e of R.enemies)if(!e.dead&&!f.hit.includes(e)&&Math.hypot(e.x-f.x,e.y-f.y)<K.w+e.r){f.hit.push(e);hit(e,f.d,{src:'skill'});}
+   if(f.go>=K.range||f.x<-20||f.x>ARENA_W+20||f.y<GROUND_TOP-30||f.y>ARENA_H+20)f.end=true;}
+  else{const K=SKILLS.blunt;if(!f.done&&f.t>=K.fall){f.done=true;for(const e of R.enemies)if(!e.dead&&Math.hypot(e.x-f.x,e.y-f.y)<K.r+e.r)hit(e,f.d,{src:'skill'});
+    if(R.live){shake('bossHit');play('bossLand');}}
+   else if(f.done&&f.t>=K.fall+impactS())f.end=true;}}
+ if(R.skills.length)R.skills=R.skills.filter(f=>!f.end);}
 function update(dt){S.runStats.playT+=dt;sampleGold();if(R.hold){R.hold=false;endStage();}const h=R.hero,st=stats();
  if(isBoss()&&!R.bossSpawned){spawnEnemy(true);R.bossSpawned=true;R.bossT=BOSS_TIME_S;bossArrives(R.enemies[R.enemies.length-1]);}
  // Boss timer runs on game time; past 0 with the boss alive it is enraged (R.bossEnr counts the seconds since).
@@ -232,6 +251,7 @@ function update(dt){S.runStats.playT+=dt;sampleGold();if(R.hold){R.hold=false;en
  else if(!isBoss())direct(dt);
  else{R.spawnT-=dt;if(R.enemies.length<=BOSS.packLow)R.spawnT=Math.min(R.spawnT,BOSS.packSoon);if(R.spawnT<=0)bossPack();}// few left: the next pack comes soon
  h.hp=Math.min(st.hp,h.hp+st.hp*st.regen*dt);
+ stepSkills(dt);
  // HP bar animation: the red bar glides to the real value; the pale trail holds briefly after a hit, then drains to it
  {const pct=Math.max(0,h.hp/st.hp);R.hpShow+=(pct-R.hpShow)*Math.min(1,dt*14);R.hurtT-=dt;
   if(pct>=R.hpTrail)R.hpTrail=R.hpShow;else if(R.hurtT<=0)R.hpTrail=Math.max(R.hpShow,R.hpTrail-dt*0.9);}
