@@ -4,6 +4,10 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.17.3 (2026-12-14)
+
+- **Fix:** The Map icon's ring reaches past its 24-unit box and was clipped at its ends since the icons grew; floating icons now draw outside their box.
+
 ## v0.5.17.2 (2026-12-14)
 
 - **Design:** The floating Map, Stats and Cards icons are 26px (were 18), with a thin dark edge and a cyan underglow so they read on any arena.

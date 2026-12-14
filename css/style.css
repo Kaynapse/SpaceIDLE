@@ -357,7 +357,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .mapb.flt{width:44px;height:44px;--edge-c:transparent;color:var(--ink);
  --fill:radial-gradient(ellipse 62% 26% at 50% 84%,color-mix(in srgb,var(--accent) 55%,transparent),transparent 72%);
  filter:drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 45%,transparent))}
-.mapb.flt svg{width:26px;height:26px;stroke-width:1.8}/* v0.5.17.1: icons float on the arena; .2: bigger, dark edge and a cyan underglow */
+.mapb.flt svg{width:26px;height:26px;stroke-width:1.8;overflow:visible}/* v0.5.17.1: icons float on the arena; .2: bigger, dark edge and a cyan underglow */
 .edgeb.e1{top:54px}.edgeb.e2{top:100px}.bossui:not([hidden])~.mapb{top:66px}.bossui:not([hidden])~.edgeb.e1{top:112px}.bossui:not([hidden])~.edgeb.e2{top:158px}
 .edgeb .dot{position:absolute;top:4px;right:4px}
 /* Home: "do this now" rows under the arena (green = gear upgrade); the list scrolls if the screen is short */
