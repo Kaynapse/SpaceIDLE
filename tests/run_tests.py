@@ -146,7 +146,7 @@ async def test_boot_and_fight(browser):
         kills_or_cleared = False
     check('boots and the hero kills enemies', kills_or_cleared and not errors, errors or 'no kills after 20s')
     for tab in ('hero', 'mastery', 'gear'):
-        await page.click(f'[data-tab={tab}]')
+        await (open_mastery(page) if tab == 'mastery' else page.click(f'[data-tab={tab}]'))
         await page.wait_for_timeout(200)
         text = await page.inner_text('#panel')
         check(f'{tab} tab renders', len(text) > 20 and not errors, errors or 'empty panel')
@@ -274,9 +274,9 @@ async def test_hud(browser):
     # damage numbers: never more than FX_TEXT_MAX at once, each gone after FX_TEXT_LIFE
     fx = await page.evaluate("""()=>{update=()=>{};R.fx=[];for(let k=0;k<20;k++)fxText(100,100,String(k),'#fff');
       const T=R.fx.filter(f=>f.k==='t');return {n:T.length,last:T[T.length-1].t,life:T[0].life,max:FX_TEXT_MAX,cfg:FX_TEXT_LIFE};}""")
-    ok = (r['gone'] == 0 and r['gap'] < 12 and r['tabs'] == ['Home', 'Gear', 'Hero', 'Mastery'] and r['tabH'] >= 44
+    ok = (r['gone'] == 0 and r['gap'] < 12 and r['tabs'] == ['Home', 'Gear', 'Hero'] and r['tabH'] >= 44
           and r['push'] and r['pushIn'] and r['pushH'] >= 44 and r['pushW'] >= 44 and closed and opened and shut and fx['n'] == fx['max'] == 6 and fx['last'] == '19' and fx['life'] == fx['cfg'] == 0.6)
-    check('HUD: no skills row and no stage arrows (the arena reaches down to the HP bar); the Auto-push toggle sits on the stage panel; the nav is Home, Gear, Hero, Mastery; tabs open and close the panel; max 6 damage numbers',
+    check('HUD: no skills row and no stage arrows (the arena reaches down to the HP bar); the Auto-push toggle sits on the stage panel; the nav is Home, Gear, Hero; tabs open and close the panel; max 6 damage numbers',
           ok and not errors, errors or dict(r=r, closed=closed, opened=opened, shut=shut, fx=fx))
     await page.context.close()
 
@@ -297,7 +297,7 @@ async def test_sheet(browser):
     await booted(page)
     open_ = lambda: page.evaluate("document.getElementById('app').classList.contains('sheeton')")
     res = {}
-    for tab, close in (('hero', 'tab'), ('mastery', 'x'), ('gear', 'outside'), ('hero', 'home'), ('mastery', 'swipe'), ('gear', 'short')):
+    for tab, close in (('hero', 'tab'), ('hero', 'x'), ('gear', 'outside'), ('hero', 'home'), ('hero', 'swipe'), ('gear', 'short')):
         await page.click(f'[data-tab={tab}]')
         want = {'gear': 'equipment'}.get(tab, tab)  # the Gear tab's sheet is called Equipment
         await settle(page, f"document.getElementById('app').classList.contains('sheeton')&&document.getElementById('sheettitle').textContent.toLowerCase()==='{want}'")
@@ -555,7 +555,7 @@ async def test_layout(browser):
         inside = lambda b: b['l'] >= 0 and b['t'] >= 0 and b['r'] <= w + 0.5 and b['b'] <= h + 0.5
         bag_room = None
         for tab, subs in (('hero', (None,)), ('mastery', ('greatsword', 'shield', 'blunt')), ('gear', (None, 'stats', 'salv'))):
-            await page.click(f'[data-tab={tab}]')
+            await (open_mastery(page) if tab == 'mastery' else page.click(f'[data-tab={tab}]'))
             for sub in subs:
                 if sub == 'salv':  # salvage mode with everything selectable selected
                     await page.click('[data-a=gearView][data-k=""]')
@@ -580,12 +580,12 @@ async def test_layout(browser):
                     if sub == 'stats':
                         await page.click('[data-a=stat][data-k=aps]')
                         await page.wait_for_timeout(100)
-                    hero_fit.append(await page.evaluate('''(()=>{const p=document.querySelector('#panel .scroll').getBoundingClientRect();
-                      const els=[...document.querySelectorAll('#panel .statrow,#panel .tbuy,#panel .tcard')];
+                    hero_fit.append(await page.evaluate('''(h=>{const p=document.querySelector(h?'#home':'#panel .scroll').getBoundingClientRect();
+                      const els=[...document.querySelectorAll(h?'#home .tbuy':'#panel .statrow')];
                       return {n:els.length,minh:Math.min(...els.map(e=>e.getBoundingClientRect().height)),
-                        out:els.filter(e=>{const r=e.getBoundingClientRect();return r.left<p.left-0.5||r.right>p.right+0.5}).length}})()'''))
-        chk(f'layout {w}x{h}: training cards and Gear › Stats rows fit the panel, all at least 44px tall; the bag shows at least one row of tiles under the doll',
-              len(hero_fit) == 2 and all(x['n'] >= 4 and x['minh'] >= 44 - 1e-3 and not x['out'] for x in hero_fit) and bag_room and bag_room[0] >= bag_room[1] + 8, (hero_fit, bag_room))
+                        out:els.filter(e=>{const r=e.getBoundingClientRect();return r.left<p.left-0.5||r.right>p.right+0.5}).length}})''', tab == 'hero'))
+        chk(f'layout {w}x{h}: Home Training buttons and Gear › Stats rows fit their box, all at least 44px tall; the bag shows at least one row of tiles under the doll',
+              len(hero_fit) == 2 and all(x['n'] >= 2 and x['minh'] >= 44 - 1e-3 and not x['out'] for x in hero_fit) and bag_room and bag_room[0] >= bag_room[1] + 8, (hero_fit, bag_room))
         bar = await page.evaluate(RECT, '.bagbar')
         tiles = await page.evaluate("[...document.querySelectorAll('#panel .grid .tile')].map(t=>t.getBoundingClientRect().width)")
         cols = await page.evaluate("getComputedStyle(document.querySelector('.grid')).gridTemplateColumns.split(' ').length")
@@ -672,42 +672,33 @@ async def test_v5_migrates_to_v6(browser):
 
 
 async def test_training_marker(browser):
+    """v0.5.16: Hero is Talents | Mastery; Training sits on Home (gold buttons when affordable, no tab marker);
+    the Hero badge shows for a free talent point or a waiting Mastery pick."""
     page, errors = await open_game(browser)
-    # Freeze the fight so gold only changes when the test sets it.
-    await page.evaluate('update=()=>{};S.gold=0;R.trainSeen=new Set();')
+    await page.evaluate('update=()=>{};S.gold=0;')
     await page.click('[data-tab=hero]')
     await page.wait_for_timeout(150)
-    hero = await page.evaluate("({cards:document.querySelectorAll('#panel .tcard').length,n:Object.keys(TRAIN).length,seg:[...document.querySelectorAll('#panel .seg button')].map(b=>b.textContent)})")
+    seg = await page.evaluate("[...document.querySelectorAll('#panel .seg[data-x],#panel>.seg button')].map(b=>b.textContent.trim())")
+    await page.click('[data-tab=hero]')
     badge = lambda: page.is_visible('#hbadge')
 
     async def gold(g):
-        await page.evaluate(f'S.gold={g}')
+        await page.evaluate(f'S.gold={g};R.homeT=0;renderHome()')
         await page.wait_for_timeout(250)
-    await page.click('[data-tab=gear]')
     await gold(0)
-    none = not await badge()
-    await gold(16)  # Strength and Vitality (15 g) become affordable
-    shown = await badge()
-    await page.click('[data-tab=hero]')
+    none = not await badge() and await page.evaluate("document.querySelectorAll('#home .tcl').length") == 2
+    await gold(16)  # Strength and Vitality (15 g) become affordable: gold buttons on Home, no badge
+    gold_btns = await page.evaluate("document.querySelectorAll('#home .tcl .buy.afford').length")
+    quiet = not await badge()
+    await page.evaluate("S.level=TALENT_PTS.first")
     await page.wait_for_timeout(250)
-    gold_btns = await page.evaluate("document.querySelectorAll('#panel .buy.afford').length")
-    cleared = not await badge()
-    await page.click('[data-tab=gear]')
-    await gold(25)  # more gold, nothing new affordable (level 1 costs 15 x 1.7 = 25.5)
-    still = not await badge()
-    await page.evaluate("S.training.str=1;S.training.vit=1")
-    await gold(25)  # level 1 costs 25.5: nothing affordable
-    await gold(26)  # now it is: newly affordable
-    back = await badge()
-    await page.evaluate("S.training.str=0;S.training.vit=0;S.gold=0;S.level=TALENT_PTS.first")
+    talent = await badge()
+    await page.evaluate("S.level=1;S.mastery.greatsword.lvl=5;S.equip.weapon=makeItem('greatsword',0,0);dirty()")
     await page.wait_for_timeout(250)
-    talent = await badge()  # a free talent point shows the marker too
-    maxed = True
-    ok = (hero == {'cards': hero['n'], 'n': hero['n'], 'seg': ['Training', 'Talents']} and none and shown and gold_btns == 2 and cleared and still and back
-          and talent and maxed)
-    check('training marker: Hero shows Training | Talents, marker on new affordable training only and on a free talent point',
-          ok and not errors, errors or dict(hero=hero, none=none, shown=shown, gold_btns=gold_btns, cleared=cleared,
-                                            still=still, back=back, talent=talent))
+    pick = await badge()
+    ok = seg[:2] == ['Talents', 'Mastery'] and none and gold_btns == 2 and quiet and talent and pick
+    check('Hero tab: Talents | Mastery; Training on Home shows gold buttons when affordable and no badge; the Hero badge marks a free talent point or a Mastery pick',
+          ok and not errors, errors or dict(seg=seg, none=none, gold_btns=gold_btns, quiet=quiet, talent=talent, pick=pick))
     await page.context.close()
 
 
@@ -1175,30 +1166,29 @@ async def test_training_cards(browser):
     page, errors = await open_game(browser)
     await page.evaluate("update=()=>{};S.training={str:22,vit:9};"
                         "S.gold=trainCost('str',22)+1;dirty();")  # Strength affordable; Vitality's next level is a Breakthrough, not affordable
-    await page.click('[data-tab=hero]')
-    await page.wait_for_timeout(250)
-    cards = await page.evaluate("""[...document.querySelectorAll('#panel .tcard')].map(c=>{const b=c.querySelector('.tbuy'),m=c.querySelector('.maxp');
-      return {k:c.dataset.k,lv:c.querySelector('.lvb').textContent,line:c.querySelector('.tval').textContent,icon:!!c.querySelector('.tic svg'),
+    await page.wait_for_timeout(700)  # Home redraws twice a second
+    cards = await page.evaluate("""[...document.querySelectorAll('#home .tcl')].map(c=>{const b=c.querySelector('.tbuy'),m=c.querySelector('.maxp');
+      return {k:c.dataset.k,lv:c.querySelector('.tcn small').textContent.split(' · ')[0],line:c.querySelector('.tcn b').textContent,icon:true,
         btn:b?{t:b.textContent,dis:b.disabled,bg:getComputedStyle(b,'::after').backgroundImage}:null,max:m?m.textContent:null}})""")
     by = {c['k']: c for c in cards}
     gold = 'linear-gradient(rgb(255, 224, 138), rgb(242, 185, 59))'
     ok = ([c['k'] for c in cards] == ['str', 'vit']
-          and by['str']['lv'] == 'Lv 22' and by['str']['line'] == '×12.8damage' and by['str']['icon']
-          and by['vit']['line'] == '×1.9max HP'
+          and by['str']['lv'] == 'Lv 22' and by['str']['line'] == 'Strength ×12.8' and by['str']['icon']
+          and by['vit']['line'] == 'Vitality ×1.9'
           and by['str']['btn']['t'] == 'Train'+await page.evaluate("fmt(trainCost('str',22))")+' g' and not by['str']['btn']['dis'] and by['str']['btn']['bg'] == gold
           and by['vit']['btn']['t'].startswith('Breakthrough') and by['str']['max'] is None)
-    check('training: cards show an icon, the level, the total ×X as the lead number, the Breakthrough bar, a gold Train button with its cost under it and Breakthrough on a Breakthrough level', ok, cards)
-    await page.click('#panel [data-a=train][data-k=str]')
-    await page.wait_for_timeout(150)
-    after = await page.evaluate("({l:S.training.str,lv:document.querySelector('.tcard[data-k=str] .lvb').textContent})")
+    check('training on Home: two cells with the stat ×X, the level, a gold Train button with its cost under it and Breakthrough on a Breakthrough level (v0.5.16)', ok, cards)
+    await page.click('#home [data-a=train][data-k=str]')
+    await page.wait_for_timeout(700)
+    after = await page.evaluate("({l:S.training.str,lv:document.querySelector('.tcl[data-k=str] .tcn small').textContent.split(' · ')[0]})")
     check('training: buying from a card levels up and redraws it', after == {'l': 23, 'lv': 'Lv 23'} and not errors, (after, errors))
     # The ×1 / Max switch: one Train button per card; on Max it buys every level you can afford; the choice is saved
     await page.evaluate("S.gold=trainCost('str',23)+trainCost('str',24)+trainCost('str',25)+1;dirty();")
     await page.wait_for_timeout(150)
-    await page.click('.tsw [data-a=buyMode][data-k=max]')
-    await page.wait_for_timeout(150)
-    mx = await page.evaluate("({on:document.querySelector('.tsw [data-k=max]').classList.contains('on'),save:S.buyMax,head:document.querySelector('.tcard[data-k=str] .tbuy .ch').textContent,n:document.querySelectorAll('.tcard .tbuy').length})")
-    await page.click('#panel [data-a=train][data-k=str]')
+    await page.click('#home .tsw [data-a=buyMode][data-k=max]')
+    await page.wait_for_timeout(700)
+    mx = await page.evaluate("({on:document.querySelector('.tsw [data-k=max]').classList.contains('on'),save:S.buyMax,head:document.querySelector('.tcl[data-k=str] .tbuy .ch').textContent,n:document.querySelectorAll('.tcl .tbuy').length})")
+    await page.click('#home [data-a=train][data-k=str]')
     await page.wait_for_timeout(150)
     mx['l'] = await page.evaluate('S.training.str')
     check('training: a ×1 / Max switch on top (saved); on Max one Train button buys every level you can afford',
@@ -1655,7 +1645,7 @@ TREE = """(()=>{const rows=[...document.querySelectorAll('#panel .mrow')].map(r=
   const c=document.querySelector('#panel .mcard');return {rows,card:{cls:c.className,name:c.querySelector('.mct b')?.textContent,
   sub:c.querySelector('.mct .small')?.textContent,desc:c.querySelector('.mcd')?.textContent,
   btns:[...c.querySelectorAll('button')].map(b=>b.dataset.a+':'+b.textContent)},
-  chips:[...document.querySelectorAll('.seg button')].map(b=>({t:b.textContent,dot:!!b.querySelector('.dot')})),
+  chips:[...document.querySelectorAll('.seg [data-t=mastery]')].map(b=>({t:b.textContent,dot:!!b.querySelector('.dot')})),
   meta:document.querySelector('.mmeta').textContent,lv:document.querySelector('.mlv').textContent,reset:!!document.querySelector('.mhead [data-a=resetPicks]'),
   names:[...document.querySelectorAll('#panel .mnode .mnm')].length,neb:getComputedStyle(document.querySelector('.mtree')).getPropertyValue('--neb-a').trim()}})()"""
 
@@ -1663,7 +1653,7 @@ TREE = """(()=>{const rows=[...document.querySelectorAll('#panel .mrow')].map(r=
 async def test_mastery_tree(browser):
     page, errors = await open_game(browser)
     await page.evaluate("update=()=>{};S.mastery.greatsword={lvl:17,xp:0};S.mastery.shield={lvl:3,xp:0};S.picks.greatsword={5:'cleave'};dirty();")
-    await page.click('[data-tab=mastery]')
+    await open_mastery(page)
     await page.wait_for_timeout(150)
     t = await page.evaluate(TREE)
     st = {r['ms']: (r['row'], [n['st'] for n in r['nodes']]) for r in t['rows']}
@@ -1817,7 +1807,7 @@ async def test_cleanup3_layout(browser):
           const small=[...document.querySelectorAll(sel+' button,'+sel+' label.srow')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<43.5).map(b=>b.textContent.trim().slice(0,20));
           return {in:c.left>=0&&c.top>=0&&c.right<=vw+0.5&&c.bottom<=vh+0.5,page:document.documentElement.scrollWidth<=vw&&document.documentElement.scrollHeight<=vh,small}}"""
         res = {}
-        await page.click('[data-tab=mastery]')
+        await open_mastery(page)
         await page.wait_for_timeout(100)
         res['mastery'] = await page.evaluate("""(()=>({chips:[...document.querySelectorAll('.seg button')].every(b=>b.scrollWidth<=b.clientWidth+1),
           nodes:[...document.querySelectorAll('.mnode')].every(n=>n.getBoundingClientRect().width>=52),
@@ -1912,10 +1902,10 @@ async def test_sound_hooks(browser):
     await page.evaluate("const p0=play;play=n=>{__played.push(n);return p0(n)};")
     await page.wait_for_function("__played.includes('hit')&&__played.includes('kill')", timeout=15000)
     await page.evaluate("__played.length=0;update=()=>{};S.gold=1e9")
-    await page.click('[data-tab=hero]')
-    await page.click('#panel [data-a=train][data-k=str]')
+    await page.wait_for_timeout(700)
+    await page.click('#home [data-a=train][data-k=str]')
     await page.evaluate("S.mastery.greatsword.lvl=5;S.equip.weapon=makeItem('greatsword',0,0);dirty();")
-    await page.click('[data-tab=mastery]')
+    await open_mastery(page)
     await page.click('.mcard [data-a=pick]')
     await page.evaluate("addXp(xpNeed(S.level)*3);const e={x:50,y:50,r:9,hp:1e9,max:1e9,boss:false,role:'grunt'};hit(e,5);const h1=[e.flash,e.flashCrit];hit(e,5,{crit:true});__fl=[h1,[e.flash,e.flashCrit]]")
     got = await page.evaluate("__played")
@@ -2052,7 +2042,7 @@ async def test_layout_without_fonts(browser):
         await booted(page)
         for step in ('main', 'gear', 'mastery'):
             if step != 'main':
-                await page.click(f'[data-tab={step}]')
+                await (open_mastery(page) if step == 'mastery' else page.click(f'[data-tab={step}]'))
                 await page.wait_for_timeout(350)
             r = await page.evaluate("""(()=>{const s=document.scrollingElement;return {sh:s.scrollHeight<=innerHeight,sw:s.scrollWidth<=innerWidth,
               frame:document.getElementById('frame').getBoundingClientRect().height,font:document.fonts.check('700 15px Rajdhani')}})()""")
@@ -2804,6 +2794,15 @@ async def test_world_boss(browser):
 
 # A mid-game hero with fixed numbers (level 30, training 10, Rare gear with lines, picks at 5 and 15): GEAR.gs or GEAR.blunt
 # Stats / Cards on the arena edge open that view in Gear (from Home: menus closed)
+async def open_mastery(page):
+    """Hero › Mastery (Mastery has no tab of its own since v0.5.16)."""
+    if not await page.evaluate("panelOpen&&tab==='hero'||WIDE_MQ.matches&&tab==='hero'"):
+        await page.click('[data-tab=hero]')
+        await page.wait_for_timeout(100)
+    await page.click('#panel .seg [data-t=hero][data-k=mastery]')
+    await page.wait_for_timeout(100)
+
+
 async def edge_view(page, k):
     await page.evaluate("tab='hero';panelOpen=false;R.gs=null;showTabs();")
     await page.wait_for_timeout(300)
@@ -3105,7 +3104,7 @@ async def test_v12_migrates_to_v13(browser):
                            'blunt': {'5': 'knock', '15': 'stun', '30': 'quake'}}})
     page, errors = await open_game(browser, seed(save))
     st = await page.evaluate("({v:S.v,picks:S.picks,fx:S.fx,best:S.best,rows:S.bagRows,toast:document.getElementById('toasts').innerText,reset:pickReset})")
-    await page.click('[data-tab=mastery]')
+    await open_mastery(page)
     await page.wait_for_timeout(150)
     rows = await page.evaluate("[...document.querySelectorAll('.mrow')].map(r=>r.dataset.ms+':'+r.className.replace('mrow ',''))")
     check('v12 save migrates to v13: removed picks (Swiftness, Heavy Edge, Knockback) and Earthquake at 30 are cleared, the rest kept, one toast',
@@ -3468,7 +3467,7 @@ async def test_sections(browser):
     the item's main stat (not under the button); Compare's Forge button keeps its gain line."""
     page, errors = await open_game(browser)
     await page.evaluate("tab='hero';panelOpen=true;showTabs();renderPanel()")
-    h = await page.evaluate("({hd:document.querySelector('#panel .sgrp')?.textContent,cards:document.querySelectorAll('#panel .grp>.tcard').length,n:Object.keys(TRAIN).length})")
+    h = await page.evaluate("({hd:document.querySelector('#panel .sgrp')?.textContent,cards:document.querySelectorAll('#home .tst>.tcl').length,n:Object.keys(TRAIN).length})")
     await page.evaluate("tab='gear';R.gearView='stats';showTabs();renderPanel()")
     st = await page.evaluate("({lists:document.querySelectorAll('#panel .stlist.grp').length,rows:document.querySelectorAll('#panel .grp>.statrow').length})")
     await page.evaluate("tab='mastery';R.gearView=null;showTabs();renderPanel()")
@@ -4105,8 +4104,8 @@ async def test_home(browser):
     await page.click('#home .hrow.up .hgo')
     await page.wait_for_timeout(300)
     gear = await page.evaluate("tab==='gear'&&panelOpen")
-    check('home: one row (the next goal) when nothing can be done, gear upgrade first, at most HOME_ROWS rows, a buy row pays, Gear opens the gear window',
-          len(idle) == 1 and busy and busy[0] == 'Gear upgrade ready' and len(busy) <= n and paid and gear and not errors,
+    check('home: no rows when nothing can be done (Training is always there), gear upgrade first, at most HOME_ROWS rows, a buy row pays, Gear opens the gear window',
+          len(idle) == 0 and busy and busy[0] == 'Gear upgrade ready' and len(busy) <= n and paid and gear and not errors,
           dict(idle=idle, busy=busy, paid=paid, gear=gear, errors=errors))
     await page.context.close()
 

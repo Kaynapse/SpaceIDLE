@@ -66,7 +66,7 @@ function onAction(el){const a=el.dataset.a;
  else if(a==='help'){$('settings').classList.remove('show');showModal(HELP_HTML,'scard help');return;}
  else if(a==='helpTopic'){helpTopic(el.dataset.k);return;}
  else if(a==='helpBack'){$('modal').classList.remove('show');syncSettings();$('settings').classList.add('show');return;}
- else if(a==='sub'){R.sub={...R.sub,[tab]:el.dataset.k};dirty();return;}
+ else if(a==='sub'){R.sub={...R.sub,[el.dataset.t||tab]:el.dataset.k};dirty();return;}
  else if(a==='settings'){syncSettings();$('settings').classList.add('show');return;}
  else if(a==='sound'){S.sound=!S.sound;syncSettings();}// stored only: there is no sound yet
  else if(a==='fx'){S.fx=!S.fx;syncSettings();}

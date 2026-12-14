@@ -21,7 +21,8 @@ const GEARW_MQ=matchMedia('(min-width:900px) and (min-aspect-ratio:1/1)');// the
 const panelShown=()=>panelOpen||WIDE_MQ.matches;
 const TAB_TITLE={hero:'Hero',mastery:'Mastery',gear:'Equipment',forge:'Forge'};
 const gearTitle=()=>R.salv?'Salvage':R.gearView==='stats'?'Stats':R.gearView==='codex'?'Collection':TAB_TITLE.gear;
-function showTabs(){const on=panelShown(),inGear=on&&(tab==='gear'||tab==='forge');
+function showTabs(){if(tab==='mastery'){tab='hero';R.sub={...R.sub,hero:'mastery'};}// Mastery lives under Hero since v0.5.16
+ const on=panelShown(),inGear=on&&(tab==='gear'||tab==='forge');
  if(R.inGear&&!inGear&&S.inv.some(it=>it.fresh)){S.inv.forEach(it=>{delete it.fresh;});saveGame();}R.inGear=inGear;// new-item dots clear when you leave Gear
  $('app').classList.toggle('sheeton',panelOpen&&!WIDE_MQ.matches);$('app').classList.toggle('gearwide',GEARW_MQ.matches&&tab==='gear');if(!(on&&tab==='gear')){R.salv=R.gearView=null;if(R.gs?.[0]?.v!=='auto')R.gs=null;}// gear sheets close with the gear tab
  $('sheettitle').textContent=tab==='gear'?gearTitle():TAB_TITLE[tab];
@@ -176,16 +177,11 @@ const salvGroup=k=>{const f=SALV_CHIPS.find(c=>c[0]===k)[2];return S.inv.filter(
 const salvChipOn=k=>{const g=salvGroup(k);return g.length>0&&g.every(it=>R.salv.has(it.id));};
 function salvPicked(){const list=S.inv.filter(it=>R.salv.has(it.id)&&!it.locked);return{list,gold:list.reduce((a,it)=>a+salvageGold(it.ilvl,it.rar),0),dust:list.reduce((a,it)=>a+salvageDust(it),0)};}
 // Sub-tabs (chips at the top of a panel); which one is open per tab is remembered while the page is open (not saved).
-const SUBS={mastery:Object.keys(PATHS).map(p=>[p,PATHS[p].n]),hero:[['train','Training'],['talents','Talents']]};
+const SUBS={mastery:Object.keys(PATHS).map(p=>[p,PATHS[p].n]),hero:[['talents','Talents'],['mastery','Mastery']]};
 const activePath=()=>S.equip.weapon.kind;
 const subOf=t=>R.sub?.[t]||(t==='mastery'?activePath():SUBS[t]?.[0][0]);
 const pathPending=p=>msFor(p).some(ms=>S.mastery[p].lvl>=ms&&!S.picks[p][ms]);
-const segHtml=t=>`<div class="seg">${SUBS[t].map(([k,n])=>`<button class="${subOf(t)===k?'on':''}" data-a="sub" data-k="${k}">${n}${t==='mastery'?' '+S.mastery[k].lvl:''}${t==='mastery'&&pathPending(k)||k==='talents'&&talentFree()>0?`<i class="dot" aria-label="${k==='talents'?'talent point to spend':'mutation to pick'}"></i>`:''}</button>`).join('')}</div>`;
-// Training upgrade marker (runtime only): gold ▲ when a training is affordable that you haven't seen on the Hero tab.
-// A training leaves "seen" once it stops being affordable, so it only comes back when one becomes newly affordable.
-const affordableTrain=()=>Object.keys(TRAIN).filter(k=>S.gold>=trainCost(k,S.training[k]));
-function trainMarker(){const A=affordableTrain(),seen=new Set([...(R.trainSeen||[])].filter(k=>A.includes(k)));
- if(panelShown()&&tab==='hero')A.forEach(k=>seen.add(k));R.trainSeen=seen;return A.some(k=>!seen.has(k));}
+const segHtml=t=>`<div class="seg">${SUBS[t].map(([k,n])=>`<button class="${subOf(t)===k?'on':''}" data-a="sub" data-t="${t}" data-k="${k}">${n}${t==='mastery'?' '+S.mastery[k].lvl:''}${t==='mastery'&&pathPending(k)||k==='talents'&&talentFree()>0||k==='mastery'&&t==='hero'&&pendingPicks()?`<i class="dot" aria-label="${k==='talents'?'talent point to spend':'mutation to pick'}"></i>`:''}</button>`).join('')}</div>`;
 const pc=x=>Math.round(x*100)+'%',sgn=(x,f)=>(x<-1e-9?'−':'+')+f(Math.abs(x)),trim1=x=>+x.toFixed(1);
 // Gear › Stats: Power on top, then rows in two groups (value and a one-line note). Tap a row to open its breakdown: sources
 // that add up to the total. Only "Without gear" and "From gear" for now (without gear = starter gear, see baseEquip); training,
@@ -227,10 +223,9 @@ const costIn=(h,c)=>`<span class="ch">${h}</span><span class="cc">${c}</span>`;
 // Hero tab › Training: the ×1 / Max switch (saved), then one card per training: icon, name and level, the total bonus as the lead
 // number, the bar to the next Breakthrough, one Train button (Breakthrough on the level that brings one).
 const trainSwitch=()=>`<div class="tsw">Buy<span class="tseg">${[['1','×1'],['max','Max']].map(([k,n])=>`<button class="${(k==='max')===!!S.buyMax?'on':''}" data-a="buyMode" data-k="${k}" aria-pressed="${(k==='max')===!!S.buyMax}">${n}</button>`).join('')}</span></div>`;
-function trainCard(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l),n=Math.floor(l/BRK.every),brk=(l+1)%BRK.every===0,step=l%BRK.every;
- return `<div class="tcard trc" data-k="${k}"><span class="tic">${lineIcon(t.ic,18)}</span><div class="tinfo"><span class="tname"><b>${t.n}</b><span class="lvb">Lv ${l}</span></span>
-  <span class="tval">×${multTxt(trainMult(k,l))}<small>${t.stat}</small></span>
-  <span class="tbrk"><span class="bar"><i style="width:${step/BRK.every*100}%"></i></span><span class="small">×${BRK.mult} at ${(n+1)*BRK.every}</span></span></div>
+// Home › Training: one cell per stat (multiplier, level, next Breakthrough) with its Train button
+function trainCell(k){const t=TRAIN[k],l=S.training[k],c=trainCost(k,l),brk=(l+1)%BRK.every===0;
+ return `<div class="tcl" data-k="${k}"><span class="tcn"><b>${t.n} ×${multTxt(trainMult(k,l))}</b><small>Lv ${l} · ×${BRK.mult} at ${(Math.floor(l/BRK.every)+1)*BRK.every}</small></span>
   <button class="btn buy tbuy cost${brk?' brk':''}" data-a="train" data-k="${k}" data-cost="${c}" data-label="${fmt(c)} g">${costIn(brk?'Breakthrough':S.buyMax?'Train max':'Train',fmt(c)+' g')}</button></div>`;}
 // Hero tab › Talents: one line (free points, the level of the next one) and a Reset link, the branch bar (each branch has its colour),
 // then the branch along a spine that fills as points go in; its diamonds are the tier gates. Stat talents sit in pairs of small cards
@@ -314,21 +309,15 @@ function homeRows(){const rows=[],ups=upgrades().size,pp=pendingPicks(),tf=talen
  const fx=worn(S.equip).filter(it=>(it.forge||0)<FORGE.max&&S.dust>=FORGE.cost[it.forge||0]).sort((a,b)=>FORGE.cost[a.forge||0]-FORGE.cost[b.forge||0])[0];
  if(fx){const f=fx.forge||0;rows.push(hrow(`Upgrade ${KIND_NAME[fx.kind].toLowerCase()}`,`+${f} → +${f+1} · ${SLOT[fx.slot].n}`,
   `<button class="btn hbuy cost" data-a="forge" data-id="${fx.id}">${costIn('Upgrade',fmt(FORGE.cost[f])+' ✦')}</button>`));}
- if(pp)rows.push(hrow('Mastery pick ready',`${pp} waiting`,goBtn('mastery','Pick')));
+ if(pp)rows.push(hrow('Mastery pick ready',`${pp} waiting`,goBtn('hero','Pick','mastery')));
  if(tf>0)rows.push(hrow('Talent points',`${tf} to spend`,goBtn('hero','Talents','talents')));
- const tr=Object.keys(TRAIN).map(k=>[k,trainCost(k,S.training[k])]).sort((a,b)=>a[1]-b[1]),
-  trow=([k,c])=>{const l=S.training[k],brk=(l+1)%BRK.every===0;return hrow(`${TRAIN[k].n} ×${multTxt(trainMult(k,l))}`,`×${BRK.mult} at Lv ${(Math.floor(l/BRK.every)+1)*BRK.every}`,
-   `<button class="btn buy hbuy cost${brk?' brk':''}" data-a="train" data-k="${k}" data-cost="${c}" data-label="${fmt(c)} g">${costIn(brk?'Breakthrough':'Train',fmt(c)+' g')}</button>`);};
- for(const t of tr)if(S.gold>=t[1])rows.push(trow(t));
- if(!rows.length)rows.push(trow(tr[0]));// nothing to do now: the next goal and what it costs
- return rows.slice(0,HOME_ROWS).join('');}
+ return `<div class="trhd"><span class="tsh">Training</span>${trainSwitch()}</div><div class="tst">${Object.keys(TRAIN).map(trainCell).join('')}</div>`+rows.slice(0,HOME_ROWS).join('');}
 let homeKey='';
 function renderHome(){const h=homeRows();if(h!==homeKey){homeKey=h;$('home').innerHTML=h;}}
 function renderPanel(){renderGs();renderHome();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
- if(tab==='hero')html=segHtml('hero')+(sub==='talents'?talentsHtml():trainSwitch()+'<div class="scroll"><div class="grp">'+Object.keys(TRAIN).map(trainCard).join('')+'</div></div>');
- else if(tab==='mastery')html=segHtml('mastery')+masteryHtml(sub);
+ if(tab==='hero')html=segHtml('hero')+(sub==='mastery'?segHtml('mastery')+masteryHtml(subOf('mastery')):talentsHtml());
  else if(tab==='forge')html=forgeHtml();
  else if(R.gearView==='stats'&&!R.salv)html=statsHtml();
  else if(R.gearView==='codex'&&!R.salv)html=codexHtml();
@@ -382,12 +371,11 @@ function updateHud(){const st=stats(),h=R.hero;const now=performance.now();if(!(
  if($('push').classList.contains('on')!==S.autoPush){const b=$('push'),t=S.autoPush?'Auto-push: on':'Auto-push: off (farming this stage)';// the stage panel's toggle: cyan on, dim off
   b.classList.toggle('on',S.autoPush);b.setAttribute('aria-pressed',String(S.autoPush));b.setAttribute('aria-label',t);b.title=t;}
  if($('testb').hidden===!!S.test)$('testb').hidden=!S.test;
- const pp=pendingPicks();$('mbadge').hidden=!pp;$('mbadge').textContent=pp;
- $('ndot').hidden=$('ndot2').hidden=!notesUnread();
+  $('ndot').hidden=$('ndot2').hidden=!notesUnread();
  // Gear badge: green count of upgrades; with none, a gold ▲ when a bag row is affordable
  const ups=upgrades().size,bagOk=S.bagRows<BAG.maxRows&&S.gold>=bagCost(),gb=$('gbadge');gb.hidden=!ups&&!bagOk;
  gb.textContent=ups||'▲';gb.classList.toggle('okb',!!ups);gb.classList.toggle('goldb',!ups);gb.setAttribute('aria-label',ups?'upgrades in your bag':'more bag space affordable');
- const tm=trainMarker()||talentFree()>0;$('hbadge').hidden=!tm;
+ const tm=talentFree()>0||pendingPicks()>0;$('hbadge').hidden=!tm;
  for(const b of document.querySelectorAll('[data-cost]')){const ok=S.gold>=+b.dataset.cost;b.disabled=!ok;b.classList.toggle('afford',ok);
   const c=b.querySelector('.cc'),el=c||b,t=(ok&&!c?'▲ ':'')+b.dataset.label;if(el.textContent!==t)el.textContent=t;}
  for(const b of document.querySelectorAll('[data-mbar]')){const m=S.mastery[b.dataset.mbar];b.style.width=(m.xp/mNeed(m.lvl)*100)+'%';}}

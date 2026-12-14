@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.16 (2026-12-14)
+
+- **Design:** The nav is Home, Gear, Hero (wide screens: Gear, Hero). Hero holds Talents | Mastery; Mastery keeps its weapon tabs and star chart. The Mastery tab is gone.
+- **Design:** Training lives on Home: a Training header with the ×1/Max switch and one cell per stat (×multiplier, level, next Breakthrough, Train button), above the Home rows. Home rows no longer list Training, and Home always has something to tap.
+- **Design:** The Hero badge marks a free talent point or a waiting Mastery pick; affordable Training shows as gold buttons on Home instead of a badge. On short phones (under 700px tall) the arena takes at most 44% of the screen to make room.
+
 ## v0.5.15.1 (2026-12-14)
 
 - **Design:** The NEW pill on bag tiles is now a small gold dot in the top-right corner. All dots clear when you leave Gear (before: only when each item was opened), so each visit marks only what dropped since the last one.
