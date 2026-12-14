@@ -2966,6 +2966,12 @@ async def test_bot_systems(browser):
     check('balance bot: in one engaged day it makes mutation picks, spends talent points, claims cards, upgrades items and plays anomaly runs; a Systems line sums it up',
           p.returncode == 0 and y.get('picks', 0) > 0 and y.get('talents', 0) > 0 and y.get('claims', 0) > 0 and y.get('upgrades', 0) > 0
           and y.get('runs', 0) > 0 and sum(y.get('stars', [])) == y['runs'] and 'Systems: talents' in text, (p.returncode, y, text[-500:]))
+    d = (r.get('daily') or [{}])[0]
+    c = {x['id']: x for x in r.get('checks', [])}
+    check('balance bot: the daily report has power, gold by sink, items found / kept / put on, deaths, Stardust and Dark Matter; the run is checked against BENCH (pace still open after 1 of 14-28 days, boss first attempts)',
+          d.get('power', 0) > 0 and set(d.get('sink', {})) == {'train', 'bag', 'recal'} and d.get('drops', 0) >= d.get('kept', 0) > 0 and d.get('equips', 0) > 0
+          and 'deaths' in d and d['dust']['got'] > 0 and d['dm']['spent'] == d['runs'] and c.get('pace', {}).get('result') == 'OPEN'
+          and c.get('bossFirstTry', {}).get('result') in ('PASS', 'MISS') and 'BENCH pace  OPEN' in text and 'BENCH boss' in text, (d, c, text[-500:]))
 
 
 async def test_bot_gold(browser):

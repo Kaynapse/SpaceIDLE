@@ -25,7 +25,10 @@ Target since v0.4.3: first attempts take ~25-45s, ttk and ttd in the same range,
 --weapon  plays one weapon type only (blunt = hammer + shield) and salvages what it can't use.
 --player  plays N days as that player (BENCH.players in config.js): each day its sessions, and between them the game's own offline
           progress (applyOffline) for the hours away. Prints a line per day instead of per hour: stage, best, level, active hours so far,
-          gold earned active and offline that day and offline's share. Hours of active play = days x the player's hours a day.
+          gold earned active and offline that day and offline's share; under it gold spent by sink, items found / kept / put on,
+          deaths, Stardust and Dark Matter got and spent, anomaly runs. Hours of active play = days x the player's hours a day.
+At the end, BENCH lines check the run against config.js: the pace targets for this player (PASS, MISS, or OPEN while days are left)
+and the first attempt at each chapter boss (median against BENCH.bossFirstTry). The JSON holds them as "checks".
 --seed    the run's random seed (default 1): the same seed and the same numbers play the same run. Effects keep their own random.
 --json    also writes the boss log, the hourly lines and the bucket reports to FILE.
 
@@ -46,13 +49,13 @@ window.__log=[];window.__t=0;window.__spent=0;window.__salv=0;window.__off=0;
 const brnd=(s=>()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;})(window.__seed*7919+17);
 const any=a=>a[Math.floor(brnd()*a.length)];
 // What the bot did with each system (the JSON's "systems")
-window.__sys={talents:0,picks:0,rows:0,claims:0,upgrades:0,evolves:0,recals:0,dustSpent:0,runs:0,wins:0,stars:[0,0,0,0],depth:1,imprints:{}};
+window.__sys={sink:{train:0,bag:0,recal:0},drops:0,kept:0,equips:0,talents:0,picks:0,rows:0,claims:0,upgrades:0,evolves:0,recals:0,dustSpent:0,runs:0,wins:0,stars:[0,0,0,0],depth:1,imprints:{}};
 const _end=anomEnd;anomEnd=win=>{const r0=S.anom.depth;_end(win);const r=R.anomRes;__sys.runs++;if(win)__sys.wins++;__sys.stars[r.stars]++;__sys.depth=S.anom.depth;__sys.imprints={...S.anom.imp};$('modal').classList.remove('show');};let farmT=0,cur=null,lastMsg='';
 const _toast=toast;toast=m=>{lastMsg=m;};
 // Gold from salvage (auto-salvage, full bag, and what the bot salvages itself), counted apart from kill gold
 const salvOf=it=>typeof salvageGold==='function'?salvageGold(it.ilvl,it.rar):salvageVal(it);
 const salvage=it=>{const g=salvOf(it);S.gold+=g;__salv+=g;};
-const _give=giveItem;giveItem=it=>{const g=S.gold,kept=_give(it);__salv+=S.gold-g;return kept;};
+const _give=giveItem;giveItem=it=>{const g=S.gold,kept=_give(it);__salv+=S.gold-g;__sys.drops++;if(kept)__sys.kept++;return kept;};
 S.autoSalvR=[true,false,false,false];
 // --weapon: start with that weapon, then use only that type (and shields, if it leaves a hand free); armour, helmets, boots and rings always
 const ONLY=window.__weapon||null;
@@ -70,22 +73,24 @@ function botTick(){
  for(const it of S.inv.filter(x=>!usable(x))){salvage(it);S.inv.splice(S.inv.indexOf(it),1);}
  // training: buy cheapest affordable repeatedly
  for(let g=0;g<50;g++){let best=null,bc=1e300;for(const k in TRAIN){const t=TRAIN[k],l=S.training[k];if(t.max&&l>=t.max)continue;const c=trainCost(k,l);if(c<bc){bc=c;best=k;}}
-  if(best&&S.gold>=bc){S.gold-=bc;__spent+=bc;S.training[best]++;}else break;}
+  if(best&&S.gold>=bc){S.gold-=bc;__spent+=bc;__sys.sink.train+=bc;S.training[best]++;}else break;}
  // equip: Equip best (per slot, the bag item with the highest Power gain, same weapon type); without --weapon also a better weapon of the other type
+ const worn0=SLOTS.map(s=>S.equip[s.id]?.id);// items put on (Equip best or a better weapon), for how long an item stays worn
  if(typeof equipBest==='function'){equipBest();if(!ONLY){let best=null,bs=UPGRADE_MIN;for(const it of S.inv)if(WEP[it.kind]){const s=compare(it).score;if(s>bs){bs=s;best=it;}}if(best)wear(best);}}
  else{let bi=-1,bs=1.005;S.inv.forEach((it,i)=>{const s=compare(it).score;if(s>bs){bs=s;bi=i;}});// builds before v0.5.0
   if(bi>=0){const it=S.inv[bi],slot=it.kind==='shield'?'shield':'weapon';S.inv[bi]=S.equip[slot];S.equip[slot]=it;}}
+ __sys.equips+=SLOTS.filter((s,k)=>S.equip[s.id]&&S.equip[s.id].id!==worn0[k]).length;
  if(S.inv.length>=invCap()-2){const keep=S.inv.filter(x=>compare(x).score>1.005||x.rar>=2).slice(-20);for(const it of S.inv)if(!keep.includes(it))salvage(it);S.inv=keep;}// a full bag: salvage the rest
  // mutation picks: one of the two at random
  for(const p in PATHS)for(const ms of msFor(p))if(S.mastery[p].lvl>=ms&&!S.picks[p][ms]){S.picks[p][ms]=any(MUT[p][ms])[0];__sys.picks++;}
  // talents: a random open talent while points are free
  for(let x;talentFree()>0&&(x=TALENTS.filter(canRank)).length;){const t=any(x);S.talents[t.id]=(S.talents[t.id]||0)+1;__sys.talents++;}
  // bag row when nearly full and affordable; new Collection cards
- if(S.inv.length>=invCap()-6&&S.bagRows<BAG.maxRows&&S.gold>=bagCost()){const c=bagCost();S.gold-=c;__spent+=c;S.bagRows++;__sys.rows++;}
+ if(S.inv.length>=invCap()-6&&S.bagRows<BAG.maxRows&&S.gold>=bagCost()){const c=bagCost();S.gold-=c;__spent+=c;__sys.sink.bag+=c;S.bagRows++;__sys.rows++;}
  if(codexNew()){codexClaim();__sys.claims++;}
  // Stardust on worn items: Recalibrate (10+ item levels behind), then Evolve, then Upgrade, cheapest first
  for(const s of SLOTS){const it=S.equip[s.id];if(!it)continue;const d0=S.dust,g0=S.gold;
-  if(recalGap(it)>=10&&recalibrate(it)){__sys.recals++;__spent+=g0-S.gold;}
+  if(recalGap(it)>=10&&recalibrate(it)){__sys.recals++;__spent+=g0-S.gold;__sys.sink.recal+=g0-S.gold;}
   if(evolve(it))__sys.evolves++;
   const f=it.forge||0;if(f<FORGE.max&&S.dust>=FORGE.cost[f]){S.dust-=FORGE.cost[f];it.forge=f+1;__sys.upgrades++;}
   __sys.dustSpent+=Math.max(0,d0-S.dust);}
@@ -105,7 +110,7 @@ function botTick(){
   if(!reported.has(i)){reported.add(i);cur.report=bucketReport(i);}}}}
 // Offline between sessions: the game's own applyOffline; its gold is counted apart (__off), so earned stays active-play gold
 window.__away=s=>{while(R.anom){update(0.05);__t+=0.05;}const g=S.gold;applyOffline(s);__off+=S.gold-g;$('modal').classList.remove('show');return S.gold-g;};
-window.__snap=()=>({sys:{...__sys,stars:[...__sys.stars]},dust:S.dust,dm:S.dm,falls:R.fails||0,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level,dps:Math.round(dpsOf(stats())),earned:S.gold+__spent-__off,off:__off,spent:__spent,salv:__salv,tally:{...R.tally},
+window.__snap=()=>({sys:{...__sys,sink:{...__sys.sink},stars:[...__sys.stars]},power:powerOf(stats()),dust:S.dust,dm:S.dm,falls:R.fails||0,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level,dps:Math.round(dpsOf(stats())),earned:S.gold+__spent-__off,off:__off,spent:__spent,salv:__salv,tally:{...R.tally},
  train:Object.keys(TRAIN).map(k=>{const t=TRAIN[k],l=S.training[k];return [t.n,l,t.max&&l>=t.max?null:Math.round(trainCost(k,l))];})});
 window.__run=secs=>{const end=__t+secs;let acc=0;while(__t<end){update(0.05);__t+=0.05;acc+=0.05;if(acc>=1){acc=0;botTick();}}
  return {t:__t,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level};};
@@ -164,11 +169,18 @@ async def main():
                     await pg.evaluate("s=>__away(s)",away)
                 sn=await pg.evaluate("__snap()")
                 act,off=sn['earned']-prev['earned'],sn['off']-prev['off']
-                daily.append({'day':day,'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'activeH':mins[0]/60,'gold':act,'offline':off,'offShare':off/max(1e-9,act+off)})
-                d=daily[-1];prev=sn
-                print(f"day {day:3d}: stage {d['stage']} best {d['best']} lvl {d['lvl']} | {d['activeH']:.1f} h played | gold {act:,.0f} active, {off:,.0f} offline ({d['offShare']:.0%} offline)",flush=True)
+                y,z=sn['sys'],prev['sys'];dy=lambda k:y[k]-z[k]
+                runs=dy('runs');dust=dy('dustSpent')
+                d={'day':day,'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'power':sn['power'],'activeH':mins[0]/60,'gold':act,'offline':off,
+                   'offShare':off/max(1e-9,act+off),'sink':{k:y['sink'][k]-z['sink'][k] for k in y['sink']},'deaths':sn['falls']-prev['falls'],
+                   'drops':dy('drops'),'kept':dy('kept'),'equips':dy('equips'),'dust':{'got':sn['dust']-prev['dust']+dust,'spent':dust},
+                   'dm':{'got':sn['dm']-prev['dm']+runs,'spent':runs},'runs':runs,'wins':dy('wins')}
+                daily.append(d);prev=sn;sk=d['sink'];spent=sum(sk.values())
+                print(f"day {day:3d}: stage {d['stage']} best {d['best']} lvl {d['lvl']} power {d['power']:.3g} | {d['activeH']:.1f} h played | gold {act:,.0f} active, {off:,.0f} offline ({d['offShare']:.0%} offline)\n"
+                      f"         spent {spent:,.0f}: training {sk['train']/max(1,spent):.0%}, bag {sk['bag']/max(1,spent):.0%}, Recalibrate {sk['recal']/max(1,spent):.0%} | items {d['drops']} found, {d['kept']} kept, {d['equips']} put on | "
+                      f"deaths {d['deaths']} | Stardust +{d['dust']['got']:,} -{dust:,} | Dark Matter +{d['dm']['got']} -{runs} | anomaly runs {runs} ({d['wins']} won)",flush=True)
             hours=mins[0]/60
-        log=await pg.evaluate("__log");seen=await pg.evaluate("__seen");caps=await pg.evaluate("CAPS");gap=await pg.evaluate("GAP_STAGES");await b.close()
+        log=await pg.evaluate("__log");seen=await pg.evaluate("__seen");caps=await pg.evaluate("CAPS");gap=await pg.evaluate("GAP_STAGES");bench=await pg.evaluate("BENCH");await b.close()
     shutil.rmtree(tmp,ignore_errors=True)
     summary(log)
     if not player:hourly(snaps)
@@ -180,9 +192,29 @@ async def main():
           +(', '.join(f"{k} {v}" for k,v in y['imprints'].items()) or 'none')+f", Dark Matter left {sn['dm']}")
     for k in ('crit','block','aspd'):
         if seen[k]>=caps[k]-1e-9:print(f"CAP reached: {k} at {seen[k]:.0%}")
+    checks=bench_checks(bench,log,daily,player,days)
+    print('\n'.join(c['line'] for c in checks))
     if out:
         span=min(60,len(earned)-1)
-        Path(out).write_text(json.dumps({'hours':hours,'weapon':weapon,'seed':seed,'systems':sn['sys'],'dust':sn['dust'],'dm':sn['dm'],'player':player,'days':days,'daily':daily,'best':sn['best'],'falls':sn['falls'],'gpm':(earned[-1]-earned[-1-span])/span,'tally':sn['tally'],'seen':seen,'gapStages':gap,'bosses':log,'hourly':snaps}),encoding='utf-8')
+        Path(out).write_text(json.dumps({'hours':hours,'weapon':weapon,'seed':seed,'checks':checks,'systems':sn['sys'],'dust':sn['dust'],'dm':sn['dm'],'player':player,'days':days,'daily':daily,'best':sn['best'],'falls':sn['falls'],'gpm':(earned[-1]-earned[-1-span])/span,'tally':sn['tally'],'seen':seen,'gapStages':gap,'bosses':log,'hourly':snaps}),encoding='utf-8')
+def bench_checks(bench,log,daily,player,days):
+    # This run against BENCH (config.js; docs/benchmarks.md): the pace targets for this player, and the first attempt at each chapter boss
+    out=[]
+    for t in bench['pace']:
+        if t['player']!=player:continue
+        lo,hi=t['days'];at=next((d['day'] for d in daily if d['best']>=t['idx']),None)
+        if at is None:res,txt='OPEN' if days<hi else 'MISS',f"not reached in {days} days (best idx {daily[-1]['best'] if daily else -1})"
+        else:res,txt='PASS' if lo<=at<=hi else 'MISS',f"reached on day {at}"
+        out.append({'id':'pace','name':t['n'],'result':res,'at':at,'line':f"BENCH pace  {res:4}  {t['n']} (idx {t['idx']}, {lo}-{hi} days): {txt}"})
+    first={}
+    for r in log:first.setdefault(r['idx'],r)
+    if first:
+        lo,hi=bench['bossFirstTry'];ds=sorted(r['dur'] for r in first.values());med=ds[len(ds)//2]
+        inside=sum(lo<=x<=hi for x in ds)/len(ds);won=sum(r['cleared'] for r in first.values())/len(ds)
+        res='PASS' if lo<=med<=hi else 'MISS'
+        out.append({'id':'bossFirstTry','result':res,'median':med,'inside':inside,'won':won,
+                    'line':f"BENCH boss  {res:4}  first attempts at {len(ds)} chapter bosses: median {med:.0f} s (target {lo}-{hi}), {inside:.0%} inside, {won:.0%} won"})
+    return out
 def hourly(snaps):
     # Where the bot stands each hour, champions (attempts, won, failed) and elites killed that hour, and gold income (last 10 min,
     # counting what it spent) against the next training costs

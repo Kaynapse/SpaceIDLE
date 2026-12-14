@@ -9,7 +9,7 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 - v0.5.17 skills are a big buff: Mars 5 bot went from 0.3 to 2.3 stages per 5 min. Halving them is an open question.
 - Home arena (v0.5.15) is about 10% slower early (shorter field).
 - Active play is not worth more than idle at a wall. Need time bands per world boss as a tuning anchor.
-- Bot runs are seeded (`--seed`), play the three players with offline days (`--player`, `--days`) and use every system (talents, random picks, bag rows, Collection, Forge, anomaly runs); still to do: 10+ seeds, median and slowest 10%.
+- Bot runs are seeded (`--seed`), play the three players with offline days (`--player`, `--days`) and use every system (talents, random picks, bag rows, Collection, Forge, anomaly runs); a daily report (power, gold by sink, items, deaths, Stardust, Dark Matter) ends with BENCH checks (pace, boss first attempts); still to do: 10+ seeds, median and slowest 10%.
 - The build sweep's calibration bot now uses every system, but `setBuild` (builds.js) still sets no talents, Forge or Imprints: sweep builds are a little weaker than the checkpoint.
 
 ## Weapons
