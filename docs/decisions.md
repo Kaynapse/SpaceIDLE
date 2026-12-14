@@ -4,6 +4,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Skills page (v0.5.18): skill upgrade slots open at weapon Mastery 10 / 20 / 30 for every weapon, shown now (locked or empty) before Imprints exist; only the equipped weapon's skill is shown; the card shows the skill's share of damage; Auto switch on the page too. The hold tip moves to v0.5.18.1 (one risky thing per patch).
 - Repo `docs/` is the single source of truth for vision, roadmap, systems and balance notes.
 - Anomalies: one shared Depth ladder for all anomalies (not one per twist).
 - Anomaly rewards: skill upgrades first (Imprints), gear rewards later. Must be constant to do, scale in difficulty, and not be abusable.

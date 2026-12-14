@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.18 (2026-12-14)
+
+- **Build:** Hero › Skills, a third tab next to Talents and Mastery: the equipped weapon's skill with its icon, name and what it does (new `d` in SKILLS), its damage (400% / 600%), cooldown (8 s / 10 s) and its share of all damage dealt since the game was opened.
+- **Build:** An Auto switch on the Skills page, the same setting as the arena's Auto tag.
+- **Build:** Three skill upgrade slots that open at weapon Mastery 10, 20 and 30 (SKILL_SLOTS); empty for now, Imprints fill them later. No save change.
+
 ## v0.5.17.3 (2026-12-14)
 
 - **Fix:** The Map icon's ring reaches past its 24-unit box and was clipped at its ends since the icons grew; floating icons now draw outside their box.

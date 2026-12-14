@@ -7,8 +7,13 @@ One big skill per weapon. It fires on its own when Auto is on (default), or you 
 - On cooldown the button greys out with seconds left and an emptying ring.
 - Art is a stand-in from our own scripts (`tools/sprites/pixfx.py`); better pixel art later.
 
-## Planned (v0.5.18 and on)
+## Hero › Skills (v0.5.18)
 
-- Hero › Skills page: what it does, damage in %, cooldown. Hold the button for a basic tip (what it does + damage %).
-- Upgrade slots open at weapon Mastery levels; anomaly Imprints power them (`anomalies.md`).
+- The equipped weapon's skill: icon, name, what it does, damage %, cooldown, and its share of all damage since the game was opened.
+- Auto switch (same setting as the arena tag).
+- 3 upgrade slots, open at weapon Mastery 10 / 20 / 30 (`SKILL_SLOTS`); empty until Imprints (`anomalies.md`).
+
+## Planned
+
+- v0.5.18.1: hold the skill button for a tip (what it does + damage %); a short tap still casts.
 - Later: charging from hits instead of a timer; skills changing with Mastery and Talent picks.

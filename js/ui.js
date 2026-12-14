@@ -177,7 +177,7 @@ const salvGroup=k=>{const f=SALV_CHIPS.find(c=>c[0]===k)[2];return S.inv.filter(
 const salvChipOn=k=>{const g=salvGroup(k);return g.length>0&&g.every(it=>R.salv.has(it.id));};
 function salvPicked(){const list=S.inv.filter(it=>R.salv.has(it.id)&&!it.locked);return{list,gold:list.reduce((a,it)=>a+salvageGold(it.ilvl,it.rar),0),dust:list.reduce((a,it)=>a+salvageDust(it),0)};}
 // Sub-tabs (chips at the top of a panel); which one is open per tab is remembered while the page is open (not saved).
-const SUBS={mastery:Object.keys(PATHS).map(p=>[p,PATHS[p].n]),hero:[['talents','Talents'],['mastery','Mastery']]};
+const SUBS={mastery:Object.keys(PATHS).map(p=>[p,PATHS[p].n]),hero:[['talents','Talents'],['mastery','Mastery'],['skills','Skills']]};
 const activePath=()=>S.equip.weapon.kind;
 const subOf=t=>R.sub?.[t]||(t==='mastery'?activePath():SUBS[t]?.[0][0]);
 const pathPending=p=>msFor(p).some(ms=>S.mastery[p].lvl>=ms&&!S.picks[p][ms]);
@@ -238,6 +238,16 @@ function talentRow(x){const r=S.talents[x.id]||0,open=talentOpen(x),can=canRank(
  const pips=x.max>1?`<span class="pips" aria-label="${r} of ${x.max}">${Array.from({length:x.max},(_,i)=>`<i${i<r?' class="on"':''}></i>`).join('')}</span>`:'';
  if(wide)return `<div class="${cls}" data-id="${x.id}"><span class="tdi">${lineIcon(x.ic,20)}</span><div class="tinfo"><span class="tk">${cap?TAL_TAGS[x.tag]:'Effect'}</span><b>${x.n}</b><span class="small">${x.d}</span></div>${plus}</div>`;
  return `<div class="${cls}" data-id="${x.id}"><span class="tname">${lineIcon(x.ic,18)}<b>${x.n}</b></span><span class="small">${tot}</span>${pips}${plus}</div>`;}
+// Hero › Skills (v0.5.18): the equipped weapon's skill (what it does, damage, cooldown, its share of the damage counted since the page
+// opened, R.dmgBy), the Auto switch (same setting as the arena tag), then its upgrade slots, open from weapon Mastery SKILL_SLOTS.
+function skillsHtml(){const K=skillOf(),lv=S.mastery[S.equip.weapon.kind].lvl,all=Object.values(R.dmgBy).reduce((a,d)=>a+d,0);
+ const tile=(v,l)=>`<div class="stile plain"><span class="sv">${v}</span><span class="sl">${l}</span></div>`;
+ const slots=SKILL_SLOTS.map(m=>lv>=m?`<div class="tcard skslot open"><span class="small">Empty</span></div>`
+  :`<div class="tcard skslot">${lockSvg(true)}<span class="small">Mastery ${m}</span></div>`).join('');
+ return `<div class="scroll"><div class="tcard skcard"><div class="tname"><span class="skico">${SKILL_ICON[K.id]}</span><b>${K.n}</b></div>
+  <span class="small">${K.d}</span><div class="sgrid c3">${tile(Math.round(K.mult*100)+'%','Damage')}${tile(K.cd+' s','Cooldown')}${tile(all>0?pc((R.dmgBy.skill||0)/all):'–','Of damage')}</div></div>
+  <div class="slist skauto2"><button class="srow" data-a="autoSkill" role="switch" aria-checked="${!!S.autoSkill}"><span class="sn">Auto</span><span class="sw" aria-hidden="true"><i></i></span></button></div>
+  <p class="sgrp">Upgrades</p><div class="skslots">${slots}</div></div>`;}
 function talentsHtml(){const b=R.tb||'fury',free=talentFree(),c=respecCost(),sp=talentSpent(),bs=talentSpent(b);
  const head=`<div class="thead"><span class="tl">${free>0?`<b class="tpts">${free}</b> point${free===1?'':'s'} · `:''}next at Lv ${talentNext()}</span>
   ${sp?`<button class="treset" data-a="respec"${S.gold<c?' disabled':''}>Reset${c?' · '+fmt(c)+' g':''}</button>`:''}</div>`;
@@ -317,7 +327,7 @@ function renderHome(){const h=homeRows();if(h!==homeKey){homeKey=h;$('home').inn
 function renderPanel(){renderGs();renderHome();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
- if(tab==='hero')html=segHtml('hero')+(sub==='mastery'?segHtml('mastery')+masteryHtml(subOf('mastery')):talentsHtml());
+ if(tab==='hero')html=segHtml('hero')+(sub==='mastery'?segHtml('mastery')+masteryHtml(subOf('mastery')):sub==='skills'?skillsHtml():talentsHtml());
  else if(tab==='forge')html=forgeHtml();
  else if(R.gearView==='stats'&&!R.salv)html=statsHtml();
  else if(R.gearView==='codex'&&!R.salv)html=codexHtml();

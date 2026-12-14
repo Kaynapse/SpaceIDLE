@@ -6,7 +6,7 @@
 - **Top strip:** level, gold, Stardust, Settings (help, What's new, saves).
 - **Home:** arena about 43% of the height (world 240 × 230), then Training cells and up to 4 spend rows ("Gear upgrade ready", Forge step, Mastery pick, Talents, Training). Home always shows something.
 - **Arena icons:** Map, Stats, Cards float on the arena; skill button + Auto tag bottom-left.
-- **Tabs:** Home, Gear, Hero (Talents | Mastery, Skills next). Gear and Hero open as a pop-up window over the dimmed game; tap the game to close.
+- **Tabs:** Home, Gear, Hero (Talents | Mastery | Skills). Gear and Hero open as a pop-up window over the dimmed game; tap the game to close.
 - Wide screens: Gear and Hero beside the arena. Phone first: PC can lag behind.
 
 ## Look (holo)

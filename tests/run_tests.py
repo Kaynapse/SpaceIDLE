@@ -4232,6 +4232,36 @@ async def test_hero_rework(browser):
     await page.context.close()
 
 
+async def test_skills_page(browser):
+    """v0.5.18: Hero › Skills shows the equipped weapon's skill (what it does, damage %, cooldown, its share of this session's
+    damage), an Auto switch tied to the arena's Auto tag, and 3 upgrade slots that open at weapon Mastery SKILL_SLOTS."""
+    page, errors = await open_game(browser)
+    await page.evaluate("update=()=>{};S.equip.weapon=makeItem('greatsword',5,1);S.mastery.greatsword.lvl=9;S.autoSkill=true;R.dmgBy={main:300,skill:100};dirty();")
+    await page.click('[data-tab=hero]')
+    await tap(page, '.seg [data-k=skills]')
+    q = """(()=>{const p=document.getElementById('panel'),t=s=>[...p.querySelectorAll(s)].map(e=>e.textContent.trim());
+      return {name:t('.skcard b')[0],desc:t('.skcard .small')[0],tiles:t('.skcard .stile .sv'),
+       slots:[...p.querySelectorAll('.skslot')].map(e=>e.classList.contains('open')),lock:t('.skslot:not(.open) .small'),
+       sw:p.querySelector('[data-a=autoSkill][role=switch]')?.getAttribute('aria-checked')}})()"""
+    a = await page.evaluate(q)
+    await page.evaluate("S.mastery.greatsword.lvl=10;dirty();")
+    await page.wait_for_timeout(100)
+    b = await page.evaluate(q)
+    await tap(page, '#panel [data-a=autoSkill]')
+    off = await page.evaluate("[S.autoSkill,document.getElementById('skauto').getAttribute('aria-pressed'),document.querySelector('#panel [data-a=autoSkill]').getAttribute('aria-checked')]")
+    await page.evaluate("S.equip.weapon=makeItem('blunt',5,1);R.dmgBy={};dirty();")
+    await page.wait_for_timeout(100)
+    c = await page.evaluate(q)
+    cfg = await page.evaluate("[SKILL_SLOTS,SKILLS.greatsword.d,SKILLS.blunt.d]")
+    ok = (cfg[0] == [10, 20, 30] and a['name'] == 'Flying Slash' and a['desc'] == cfg[1] and a['tiles'] == ['400%', '8 s', '25%']
+          and a['slots'] == [False, False, False] and a['lock'] == ['Mastery 10', 'Mastery 20', 'Mastery 30'] and a['sw'] == 'true'
+          and b['slots'] == [True, False, False] and off == [False, 'false', 'false']
+          and c['name'] == 'Falling Hammer' and c['desc'] == cfg[2] and c['tiles'] == ['600%', '10 s', '–'])
+    check('skills page: Hero › Skills shows the equipped skill (what it does, damage %, cooldown, share of damage), an Auto switch tied to the arena tag, '
+          'and upgrade slots that open at weapon Mastery 10 / 20 / 30', ok and not errors, errors or dict(a=a, b=b, off=off, c=c, cfg=cfg))
+    await page.context.close()
+
+
 async def test_talents_look(browser):
     """v0.5.12: each branch has its colour, the spine fills with points spent, + only where a point can go, rank diamonds, wide effect cards."""
     page, errors = await open_game(browser)
@@ -4263,7 +4293,7 @@ TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
          test_buckets, test_caps, test_damage_counter, test_balance_bot,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
-         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_skills, test_home, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
+         test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_skills, test_skills_page, test_home, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)
 PARALLEL = int(os.environ.get('TEST_PARALLEL') or max(2, min(8, (os.cpu_count() or 4) // 2)))  # more at once makes the timing-based fight tests flaky
 # How long each test took last time (local, not committed): the slowest start first, so none of them is left running alone at the end
