@@ -6,7 +6,7 @@ Warrior only (Greatsword, Hammer + Shield). 8 worlds × 5 chapters × 10 stages 
 
 ## Next, in order
 
-Version numbers are a plan, not a promise.
+Version numbers follow our own pace (decided 14 Dec).
 
 1. **Big balance pass.** One pass over everything in `balance.md`.
 

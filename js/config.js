@@ -408,6 +408,19 @@ const RAMPAGE={dmg:0.02,dur:8,max:25};
 const RESPEC={grunts:600,grow:0.5};
 
 // Balance tooling (measured by tools/boss_bot.py; only the caps touch the game)
+// Benchmarks: the targets every balance change is checked against. docs/benchmarks.md is written from BENCH and the
+// constants after it (python tools/data_reference.py). Martin decides them: change a number only with a dated line in docs/decisions.md.
+// players: how much each kind of player plays a day (activeH, hours in the game; the rest of the day is offline).
+// pace: days the given player needs to beat stage index idx. runs: the tools play `seeds` runs and read the median and the slowest `slow` share.
+// bossFirstTry: seconds a first attempt at a chapter boss should take. todo: targets still to be set, in the order we set them.
+const BENCH={
+ players:{engaged:{n:'Engaged',activeH:3},light:{n:'Light',activeH:1},idle:{n:'Idle',activeH:1/3}},
+ pace:[{n:'Launch content: the Solar System',idx:399,player:'engaged',days:[14,28]}],
+ runs:{seeds:10,slow:0.1},
+ bossFirstTry:[25,45],
+ todo:['Days per world for each player','Offline gold as a share of active gold','Items found per hour, and how long one stays equipped',
+  'Gold: share spent on each sink','Stardust and Dark Matter earned and spent per day','Deaths per hour, and how often the hero dies to a boss',
+  'Anomaly runs: share lost at your own Depth','Collection: cards and trophies per world']};
 // Power buckets: each system is one bucket. Inside a bucket bonuses add; buckets multiply.
 // plan = planned share of the hero's power growth (log scale) from a new game to now. Shares of live buckets sum to 1.
 // The order is the order they are measured in (powerBuckets in state.js): don't change it.

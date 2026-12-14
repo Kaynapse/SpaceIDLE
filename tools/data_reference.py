@@ -1,4 +1,4 @@
-"""Writes docs/DATA.md, the Game Data Reference, from the live numbers in js/config.js.
+"""Writes docs/DATA.md, the Game Data Reference, and docs/benchmarks.md, the balance targets, from the live numbers in js/config.js.
 
     python tools/data_reference.py
 
@@ -338,26 +338,102 @@ def render(d):
     return '\n'.join(L) + '\n'
 
 
-async def build(browser):
-    """Return the reference text, read from a fresh copy of the game in the given Playwright browser."""
+BENCH_OUT = REPO / 'docs' / 'benchmarks.md'
+
+# Runs in the game page: the benchmark block and the balance-tooling targets after it in config.js.
+READ_BENCH = r"""(()=>({bench:BENCH,buckets:BUCKETS,flags:[BUCKET_LOW,BUCKET_HIGH],gap:GAP_STAGES,sweep:[SWEEP_HIGH,SWEEP_LOW,SWEEP_MIN],
+ pair:PAIR_TARGETS,defence:Object.entries(PAIR_DEFENCE).flatMap(([p,l])=>l.map(m=>`${PATHS[p].n} ${m}`)),benchS:BOSS_BENCH_S,par:PAR,
+ parF:[['Offence',parOff],['Defence',parDef]].map(([n,f])=>[n,f.toString()]),champTime:CHAMPION.time,worlds:WORLDS.map(w=>w.name),perWorld:CHAPTERS_PER_WORLD,stages:STAGES_PER_CHAPTER*CHAPTERS_PER_WORLD*WORLDS.length}))()"""
+
+
+def place(d, i):
+    """Stage as the game shows it: world, then chapter-stage inside the world (idx 399 = Pluto 5-10)."""
+    c = i // 10
+    return f"{d['worlds'][c // d['perWorld']]} {c % d['perWorld'] + 1}-{i % 10 + 1}"
+
+
+def render_bench(d):
+    b = d['bench']
+    L = []
+    add = L.append
+    add('# Benchmarks')
+    add('')
+    add('The targets every balance change is checked against. Written by `python tools/data_reference.py` from `BENCH` and the balance-tooling '
+        'constants in `js/config.js`: change them there, never here, and only with a dated line in `docs/decisions.md`.')
+
+    add('\n## Players\n')
+    add('Each tool run plays one of these. The rest of the day is offline.\n')
+    add(table(['Player', 'id', 'Active a day'], [[p['n'], k, f"{num(p['activeH'] * 60)} min" if p['activeH'] < 1 else f"{num(p['activeH'])} h"]
+                                                  for k, p in b['players'].items()]))
+
+    add('\n## Pace\n')
+    add(table(['Target', 'Stage', 'idx', 'Player', 'Days'],
+              [[t['n'], place(d, t['idx']), t['idx'], b['players'][t['player']]['n'], f"{num(t['days'][0])}–{num(t['days'][1])}"] for t in b['pace']]))
+    add(f"\n- The game has {d['stages']} stages (idx 0–{d['stages'] - 1}).")
+    add(f"- A pace check plays {b['runs']['seeds']} runs per player and reads the median and the slowest {pct(b['runs']['slow'])}. "
+        'Both must land inside the target.')
+
+    p = d['par']
+    add('\n## Boss fights\n')
+    add(f"- First attempt at a chapter boss: {num(b['bossFirstTry'][0])}–{num(b['bossFirstTry'][1])} s.")
+    add(f"- Par: the hero a boss at stage index i is tuned for kills it alone in {num(p['killS'])} s and survives it alone, without regen, for "
+        f"{num(p['surviveS'])} s. Power ÷ par = 1.0 is on target.")
+    for n, fn in d['parF']:
+        add(f'  - {n}: `{fn}`')
+
+    lo, hi = d['flags']
+    add('\n## Power buckets\n')
+    add(f'Planned share of the hero\'s power growth (log scale) from a new game. The boss bot flags a share below {num(lo)}× (LOW) or above {num(hi)}× (HIGH) its plan.\n')
+    add(table(['Bucket', 'Plan share'], [[x['n'], pct(x['plan']) if not x.get('later') else 'later'] for x in d['buckets']]))
+
+    sh, sl, sm = d['sweep']
+    pt = d['pair']
+    add('\n## Builds\n')
+    add(f"- Weapons: the best stage of any two weapons at most {d['gap']} stages apart (`tools/build_compare.py`).")
+    add(f'- Build sweep: no DEAD builds (below {num(sl)}× the median progress and {num(sm)} stages from it); DOMINANT is above {num(sh)}×. '
+        f'The best build of each weapon within ×{num(sh)} of the top one.')
+    add(f"- Mastery pairs, Horde pick against Hunter pick: Horde progress at least {num(pt['horde'])}× Hunter's; Hunter kills bosses and champions "
+        f"at least {num(1 / pt['boss'])}× faster; Hunter's chapter time at most {num(pt['chapter'])}× Horde's; no more walled builds than Horde "
+        f"(boss not dead within {num(d['benchS'])} s, champion not within {num(d['champTime'])} s).")
+    add(f"- Defensive pairs (all of Shield, {', '.join(d['defence'])}): progress within {num(pt['defence'][0])}–{num(pt['defence'][1])}× of each other.")
+
+    add('\n## Not set yet\n')
+    add('Set in this order, each from the pace above:\n')
+    for t in b['todo']:
+        add(f'- {t}')
+    return '\n'.join(L) + '\n'
+
+
+async def read(browser, script):
     ctx = await browser.new_context()
     page = await ctx.new_page()
     await page.add_init_script('window.requestAnimationFrame=()=>0;')
     await page.goto((REPO / 'index.html').as_uri())
     await page.wait_for_function("typeof S==='object'&&typeof stats==='function'")
-    data = await page.evaluate(READ)
+    data = await page.evaluate(script)
     await ctx.close()
-    return render(data)
+    return data
+
+
+async def build(browser):
+    """Return the reference text, read from a fresh copy of the game in the given Playwright browser."""
+    return render(await read(browser, READ))
+
+
+async def build_bench(browser):
+    """Return the benchmarks text (docs/benchmarks.md), read the same way."""
+    return render_bench(await read(browser, READ_BENCH))
 
 
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
-        text = await build(browser)
+        out = [(OUT, await build(browser)), (BENCH_OUT, await build_bench(browser))]
         await browser.close()
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(text, encoding='utf-8', newline='\n')
-    print(f'Wrote {OUT.relative_to(REPO)} ({len(text.splitlines())} lines)')
+    for path, text in out:
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text, encoding='utf-8', newline='\n')
+        print(f'Wrote {path.relative_to(REPO)} ({len(text.splitlines())} lines)')
 
 if __name__ == '__main__':
     asyncio.run(main())

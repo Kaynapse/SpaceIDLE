@@ -1,6 +1,6 @@
 # Balance: known issues for the big pass
 
-Rule: no tuning until the big balance pass. Collect findings here. Tools and how often to run them: see CLAUDE.md › Checks. Baseline: `tools/baselines/latest.json`.
+Rule: no tuning until the big balance pass. Collect findings here. Tools and how often to run them: see CLAUDE.md › Checks. Baseline: `tools/baselines/latest.json`. Targets: `docs/benchmarks.md`.
 
 ## Pacing and walls
 

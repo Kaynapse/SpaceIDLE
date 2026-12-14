@@ -1967,6 +1967,26 @@ async def test_data_reference(browser):
     check('data reference: docs/DATA.md matches config.js (run python tools/data_reference.py)', not diff, diff)
 
 
+async def test_benchmarks_doc(browser):
+    # docs/benchmarks.md is generated from BENCH and the balance targets in config.js; the pace target covers the whole game
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+    import data_reference
+    fresh = await data_reference.build_bench(browser)
+    on_disk = data_reference.BENCH_OUT.read_text(encoding='utf-8') if data_reference.BENCH_OUT.exists() else ''
+    diff = next((f'line {n + 1}: {a!r} vs {b!r}' for n, (a, b) in
+                 enumerate(zip(on_disk.splitlines() + [''] * 999, fresh.splitlines() + [''] * 999)) if a != b), '')
+    check('benchmarks: docs/benchmarks.md matches config.js (run python tools/data_reference.py)', not diff, diff)
+    page = await browser.new_page()
+    await page.add_init_script('window.requestAnimationFrame=()=>0;')
+    await page.goto(GAME)
+    b = await page.evaluate("({b:BENCH,last:STAGES_PER_CHAPTER*CHAPTERS_PER_WORLD*WORLDS.length-1})")
+    await page.context.close()
+    bench = b['b']
+    ok = (bench['pace'] and all(p['player'] in bench['players'] and p['days'][0] < p['days'][1] for p in bench['pace'])
+          and any(p['idx'] == b['last'] for p in bench['pace']) and bench['bossFirstTry'][0] < bench['bossFirstTry'][1])
+    check('benchmarks: every pace target names a known player and a range; one covers the last stage', ok, bench['pace'])
+
+
 # Colours and tokens set by the holo spec (v0.4.97)
 HOLO = {'bg': '#05080f', 'panel': 'rgba(7,14,26,.86)', 'panel-solid': '#070e1a', 'ink': '#e6f6ff', 'dim': '#8fb3c7', 'accent': '#6fe6ff',
         'line': 'rgba(111,230,255,.35)', 'gold': '#ffd257', 'ok': '#5be37a', 'sky': '#4da3ff', 'blood': '#ff4d5e', 'cut': '8px',
@@ -4672,7 +4692,7 @@ TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_fl
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,
          test_bag_expand, test_v8_migrates_to_v9, test_loot_beams,
-         test_cleanup1, test_mastery_tree, test_settings_and_help, test_offline_summary, test_cleanup3_layout, test_v9_migrates_to_v10, test_sound_play, test_sound_table, test_sound_hooks, test_sound_missing, test_volume_setting, test_v10_migrates_to_v11, test_device_only_warning, test_save_code, test_cloud_save, test_data_reference, test_reskin, test_layout_without_fonts,
+         test_cleanup1, test_mastery_tree, test_settings_and_help, test_offline_summary, test_cleanup3_layout, test_v9_migrates_to_v10, test_sound_play, test_sound_table, test_sound_hooks, test_sound_missing, test_volume_setting, test_v10_migrates_to_v11, test_device_only_warning, test_save_code, test_cloud_save, test_data_reference, test_benchmarks_doc, test_reskin, test_layout_without_fonts,
          test_sprite_files, test_sprite_choice, test_sprite_drawing, test_sprite_missing, test_pixel_icons, test_arenas, test_mars_contrast, test_ground,
          test_feel_same_fight, test_feel_freeze, test_feel_shake, test_feel_particles, test_feel_numbers, test_feel_edges, test_feel_boss_intro, test_feel_setting, test_fonts,
          test_name, test_hosting_files, test_relative_paths, test_precache_list, test_web_app, test_worker_update, test_no_worker_on_file, test_install, test_safe_areas,

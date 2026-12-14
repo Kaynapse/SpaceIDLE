@@ -4,6 +4,10 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Balance pass target: an engaged player (3 h a day) finishes the Solar System (Pluto 5-10) in 2-4 weeks. Light (1 h) and idle (20 min) players are measured too.
+- Benchmarks are set once and kept in `BENCH` in config.js (`docs/benchmarks.md` is written from it); every later check uses them instead of new ones.
+- Version numbers follow our own pace, not the roadmap: the roadmap's numbers are dropped.
+- Before the balance pass: fix the tools and tests first (bots that play like players, offline days, repeatable runs), then set the targets.
 - Boss twists: bosses return from Depth 5; Split and Grows first (v0.5.25), Binary and the skill-only shield next (v0.5.26). No extra reward for the boss.
 - Dazzle III is "hits on dazzled enemies always crit", not the safer "stun jumps to 2 more".
 - Imprint ranks are split: rank II in v0.5.23, rank III in v0.5.24, boss twists move to v0.5.25. Each rank adds one new effect, not a bigger number.
