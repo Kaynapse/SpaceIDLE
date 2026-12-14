@@ -4,6 +4,10 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.17.2 (2026-12-14)
+
+- **Design:** The floating Map, Stats and Cards icons are 26px (were 18), with a thin dark edge and a cyan underglow so they read on any arena.
+
 ## v0.5.17.1 (2026-12-14)
 
 - **Design:** Skill button 48px (was 56). On cooldown it is greyed (icon faded), the seconds left sit in the middle and a ring around it empties as the skill comes back; ready = gold edge and glow, no ring. Auto is a small tag on a 44px touch area.
