@@ -21,7 +21,9 @@ const GEARW_MQ=matchMedia('(min-width:900px) and (min-aspect-ratio:1/1)');// the
 const panelShown=()=>panelOpen||WIDE_MQ.matches;
 const TAB_TITLE={hero:'Hero',mastery:'Mastery',gear:'Equipment',forge:'Forge'};
 const gearTitle=()=>R.salv?'Salvage':R.gearView==='stats'?'Stats':R.gearView==='codex'?'Collection':TAB_TITLE.gear;
-function showTabs(){const on=panelShown();$('app').classList.toggle('sheeton',panelOpen&&!WIDE_MQ.matches);$('app').classList.toggle('gearwide',GEARW_MQ.matches&&tab==='gear');if(!(on&&tab==='gear')){R.salv=R.gearView=null;if(R.gs?.[0]?.v!=='auto')R.gs=null;}// gear sheets close with the gear tab
+function showTabs(){const on=panelShown(),inGear=on&&(tab==='gear'||tab==='forge');
+ if(R.inGear&&!inGear&&S.inv.some(it=>it.fresh)){S.inv.forEach(it=>{delete it.fresh;});saveGame();}R.inGear=inGear;// new-item dots clear when you leave Gear
+ $('app').classList.toggle('sheeton',panelOpen&&!WIDE_MQ.matches);$('app').classList.toggle('gearwide',GEARW_MQ.matches&&tab==='gear');if(!(on&&tab==='gear')){R.salv=R.gearView=null;if(R.gs?.[0]?.v!=='auto')R.gs=null;}// gear sheets close with the gear tab
  $('sheettitle').textContent=tab==='gear'?gearTitle():TAB_TITLE[tab];
  const lit=tab==='forge'?'gear':tab;// the Forge opens from an item, so Gear stays lit
  for(const o of document.querySelectorAll('.tab[data-tab]'))o.classList.toggle('act',on&&o.dataset.tab===lit);
@@ -65,7 +67,7 @@ const handText=it=>WEP[it.kind]?(WEP[it.kind].twoHand?'Two-handed':'One-handed')
 // dark fill with a soft rarity glow. Marks: item level bottom left, ▲ upgrade top left, NEW bottom right, padlock.
 // A gold ★ (top right, left of the padlock) when one of its lines is a top roll.
 const hasStar=it=>(it.lines||[]).some(l=>l.roll>=STAR_ROLL);
-const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${it.fresh?'<span class="tnew">NEW</span>':it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.forge?`<span class="tfg">+${it.forge}</span>`:''}`;
+const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${it.fresh?'<span class="tnew"></span>':it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.forge?`<span class="tfg">+${it.forge}</span>`:''}`;
 const tileBox=(it,cls='',s=32)=>`<span class="tile ${cls}" style="--rc:${RAR[it.rar].c}" aria-hidden="true">${tileIn(it,false,s)}</span>`;
 // A bag tile: tap opens Compare (in salvage mode: select it)
 function tile(it,salv){const up=isUpgrade(it),sel=salv&&R.salv.has(it.id),off=salv&&it.locked;

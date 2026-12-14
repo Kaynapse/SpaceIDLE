@@ -246,7 +246,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
  --fill:radial-gradient(circle,color-mix(in srgb,var(--rc) 20%,transparent),transparent 70%),var(--tile-bg);color:var(--rc);display:grid;place-items:center}
 .tile.big{width:64px;height:64px}
 .teq{position:absolute;bottom:3px;right:4px;background:var(--gold);color:var(--ink-dark);font-size:12px;font-weight:700;letter-spacing:.03em;line-height:14px;border-radius:3px;padding:0 4px;box-shadow:0 0 0 2px var(--panel-solid);z-index:1}
-.tnew{position:absolute;top:3px;right:4px;background:var(--gold);color:var(--ink-dark);font-size:12px;font-weight:700;letter-spacing:.03em;line-height:14px;border-radius:3px;padding:0 4px;box-shadow:0 0 0 2px var(--panel-solid);z-index:1}
+.tnew{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--gold);z-index:1}
 .teq{background:var(--accent)}
 .tile.sel{--edge-c:var(--blood);--fill:linear-gradient(var(--sel-bg),var(--sel-bg)),var(--tile-bg)}
 .tile:disabled{opacity:.35;cursor:default}

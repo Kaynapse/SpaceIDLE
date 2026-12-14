@@ -1246,9 +1246,12 @@ async def test_new_ring(browser):
     await page.click('[data-tab=gear]')
     await page.wait_for_timeout(150)
     rings3 = await page.evaluate("[...document.querySelectorAll('#panel .tile .tnew')].map(t=>t.closest('.tile').dataset.id)")
-    ok = rings == ['N1', 'N2'] and rings2 == ['N2'] and saved == {'n1': None, 'n2': True} and rings3 == ['N2']
-    check('new items: NEW pill on new drops only, cleared by opening it in Compare, kept across a reload',
-          ok and not errors, errors or dict(rings=rings, rings2=rings2, saved=saved, rings3=rings3))
+    await page.click('[data-tab=hero]')
+    await page.wait_for_timeout(100)
+    left = await page.evaluate("findItem('N2').fresh")
+    ok = rings == ['N1', 'N2'] and rings2 == ['N2'] and saved == {'n1': None, 'n2': True} and rings3 == ['N2'] and left is None
+    check('new items: a dot on new drops only, cleared by opening it in Compare, kept across a reload, all cleared when you leave Gear (v0.5.15.1)',
+          ok and not errors, errors or dict(rings=rings, rings2=rings2, saved=saved, rings3=rings3, left=left))
     await page.context.close()
 
 
@@ -1457,7 +1460,7 @@ async def test_cleanup1(browser):
     check('reskin: tiles with a rarity edge (65% fading to 15%) and a radial rarity glow, no bottom strip; light "iL n" bottom-left and padlock, green ▲ top-left (v0.5.0 mockup)',
           t['bg'].startswith('radial-gradient(circle,color-mix(in srgb,#3d8fe0 20%') and t['border'].startswith('linear-gradient(180deg,color-mix(in srgb,#3d8fe0 65%,transparent),color-mix(in srgb,#3d8fe0 15%') and not t['strip'] and t['icon'] == rgb('#3d8fe0')
           and t['il'] == T['ink'] and t['upPos'][:2] == ['5px', '3px'] and t['ilPos'] == ['5px', '3px'] and t['upPos'][2] == T['ok'] and t['lock'] == T['ink'], (t, T))
-    check('cleanup: a gold NEW pill in the top-right corner of an unseen tile (iL stays visible), only there', t['nw'] and t['nwText'] == 'NEW' and t['nwBR'] and t['others'] == 0, t)
+    check('cleanup: a small gold dot in the top-right corner of an unseen tile (iL stays visible), only there', t['nw'] and t['nwText'] == '' and t['nwBR'] and t['others'] == 0, t)
     await card(page, 'R1')
     c = await page.evaluate("""()=>{const x=document.querySelector('#gsbox .gsh .xbtn[data-a=gsClose]').getBoundingClientRect(),b=document.getElementById('gsbox').getBoundingClientRect();
       return {name:getComputedStyle(document.querySelector('#gsbox .ccard.nw b')).color,xr:x.right,cr:b.right,xh:x.height}}""")
@@ -1750,7 +1753,7 @@ async def test_settings_and_help(browser):
     gear = await page.evaluate("document.querySelector('.htopic[data-k=gear] .hbody').textContent")
     check('how to play: seven topics with icons from Settings (Map among them); one open at a time, short text, tap again to close',
           topics == ['Fighting*', 'Map*', 'Gear*', 'Training*', 'Mastery*', 'While you are away*', 'Saving*'] and not bad and none_open == 0
-          and '65%' in away and 'up to 24 hours' in away and 'NEW' in gear and 'ring' not in gear, (topics, bad, none_open))
+          and '65%' in away and 'up to 24 hours' in away and 'a dot' in gear and 'ring' not in gear, (topics, bad, none_open))
     await page.click('[data-a=helpBack]')
     back = await page.evaluate("({m:document.getElementById('modal').classList.contains('show'),s:document.getElementById('settings').classList.contains('show')})")
     await page.click('#settings [data-a=closeSettings]')

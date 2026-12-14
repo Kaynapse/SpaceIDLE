@@ -4,6 +4,10 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.15.1 (2026-12-14)
+
+- **Design:** The NEW pill on bag tiles is now a small gold dot in the top-right corner. All dots clear when you leave Gear (before: only when each item was opened), so each visit marks only what dropped since the last one.
+
 ## v0.5.15 (2026-12-14)
 
 - **Design:** Home screen. The arena is about square (240×230 world, was 240×380) and takes the top ~43% of a phone; Home rows fill the rest. Rows show only what you can do now, gear upgrade first: "Gear upgrade ready", the cheapest Forge Upgrade of a worn item, Mastery pick, Talent points, then affordable Training. With nothing to do, the cheapest Training shows as the next goal. At most 4 rows (HOME_ROWS).
