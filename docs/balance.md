@@ -23,6 +23,7 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 
 ## Economy
 
+- Offline cap: 24 h now, 12 h decided for the pass. First bot runs: an idle player (2 × 10 min a day) gets 93-95% of its gold offline.
 - Gold and Stardust pile up with no sinks (gold 7e12 by day 8; 11-16K Stardust unspent at the wall).
 - Forge Upgrade +4%/step ≈ only 3 stages of iL growth: payoff is weak.
 - Stardust is flat. Scaling income and costs per world needs per-item spent-Stardust in the save (stops the refund exploit).

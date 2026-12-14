@@ -4,6 +4,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Offline cap goes from 24 h to 12 h, set in the balance pass (economy step), not before.
 - Balance pass target: an engaged player (3 h a day) finishes the Solar System (Pluto 5-10) in 2-4 weeks. Light (1 h) and idle (20 min) players are measured too.
 - Benchmarks are set once and kept in `BENCH` in config.js (`docs/benchmarks.md` is written from it); every later check uses them instead of new ones.
 - Version numbers follow our own pace, not the roadmap: the roadmap's numbers are dropped.
