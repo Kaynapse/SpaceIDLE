@@ -4,6 +4,10 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.13.2 (2026-12-14)
+
+- **Fix:** Cost labels on buttons (Train, Forge, bag +6) showed a dark square box behind them since v0.5.11: the Collection card style shared their class name. Collection cards now have their own class.
+
 ## v0.5.13.1 (2026-12-14)
 
 - **Tuning:** Each bag upgrade adds 6 slots instead of 5, one full row on a phone. Rows already bought count as 6 too (max 90 slots, was 80). Price unchanged.

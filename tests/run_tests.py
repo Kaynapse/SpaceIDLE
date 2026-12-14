@@ -4098,8 +4098,8 @@ async def test_collection(browser):
     dot = await page.evaluate("!!document.querySelector('[data-k=codex] .dot')")
     await page.click('[data-a=gearView][data-k=codex]')
     await page.wait_for_timeout(200)
-    ui = await page.evaluate("""({title:document.getElementById('sheettitle').textContent,rows:document.querySelectorAll('.crow').length,cards:document.querySelectorAll('.crow .cc').length,
-      lit:document.querySelectorAll('.crow .cc:not(.off)').length,news:document.querySelectorAll('.cc.new').length,claim:!!document.querySelector('[data-a=claim]'),
+    ui = await page.evaluate("""({title:document.getElementById('sheettitle').textContent,rows:document.querySelectorAll('.crow').length,cards:document.querySelectorAll('.crow .colc').length,
+      lit:document.querySelectorAll('.crow .colc:not(.off)').length,news:document.querySelectorAll('.colc.new').length,claim:!!document.querySelector('[data-a=claim]'),
       tro:document.querySelectorAll('.tro.on').length,lv:document.querySelector('.chead .lv').textContent})""")
     await page.click('[data-a=claim]')
     await page.wait_for_timeout(200)

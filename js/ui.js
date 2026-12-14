@@ -215,7 +215,7 @@ const powerHtml=()=>`<div class="powcard"><span class="pwl">Power</span><b class
 // the trophies' effects, and Claim when there is something new.
 const TROPHY_ICON='<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>';
 function codexHtml(){const lv=codexLvl(),n=codexNew(),ks=Object.keys(TROPHY),won=ks.filter(trophy);
- const card=(k,r)=>{const c=S.codex[k+':'+r],t=c?.b||0,nw=c&&c.b>c.c;return `<div class="cc${t?'':' off'}${nw?' new':''}" style="--rc:${RAR[r].c}" aria-label="${RAR[r].n} ${KIND_NAME[k]}${t?' T'+t:': not found'}">${icon(k,30)}${t?`<span class="t" style="color:${t>1?`var(--t${t})`:'var(--ink)'}">T${t}</span>`:''}${nw?'<span class="n">NEW</span>':''}</div>`;};
+ const card=(k,r)=>{const c=S.codex[k+':'+r],t=c?.b||0,nw=c&&c.b>c.c;return `<div class="colc${t?'':' off'}${nw?' new':''}" style="--rc:${RAR[r].c}" aria-label="${RAR[r].n} ${KIND_NAME[k]}${t?' T'+t:': not found'}">${icon(k,30)}${t?`<span class="t" style="color:${t>1?`var(--t${t})`:'var(--ink)'}">T${t}</span>`:''}${nw?'<span class="n">NEW</span>':''}</div>`;};
  const rows=ks.map(k=>`<div class="crow" data-k="${k}"><span class="k">${KIND_NAME[k]}</span>${RAR.map((_,r)=>card(k,r)).join('')}<span class="tro${trophy(k)?' on':''}" aria-label="${TROPHY[k].n}${trophy(k)?'':' (locked)'}">${lineIcon(TROPHY_ICON,20)}</span></div>`).join('');
  const tro=ks.map(k=>`<div class="trow${trophy(k)?' on':''}"><b>${TROPHY[k].n}</b><span class="small">${TROPHY[k].d}</span></div>`).join('');
  return `<div class="gtop"><button class="btn back" data-a="gearView" data-k="">${uiIcon('left')}Equipment</button></div>
