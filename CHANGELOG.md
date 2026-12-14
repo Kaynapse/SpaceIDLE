@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.14 (2026-12-14)
+
+- **Design:** On phones, menus open as a window over the dimmed game (10px margin) instead of a sheet with a combat strip. The same tab, ✕, Home, a tap on the dimmed game or a swipe down closes it. The top strip (gold, Settings) stays usable.
+- **Design:** The nav is Home, Gear, Hero, Mastery. The Forge tab and the locked "Soon" slot are gone; wide screens show Gear, Hero, Mastery.
+- **Build:** The Forge opens from an item: Upgrade in the slot panel (worn item) or in Compare opens it on that item, with Upgrade | Evolve | Recalibrate and ‹ Gear to go back. The Forge hub and its item picker are gone; the bag shows only on Evolve, for fodder.
+
 ## v0.5.13.2 (2026-12-14)
 
 - **Fix:** Cost labels on buttons (Train, Forge, bag +6) showed a dark square box behind them since v0.5.11: the Collection card style shared their class name. Collection cards now have their own class.

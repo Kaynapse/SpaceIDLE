@@ -67,16 +67,16 @@ svg{flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.chin.calm{animation:chfade 1.6s both!important}}
 
 /* The holo list. ::after is the fill, ::before the edge (a ring, so a see-through fill isn't tinted by it) */
-:where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.cstrip,.btn,.xbtn,.sheetbox,.seg button.on,.tseg button.on,.chip>span,.tile,.mwrap,.toast,
+:where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.btn,.xbtn,.sheetbox,.seg button.on,.tseg button.on,.chip>span,.tile,.mwrap,.toast,
  .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow,.grp){position:relative;isolation:isolate;border:0;border-radius:0;background:none;
  --cut:8px;--ew:1px;--fill:var(--panel);--edge-c:var(--edge);--in:calc(var(--cut) + var(--ew)*.414);
  --ch:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
  --ring:polygon(evenodd,var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut),var(--cut) 0,
   var(--in) var(--ew),calc(100% - var(--ew)) var(--ew),calc(100% - var(--ew)) calc(100% - var(--in)),calc(100% - var(--in)) calc(100% - var(--ew)),
   var(--ew) calc(100% - var(--ew)),var(--ew) var(--in),var(--in) var(--ew))}
-:where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.cstrip,.btn,.xbtn,.sheetbox,.seg button.on,.tseg button.on,.chip>span,.tile,.mwrap,.toast,
+:where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.btn,.xbtn,.sheetbox,.seg button.on,.tseg button.on,.chip>span,.tile,.mwrap,.toast,
  .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow,.grp)::after{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;background:var(--fill);clip-path:var(--ch)}
-:where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.cstrip,.btn,.xbtn,.sheetbox,.seg button.on,.tseg button.on,.chip>span,.tile,.mwrap,.toast,
+:where(.pill,.iconb>span,.stage,.frame,.bossui,.bossin,.chin,.btn,.xbtn,.sheetbox,.seg button.on,.tseg button.on,.chip>span,.tile,.mwrap,.toast,
  .stile,.tcard,.maxp,.mnode,.mcard,.slist,.savecard,.offitems,.rchip,.mapb,.mapcard,.mapsheet,.gsbox,.eqcard,.irowb,.ccard,.fsel,.powcard,.statrow,.grp)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--edge-c);clip-path:var(--ring)}
 
 #app{position:relative;max-width:480px;margin:0 auto;padding:0 var(--sr) 0 var(--sl);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
@@ -116,7 +116,7 @@ svg{flex:none}
 .frame::before{z-index:1}.frame::after{content:none}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:manipulation}
 /* boss banner over the top of the arena (purple = boss) */
-.bossui,.bossin,.cstrip.boss{--fill:linear-gradient(var(--boss-top),var(--boss-bot));--edge-c:var(--boss);--ew:2px;filter:drop-shadow(0 0 8px var(--boss-glow))}
+.bossui,.bossin{--fill:linear-gradient(var(--boss-top),var(--boss-bot));--edge-c:var(--boss);--ew:2px;filter:drop-shadow(0 0 8px var(--boss-glow))}
 .bossui{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:center;gap:8px;padding:8px 10px;pointer-events:none}
 /* a new boss's entrance: its name slides across the arena (feel.js shows it and sets how long) */
 /* .chin = the chapter banner, the same in holo blue */
@@ -149,7 +149,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .bar.hp>b{position:absolute;inset:0 auto 0 0;width:0;background:var(--hp-trail)}
 .bar.hp.low>i{animation:hpPulse .8s ease-in-out infinite}@keyframes hpPulse{50%{filter:brightness(1.6)}}
 .heart{position:absolute;left:7px;top:50%;transform:translateY(-50%);color:#fff}
-.hpnum,.mbar>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;letter-spacing:.02em;color:#fff;text-shadow:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hpnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;letter-spacing:.02em;color:#fff;text-shadow:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums}
 /* action row: previous stage, 3 locked skill slots, Auto-push, next stage */
 /* buttons: secondary = outlined holo; gold = buy/confirm, glowing when it can be pressed; can't afford = grey; red = destructive */
 .btn{min-height:44px;padding:0 14px;--fill:var(--btn2);--edge-c:var(--btn2-edge);color:var(--ink);font-family:var(--f-title);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
@@ -160,8 +160,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .btn.red:enabled,.btn.danger{--fill:var(--red-fill);--edge-c:var(--blood);color:#fff}
 .btn.red{font-size:16px}
 
-/* bottom nav: line icon tabs, 2 locked slots for later content */
-.tabs{flex:none;position:relative;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;height:var(--nav-h);border-top:1px solid var(--line);background:var(--nav-bg);padding:0 4px calc(5px + var(--sb))}
+/* bottom nav: Home (back to the fight), Gear, Hero, Mastery */
+.tabs{flex:none;position:relative;z-index:6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;height:var(--nav-h);border-top:1px solid var(--line);background:var(--nav-bg);padding:0 4px calc(5px + var(--sb))}
 .tab{position:relative;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;background:none;border:0;color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .tab.act{color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
 .tab.locked{opacity:.45}
@@ -170,21 +170,11 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 /* red = something to pick, gold = something to buy, green = upgrades */
 .badge.goldb{background:var(--gold);color:var(--ink-dark)}.dot.gold{background:var(--gold)}.dot[hidden]{display:none}
 .badge.okb{background:var(--ok);color:var(--ink-dark)}
-/* phone menu sheet: covers everything between the top strip and the nav; slides up (no slide with reduced motion) */
-.sheet{position:absolute;left:var(--sl);right:var(--sr);top:var(--top-h);bottom:var(--nav-h);z-index:5;display:flex;flex-direction:column;background:var(--bg);
+/* phone menu: a window over the dimmed game, between the top strip and the nav; slides up (no slide with reduced motion) */
+.sheet{position:absolute;left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);top:calc(var(--top-h) + 10px);bottom:calc(var(--nav-h) + 10px);z-index:5;display:flex;flex-direction:column;background:var(--bg);
  transform:translateY(100%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
 .sheeton .sheet{transform:none;visibility:visible;transition:transform .25s ease}
-/* combat strip over the sheet: stage, mini HP bar (red = you), progress, or boss HP (purple) + timer; tap it to go back */
-.cstrip{flex:none;height:44px;margin:0 8px;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer}
-.cstrip.flash{animation:stripFlash .9s ease-out}@keyframes stripFlash{0%,40%{outline:2px solid var(--blood)}100%{outline:2px solid transparent}}
-.cst{flex:none;font-family:var(--f-title);font-weight:700;font-size:16px}
-.mbar{position:relative;flex:1;height:16px;background:var(--track);overflow:hidden}
-.mbar>i{position:absolute;inset:0 auto 0 0;width:100%}
-.mbar.hp>i{background:linear-gradient(var(--blood),var(--hp-low))}.mbar.hp.low>i{animation:hpPulse .8s ease-in-out infinite}
-.mbar.boss{height:8px;background:var(--boss-track)}.mbar.boss>i{background:linear-gradient(var(--boss-hi),var(--boss))}
-.mbar>span{font-size:13px}
-.cprog{flex:none;font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
-.cstrip [hidden]{display:none}.cstrip .bosstime{height:26px;min-width:44px;font-size:15px}
+.sheeton .game::after{content:'';position:fixed;inset:var(--top-h) 0 0;z-index:4;background:var(--shade)}/* dims the game below the top strip (gold, Settings stay usable); a tap on it closes the menu */
 .sheetbox{flex:1;min-height:0;margin:8px 8px 0;display:flex;flex-direction:column;overflow:hidden;--cut:10px;--fill:var(--scan),var(--sheet)}
 .grab{flex:none;width:40px;height:4px;margin:6px auto 0;border-radius:2px;background:var(--line)}
 .sheethead{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px 4px 14px}
@@ -504,7 +494,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
  .game{flex:0 1 520px}
  .side{flex:0 1 460px;gap:8px}
  .sheet{position:static;flex:1 1 0;min-height:0;transform:none;visibility:visible;transition:none;background:none}
- .cstrip,.grab,.sheethead{display:none}
+ .grab,.sheethead,.tab.homet{display:none}
+ .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
  .sheetbox{margin:0;padding-top:10px}
  .tabs{height:auto;border:1px solid var(--line);padding:0 4px 4px}
  .toasts{bottom:calc(16px + var(--sb))}
@@ -531,6 +522,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .fbtn .f1{display:flex;align-items:center;gap:6px}.fbtn .f2{font-size:13px;color:var(--dim);font-weight:500}.fbtn .ar{color:var(--dim);margin:0 2px}
 .fbtn .fc{display:flex;align-items:center;gap:3px;color:var(--dust)}.fbtn.poor .fc{color:var(--blood)}.fbtn.max{color:var(--dim)}
 .cfrow{flex:none;padding:0 12px}
+/* Upgrade (Compare, slot panel): opens the Forge on that item, in the Forge's violet */
+.btn.upb{width:100%;min-height:44px;--edge-c:var(--evo-edge);--fill:color-mix(in srgb,var(--evo) 46%,var(--panel-solid));color:var(--evo-hi)}.gsc .cfrow{padding:0;margin-top:8px}
 .fsel{flex:none;display:flex;gap:12px;padding:12px;--cut:7px;--fill:linear-gradient(90deg,var(--accent-soft),transparent 70%),var(--panel-solid);--edge-c:var(--accent)}.fsel>.tile{width:64px;height:64px;flex:none}
 .fsel .eqi>b{font-size:17px}.fsel .mst{margin-top:2px;padding:0}
 .fpips{display:flex;gap:4px;margin-top:6px}.fpips i{width:16px;height:6px;background:var(--track);transform:skewX(-20deg)}.fpips i.on{background:var(--dust)}
@@ -547,22 +540,6 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 /* Recalibrate: substat gain, gold cost (red when short), "iL 40" dim when calibrated */
 .fgain.sb{font-size:13px;margin-left:6px;vertical-align:0}
 .fbtn .fg{display:flex;align-items:center;gap:3px;color:var(--gold)}.fbtn .fg.no{color:var(--blood)}.fbtn.poor .fc.ok{color:var(--dust)}.eva.up{color:var(--dim)}
-/* Forge hub: three centred boxes on nebula, stars and orbits */
-.hub{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:16px 8px;overflow:hidden;
- background:radial-gradient(ellipse 60% 40% at 15% 20%,var(--neb1),transparent 70%),radial-gradient(ellipse 55% 35% at 90% 85%,var(--neb2),transparent 70%),radial-gradient(ellipse 40% 30% at 70% 40%,var(--neb3),transparent 70%)}
-.hub::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.9;background-image:
- radial-gradient(1.2px 1.2px at 12% 14%,var(--star),transparent),radial-gradient(1px 1px at 33% 72%,var(--star),transparent),radial-gradient(1.5px 1.5px at 81% 22%,var(--star2),transparent),
- radial-gradient(1px 1px at 57% 9%,var(--star),transparent),radial-gradient(1.3px 1.3px at 92% 58%,var(--star),transparent),radial-gradient(1px 1px at 6% 52%,var(--star2),transparent),
- radial-gradient(1px 1px at 46% 46%,var(--star),transparent),radial-gradient(1.4px 1.4px at 24% 92%,var(--star),transparent),radial-gradient(1px 1px at 72% 95%,var(--star2),transparent),
- radial-gradient(1px 1px at 64% 63%,var(--star),transparent),radial-gradient(1.2px 1.2px at 3% 82%,var(--star),transparent),radial-gradient(1px 1px at 97% 6%,var(--star),transparent)}
-.hub>.orb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.hub .o1{stroke:var(--accent);opacity:.18}.hub .o2{stroke:var(--evo-edge);opacity:.12}
-.hbox{--hc:var(--accent);position:relative;z-index:1;width:min(100%,300px);min-height:72px;flex:0 1 auto;display:flex;align-items:center;gap:14px;padding:8px 16px;border:0;color:var(--ink);background:none;isolation:isolate;cursor:pointer}
-.hbox::after{content:'';position:absolute;inset:0;z-index:-2;background:linear-gradient(110deg,color-mix(in srgb,var(--hc) 12%,transparent),color-mix(in srgb,var(--panel-solid) 88%,transparent) 60%);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
-.hbox::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--hc) 55%,transparent);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px,0 12px,1.5px calc(12px + .6px),1.5px calc(100% - 1.5px),calc(100% - 12px - .6px) calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 12px - .6px),calc(100% - 1.5px) 1.5px,calc(12px + .6px) 1.5px,1.5px calc(12px + .6px),0 12px);filter:drop-shadow(0 0 6px var(--hc))}
-.hbox .hi{flex:none;width:52px;height:52px;color:var(--hc);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--hc) 60%,transparent))}
-.hbox b{font:700 18px/1.1 var(--f-title);letter-spacing:.08em;text-transform:uppercase}
-.hbox.ev{--hc:var(--evo-edge)}.hbox.rc{--hc:var(--sky)}
-@media (max-height:600px){.hub{gap:8px}.hbox{min-height:60px}.hbox .hi{width:44px;height:44px}}
 .eva{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:600}.eva .ar{color:var(--dim)}
 .fodh{display:flex;justify-content:space-between;align-items:baseline}.fodh b{font-size:13px;color:var(--ink)}.fodh b.poor{color:var(--blood)}
 .fod{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.fod .tile{width:100%}

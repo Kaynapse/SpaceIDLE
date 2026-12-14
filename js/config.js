@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.13.2';
+const GAME_NAME='Space IDLE', VERSION='0.5.14';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -280,7 +280,7 @@ const enemyHp=i=>12*1.11**i*1.4**chap(i), enemyDmg=i=>1.6*1.08**i*1.35**chap(i),
 // Salvage gold follows the same curve as kill gold, so it stays about 15% of income at every stage (measured with every drop
 // salvaged: 18% at stage index 10, 14% at 50, 13% at 100; later roles drop fewer items per gold). SALVAGE_RAR: × by rarity.
 const SALVAGE_K=5, SALVAGE_RAR=[1,1.3,1.7,2.3], salvageGold=(ilvl,rar)=>SALVAGE_K*1.10**ilvl*SALVAGE_RAR[rar];
-// Upgrade (the Forge tab, v0.5.4): each level (+1..+5) adds step to the item's main stat; it never fails. Stardust comes from salvaging (dust by rarity),
+// Upgrade (the Forge, v0.5.4; opened from an item since v0.5.14): each level (+1..+5) adds step to the item's main stat; it never fails. Stardust comes from salvaging (dust by rarity),
 // and salvaging an upgraded item gives back refund of the Stardust spent on it (rounded down).
 const FORGE={step:0.04,max:5,cost:[20,40,80,160,320],refund:0.7,dust:[1,2,5,15]};
 const forgeSpent=f=>FORGE.cost.slice(0,f).reduce((a,b)=>a+b,0), salvageDust=it=>FORGE.dust[it.rar]+Math.floor(FORGE.refund*forgeSpent(it.forge||0));
@@ -422,6 +422,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.14',["Menus open as a window over the game; tap the dimmed game or Home to go back","New tabs: Home, Gear, Hero, Mastery","The Forge moved into Gear: tap Upgrade on an item to Upgrade, Evolve or Recalibrate it"]],
  ['0.5.13.2',["Cost labels on buttons (Train, Forge, bag +6) no longer have a dark box behind them"]],
  ['0.5.13.1',["Each bag upgrade adds 6 slots, one full row (rows you already bought count as 6 too)","The bag buy tile just shows +6 and its cost","The NEW tag sits in the top corner, so the item level stays readable"]],
  ['0.5.13',["Mastery is now a star chart: each weapon's path is a constellation over its own nebula","Milestones are stars that light up as your mastery grows","Picks are round orbs with their names, so you can see your build at a glance","The pick card is smaller; Reset is a link at the top"]],

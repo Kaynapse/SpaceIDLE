@@ -25,6 +25,8 @@ function onAction(el){const a=el.dataset.a;
  else if(a==='salv'){const i=S.inv.findIndex(x=>x.id===el.dataset.id);if(i>=0&&!S.inv[i].locked){salvage(S.inv[i]);S.inv.splice(i,1);}}
  else if(a==='forge'){const it=findItem(el.dataset.id),f=it?.forge||0;if(!it||f>=FORGE.max||S.dust<FORGE.cost[f])return;S.dust-=FORGE.cost[f];it.forge=f+1;play('buy');}
  else if(a==='fsel'){R.fsel=el.dataset.id;R.fswap=null;dirty();return;}
+ else if(a==='toForge'){R.fsel=el.dataset.id;R.fmode='forge';R.fswap=null;R.gs=null;tab='forge';showTabs();return;}// an item's Upgrade button
+ else if(a==='toGear'){tab='gear';showTabs();return;}
  else if(a==='fmode'){R.fmode=el.dataset.k;R.fswap=null;dirty();return;}
  else if(a==='fswap'){const i=+el.dataset.i;R.fswap=R.fswap===i?null:i;dirty();return;}// tap a fodder tile, then a bag item to swap it in
  else if(a==='fpick'){const it=findItem(R.fsel)||S.equip.weapon,x=findItem(el.dataset.id),ids=evoFodder(it).map(y=>y.id);
@@ -85,18 +87,16 @@ function onAction(el){const a=el.dataset.a;
 document.addEventListener('click',e=>{if(e.target.id==='gsheet'){R.gs=null;dirty();return;}// a tap outside a gear sheet closes it
  const el=e.target.closest('[data-a]');if(el){if(!['train','talent','buyBag','pick'].includes(el.dataset.a))play('tap');onAction(el);}});// those three have their own sound
 for(const t of document.querySelectorAll('.tab[data-tab]'))t.addEventListener('click',()=>{play('tap');
- const k=t.dataset.tab,again=panelShown()&&tab===k;
- if(k==='forge'&&!(again&&!['forge','evolve','recal'].includes(R.fmode))){R.fmode=null;R.fswap=null;if(again){dirty();return;}}// the Forge tab opens on its hub; tapping it again goes back there
+ const k=t.dataset.tab;
  if(!WIDE_MQ.matches)panelOpen=!(panelOpen&&tab===k);tab=k;showTabs();});
 // Volume slider: live while dragging, with a short preview sound (rate-limited); saved when let go
 $('volume').addEventListener('input',e=>{S.volume=+e.target.value/100;$('volv').textContent=e.target.value+'%';play('clear');});
 $('volume').addEventListener('change',()=>saveGame());
 $('push').addEventListener('click',()=>{play('tap');S.autoPush=!S.autoPush;saveGame();});
 
-// Sheet: tap the combat strip to return to the fight; swipe down to close. A swipe may start on the strip, the handle,
-// the header, or the list once it is scrolled to the top (so scrolling a long list never closes it by accident).
-$('cstrip').addEventListener('click',closeSheet);
-$('cstrip').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();closeSheet();}});
+// Menu window: a tap on the dimmed game around it returns to the fight; swipe down to close.
+$('game').addEventListener('click',e=>{if(e.target===$('game')&&panelOpen&&!WIDE_MQ.matches)closeSheet();});
+// A swipe may start on the handle, the header, or the list once it is scrolled to the top (so scrolling a long list never closes it by accident).
 {const sh=$('sheet');let y0=0,ok=false,drag=false,dy=0;
  sh.addEventListener('touchstart',e=>{const sc=e.target.closest('.scroll');y0=e.touches[0].clientY;dy=0;drag=false;
   ok=panelOpen&&!WIDE_MQ.matches&&(!sc||sc.scrollTop<=0);},{passive:true});

@@ -49,13 +49,6 @@
  </div>
  <div class="side" id="side">
   <div class="sheet" id="sheet">
-    <div class="cstrip" id="cstrip" role="button" tabindex="0" aria-label="Close the menu and return to the fight">
-      <span class="cst" id="cst">1-1</span>
-      <div class="mbar hp" id="chp"><i id="chpbar"></i><span id="chptxt">HP</span></div>
-      <span class="cprog" id="cprog">0/20</span>
-      <div class="mbar boss" id="cboss" hidden><i id="cbossbar"></i></div>
-      <span class="bosstime" id="ctime" hidden>1:00</span>
-    </div>
     <section class="sheetbox" id="sheetbox" aria-labelledby="sheettitle">
       <div class="grab" aria-hidden="true"></div>
       <div class="sheethead" id="sheethead"><h2 id="sheettitle">Hero</h2><span class="shpow" id="shpow" hidden></span><button class="xbtn" data-a="closeSheet" aria-label="Close menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -63,11 +56,10 @@
     </section>
   </div>
   <nav class="tabs" id="tabs">
+    <button class="tab homet" data-a="closeSheet" aria-label="Home: back to the fight"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Home</button>
+    <button class="tab" data-tab="gear"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M14.5 4l5.5 0 0 5.5-9 9-5.5-5.5z"/><path d="M4 20l4-4"/></svg>Gear<span class="badge okb" id="gbadge" aria-label="upgrades in your bag" hidden></span></button>
     <button class="tab" data-tab="hero"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>Hero<span class="badge goldb" id="hbadge" hidden>▲</span></button>
     <button class="tab" data-tab="mastery"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>Mastery<span class="badge" id="mbadge" hidden></span></button>
-    <button class="tab" data-tab="gear"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M14.5 4l5.5 0 0 5.5-9 9-5.5-5.5z"/><path d="M4 20l4-4"/></svg>Gear<span class="badge okb" id="gbadge" aria-label="upgrades in your bag" hidden></span></button>
-    <button class="tab" data-tab="forge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 7h13c0 3 2 4 5 4v2h-6l-2 3h3v3H6v-3h3l-2-3H6c-2 0-3-1.5-3-3z"/></svg>Forge</button>
-    <span class="tab locked" aria-label="Locked, coming later"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="6" y="11" width="12" height="9"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>Soon</span>
   </nav>
  </div>
 </div>

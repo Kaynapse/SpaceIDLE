@@ -261,7 +261,7 @@ async def test_hud(browser):
     page, errors = await open_game(browser)
     r = await page.evaluate("""()=>{const f=document.getElementById('frame').getBoundingClientRect(),hp=document.getElementById('hpwrap').getBoundingClientRect(),b=document.getElementById('push').getBoundingClientRect(),st=document.getElementById('stagerow').getBoundingClientRect();
       return {gone:document.querySelectorAll('#ctlrow,.slot,.skill,#prev,#next,.btn.arrow').length,gap:hp.top-f.bottom,
-      locked:[...document.querySelectorAll('.tab.locked')].map(e=>e.textContent.trim()),
+      tabs:[...document.querySelectorAll('.tab')].map(e=>[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim()),
       tabH:Math.min(...[...document.querySelectorAll('.tab')].map(e=>e.getBoundingClientRect().height)),
       push:document.getElementById('push').classList.contains('on'),pushIn:b.left>=st.left&&b.right<=st.right&&b.top>=st.top&&b.bottom<=st.bottom,pushH:b.height,pushW:b.width}}""")
     closed = not await page.is_visible('#panel')
@@ -274,9 +274,9 @@ async def test_hud(browser):
     # damage numbers: never more than FX_TEXT_MAX at once, each gone after FX_TEXT_LIFE
     fx = await page.evaluate("""()=>{update=()=>{};R.fx=[];for(let k=0;k<20;k++)fxText(100,100,String(k),'#fff');
       const T=R.fx.filter(f=>f.k==='t');return {n:T.length,last:T[T.length-1].t,life:T[0].life,max:FX_TEXT_MAX,cfg:FX_TEXT_LIFE};}""")
-    ok = (r['gone'] == 0 and r['gap'] < 12 and r['locked'] == ['Soon'] and r['tabH'] >= 44
+    ok = (r['gone'] == 0 and r['gap'] < 12 and r['tabs'] == ['Home', 'Gear', 'Hero', 'Mastery'] and r['tabH'] >= 44
           and r['push'] and r['pushIn'] and r['pushH'] >= 44 and r['pushW'] >= 44 and closed and opened and shut and fx['n'] == fx['max'] == 6 and fx['last'] == '19' and fx['life'] == fx['cfg'] == 0.6)
-    check('HUD: no skills row and no stage arrows (the arena reaches down to the HP bar); the Auto-push toggle sits on the stage panel; the Forge tab and 1 locked nav slot; tabs open and close the panel; max 6 damage numbers',
+    check('HUD: no skills row and no stage arrows (the arena reaches down to the HP bar); the Auto-push toggle sits on the stage panel; the nav is Home, Gear, Hero, Mastery; tabs open and close the panel; max 6 damage numbers',
           ok and not errors, errors or dict(r=r, closed=closed, opened=opened, shut=shut, fx=fx))
     await page.context.close()
 
@@ -297,7 +297,7 @@ async def test_sheet(browser):
     await booted(page)
     open_ = lambda: page.evaluate("document.getElementById('app').classList.contains('sheeton')")
     res = {}
-    for tab, close in (('hero', 'tab'), ('mastery', 'x'), ('gear', 'strip'), ('hero', 'swipe'), ('gear', 'short')):
+    for tab, close in (('hero', 'tab'), ('mastery', 'x'), ('gear', 'outside'), ('hero', 'home'), ('mastery', 'swipe'), ('gear', 'short')):
         await page.click(f'[data-tab={tab}]')
         want = {'gear': 'equipment'}.get(tab, tab)  # the Gear tab's sheet is called Equipment
         await settle(page, f"document.getElementById('app').classList.contains('sheeton')&&document.getElementById('sheettitle').textContent.toLowerCase()==='{want}'")
@@ -307,8 +307,10 @@ async def test_sheet(browser):
             await page.click(f'[data-tab={tab}]')
         elif close == 'x':
             await page.click('[data-a=closeSheet]')
-        elif close == 'strip':
-            await page.click('#cstrip')
+        elif close == 'outside':  # the dimmed game in the margin beside the window
+            await page.mouse.click(4, 420)
+        elif close == 'home':
+            await page.click('.tab.homet')
         else:
             await page.evaluate(SWIPE, [120 if close == 'swipe' else 30])
         if close == 'short':  # it must stay open: give it the time it would take to close
@@ -317,7 +319,7 @@ async def test_sheet(browser):
             await settle(page, "!document.getElementById('app').classList.contains('sheeton')")
         res[f'{tab}/{close}'] = (shown, await open_())
     # Swiping down inside a list that is scrolled down scrolls it; it never closes the sheet.
-    await page.evaluate("for(let k=0;k<30;k++)S.inv.push(makeItem('blunt',k,0));dirty();")
+    await page.evaluate("S.bagRows=BAG.maxRows;for(let k=0;k<60;k++)S.inv.push(makeItem('blunt',k,0));dirty();")
     await page.wait_for_timeout(200)
     await page.evaluate("document.querySelector('#panel .scroll').scrollTop=300")
     await page.evaluate(SWIPE, [150, '#panel .scroll .tile'])
@@ -325,38 +327,32 @@ async def test_sheet(browser):
     res['gear/scrolled-list'] = (True, not await open_())
     ok_close = all(sh and not still for k, (sh, still) in res.items() if not k.endswith('short'))
     short_stays = res['gear/short'] == (True, True)
-    check('sheet: each tab opens its sheet; same tab, ✕, strip tap and swipe down close it; a short drag snaps back',
+    check('sheet: each tab opens its window; same tab, ✕, a tap on the dimmed game, Home and swipe down close it; a short drag snaps back',
           ok_close and short_stays and not errors, errors or res)
-    # Covers the arena, not the top strip or the nav; the game keeps running underneath; strip shows HP and progress.
+    # A window over the dimmed game, between the top strip and the nav with a margin; the game keeps running underneath.
+    await page.click('[data-tab=hero]')
+    await settle(page, "document.getElementById('app').classList.contains('sheeton')")
+    await page.wait_for_timeout(350)  # the slide-up
     rects = {k: await page.evaluate(RECT, k) for k in ('#sheet', '#toprow', '#tabs', '#frame')}
     sh, fr = rects['#sheet'], rects['#frame']
-    covers = (sh['t'] >= rects['#toprow']['b'] - 0.5 and sh['b'] <= rects['#tabs']['t'] + 0.5
-              and sh['t'] <= fr['t'] and sh['b'] >= fr['b'] and sh['l'] <= fr['l'] and sh['r'] >= fr['r'])
-    normal = await page.evaluate("""()=>({hp:document.getElementById('chptxt').textContent,prog:!document.getElementById('cprog').hidden,
-      boss:!document.getElementById('cboss').hidden,time:!document.getElementById('ctime').hidden})""")
+    covers = (sh['t'] >= rects['#toprow']['b'] + 4 and sh['b'] <= rects['#tabs']['t'] - 4
+              and sh['l'] >= 4 and sh['r'] <= 390 - 4 and sh['t'] <= fr['t'] + 20 and sh['b'] >= fr['b'])
+    dim = await page.evaluate("getComputedStyle(document.getElementById('game'),'::after').backgroundColor")
     await page.evaluate('S.best=69;setIdx(69);R.hero.immune=1e9;')
     await settle(page, "R.enemies.some(e=>e.boss)&&R.bossT<BOSS_TIME_S-0.2", 5000)  # the boss is in and its clock runs
     a = await page.evaluate('({t:R.bossT,pos:R.enemies.map(e=>[e.x,e.y])})')
     await page.wait_for_timeout(800)
     b = await page.evaluate('({t:R.bossT,pos:R.enemies.map(e=>[e.x,e.y])})')
     running = b['t'] < a['t'] - 0.4 and a['pos'] and a['pos'] != b['pos']
-    boss = await page.evaluate("""()=>({prog:!document.getElementById('cprog').hidden,boss:!document.getElementById('cboss').hidden,
-      time:document.getElementById('ctime').hidden?'':document.getElementById('ctime').textContent,
-      bar:getComputedStyle(document.querySelector('#cboss>i')).backgroundImage})""")
-    B = (await tok(page, 'boss'))['boss']
-    strip = (' / ' in normal['hp'] and normal['prog'] and not normal['boss'] and not normal['time']
-             and not boss['prog'] and boss['boss'] and re.fullmatch(r'\d:\d\d', boss['time']) and B in boss['bar'] and await page.evaluate("document.getElementById('cstrip').classList.contains('boss')"))
-    check('sheet: covers the arena between top strip and nav; the fight keeps running; strip shows HP/progress, then boss HP + timer',
-          covers and running and strip and not errors, errors or dict(rects=rects, a=a, b=b, normal=normal, boss=boss))
-    # A fall flashes the strip; modals still show above an open sheet.
-    await page.evaluate('R.fails=(R.fails||0)+1;updateHud();')
-    flash = await page.evaluate("document.getElementById('cstrip').classList.contains('flash')")
+    check('sheet: a window over the dimmed game, inside the top strip and the nav with a margin; the fight keeps running',
+          covers and dim != 'rgba(0, 0, 0, 0)' and running and not errors, errors or dict(rects=rects, dim=dim, a=a, b=b))
+    # Settings in the top strip still works with the menu open; modals show above the window.
     await page.click('[data-a=settings]')
     await page.click('#settings [data-a=help]')
     top = await page.evaluate("""()=>{const m=document.getElementById('mcard').getBoundingClientRect();
       return document.getElementById('modal').contains(document.elementFromPoint(m.left+m.width/2,m.top+20));}""")
-    check('sheet: a fall flashes the combat strip; help modal shows above the sheet', flash and top and not errors,
-          errors or dict(flash=flash, top=top))
+    check('sheet: Settings works with the menu open; the help modal shows above the window', top and not errors,
+          errors or dict(top=top))
     await ctx.close()
 
 
@@ -961,8 +957,8 @@ async def test_gear_sizes(browser):
         res[w]['errs'] = errs
         await ctx.close()
     p, d = res[390], res[1280]
-    check('gear sizes: 390x844 shows at least 4.5 rows of 6 bag tiles (50-60px); 1280x800 has the doll left and the bag right, 7 tiles per row at 62px, the panel at most 900px with an ✕',
-          p['rows'] >= 4.5 and p['cols'] == 6 and 50 <= p['tw'] <= 60 and not p['x'] and d['cols'] == 7 and d['tw'] == 62 and d['side'] <= 900 and d['two'] and d['x']
+    check('gear sizes: 390x844 shows at least 4.5 rows of 6 bag tiles (46-60px; the menu window has a margin); 1280x800 has the doll left and the bag right, 7 tiles per row at 62px, the panel at most 900px with an ✕',
+          p['rows'] >= 4.5 and p['cols'] == 6 and 46 <= p['tw'] <= 60 and not p['x'] and d['cols'] == 7 and d['tw'] == 62 and d['side'] <= 900 and d['two'] and d['x']
           and not p['errs'] and not d['errs'], res)
 
 
@@ -1405,16 +1401,16 @@ async def test_loot_beams(browser):
           and 'found!' not in e['bottom'], e)
     r = await page.evaluate("()=>{drop(2);const o={hold:R.loot[0].hold,flash:R.flash};step(1.2);R.fx=[];return o;}")
     check('loot: a Rare orb also waits at the drop spot, without a flash', r == {'hold': 0.5, 'flash': 0}, r)
-    # Item-found toasts: under the stage bar, under the boss banner when it shows, under the combat strip when the sheet is open
+    # Item-found toasts: under the stage bar, under the boss banner when it shows, at the arena top over the menu window
     gap = """()=>{placeTopToasts();const t=document.getElementById('ltoasts').getBoundingClientRect().top,a=document.getElementById(ANCHOR).getBoundingClientRect();return Math.round(t-ANCHOR_EDGE);}"""
     g1 = await page.evaluate(gap.replace('ANCHOR_EDGE', 'a.top').replace('ANCHOR', "'frame'"))
     g2 = await page.evaluate(gap.replace('()=>{', "()=>{document.getElementById('bossui').hidden=false;").replace('ANCHOR_EDGE', 'a.bottom').replace('ANCHOR', "'bossui'"))
     await page.click('[data-tab=hero]')
     await page.wait_for_timeout(350)
-    g3 = await page.evaluate(gap.replace('ANCHOR_EDGE', 'a.bottom').replace('ANCHOR', "'cstrip'"))
+    g3 = await page.evaluate(gap.replace('ANCHOR_EDGE', 'a.top').replace('ANCHOR', "'frame'"))
     await page.click('[data-a=closeSheet]')
     await page.evaluate("document.getElementById('bossui').hidden=true")
-    check('loot: found toasts sit at the top of the arena, below the boss banner or the combat strip HP',
+    check('loot: found toasts sit at the top of the arena, below the boss banner; over the menu window when it is open',
           (g1, g2, g3) == (6, 6, 6), dict(g1=g1, g2=g2, g3=g3))
     await page.evaluate('step(1.2);R.fx=[];')
     sv = await page.evaluate("""()=>{for(const s of SLOTS)S.equip[s.id]=makeItem(SLOT[s.id].kinds[0],90,3);S.autoSalvR=[true,true,false,false];const g=S.gold,n=S.inv.length;drop(1);const l=R.loot[0],o={c:l.c,paid:S.gold>g,kept:S.inv.length>n};
@@ -2015,7 +2011,7 @@ async def test_reskin(browser):
     await page.click('[data-tab=gear]')
     await page.wait_for_timeout(300)
     f = await page.evaluate("""(()=>{const F=s=>getComputedStyle(document.querySelector(s)).fontFamily.split(',')[0].replace(/"/g,'');
-      return {title:F('#sheettitle'),lvl:F('#lvl'),btn:F('.btn'),body:F('body'),live:['#gold','#hptxt','#chptxt','#bosshp','#bosstime','#sttxt'].map(s=>[F(s),getComputedStyle(document.querySelector(s)).fontVariantNumeric].join())}})()""")
+      return {title:F('#sheettitle'),lvl:F('#lvl'),btn:F('.btn'),body:F('body'),live:['#gold','#hptxt','#bosshp','#bosstime','#sttxt'].map(s=>[F(s),getComputedStyle(document.querySelector(s)).fontVariantNumeric].join())}})()""")
     check('holo: Rajdhani for titles and buttons, Barlow Condensed for text and for numbers that change live (its digits are equally wide)',
           f['title'] == f['lvl'] == f['btn'] == 'Rajdhani' and f['body'] == 'Barlow Condensed' and set(f['live']) == {'Barlow Condensed,tabular-nums'}, f)
     icons = await page.evaluate("""[...document.querySelectorAll('#app svg,#settings svg')].filter(s=>!s.closest('.tile,.mnode,.mct'))
@@ -3419,40 +3415,44 @@ async def test_forge(browser):
     page, errors = await open_game(browser, seed(old))
     m = await page.evaluate("({v:S.v,dust:S.dust,main:S.equip.weapon.main,forge:Object.values(S.equip).filter(Boolean).some(i=>i.forge),dmg:stats().dmg})")
     mig = m['v'] == SAVE_V and m['dust'] == 0 and m['main'] == 500 and not m['forge']
-    # Forge tab: the weapon is picked first; too little Stardust = disabled button
-    await page.click('[data-tab=forge]')
-    await page.wait_for_timeout(150)
-    hub = await page.evaluate("[...document.querySelectorAll('#panel .hub .hbox')].map(b=>b.textContent)")
-    await tap(page, '#panel .hbox[data-k=forge]')
+    # Gear › weapon slot › Upgrade opens the Forge on the weapon; too little Stardust = disabled button
+    await tap(page, '[data-tab=gear]')
+    await tap(page, '#panel .dslot[data-slot=weapon]')
+    await tap(page, '#gsbox [data-a=toForge]')
     t = await page.evaluate("""(()=>{const q=s=>document.querySelector('#panel '+s);return {title:document.getElementById('sheettitle').textContent,
       seg:[...document.querySelectorAll('#panel .seg button')].map(b=>[b.textContent,b.disabled]),btn:q('.fgo').innerText.replace(/\\s+/g,' '),dis:q('.fgo').disabled,
-      pips:document.querySelectorAll('#panel .fpips i').length,worn:document.querySelectorAll('#panel .frow .tile').length,bag:document.querySelectorAll('#panel .fgrid .tile').length}})()""")
-    tab_ok = (hub == ['Upgrade', 'Evolve', 'Recalibrate'] and t['title'] == 'Forge' and t['seg'] == [['Upgrade', False], ['Evolve', False], ['Recalibrate', False]] and t['btn'].startswith('Upgrade +1 20')
-              and t['dis'] and t['pips'] == 5 and t['worn'] == 3 and t['bag'] >= 2)
-    # forge the weapon to +5 (costs 50/100/200/400/800); +4% main stat per level
+      pips:document.querySelectorAll('#panel .fpips i').length,bag:document.querySelectorAll('#panel .fgrid .tile').length,back:!!q('[data-a=toGear]'),
+      gs:!!R.gs,lit:document.querySelector('[data-tab=gear]').classList.contains('act'),name:q('.fsel b').textContent}})()""")
+    tab_ok = (t['title'] == 'Forge' and t['seg'] == [['Upgrade', False], ['Evolve', False], ['Recalibrate', False]] and t['btn'].startswith('Upgrade +1 20')
+              and t['dis'] and t['pips'] == 5 and t['bag'] == 0 and t['back'] and not t['gs'] and t['lit'] and t['name'].startswith('Rare hammer'))
+    # forge the weapon to +5 (costs 20/40/80/160/320); +4% main stat per level
     await page.evaluate("S.dust=2000;dirty();")
     for k in range(5):
         await tap(page, '#panel .fgo')
     f = await page.evaluate("""(()=>({forge:S.equip.weapon.forge,dust:S.dust,dmg:stats().dmg,btn:document.querySelector('#panel .fgo').innerText,dis:document.querySelector('#panel .fgo').disabled,
-      on:document.querySelectorAll('#panel .fpips i.on').length,name:document.querySelector('#panel .fsel b').textContent,tag:document.querySelector('#panel .frow .tile .tfg')?.textContent,
+      on:document.querySelectorAll('#panel .fpips i.on').length,name:document.querySelector('#panel .fsel b').textContent,tag:document.querySelector('#panel .fsel .tfg')?.textContent,
       hud:document.getElementById('dust').textContent}))()""")
     forge_ok = (f['forge'] == 5 and f['dust'] == 2000 - 620 and abs(f['dmg'] / m['dmg'] - 1.2) < 1e-9 and f['btn'] == 'Upgraded +5' and f['dis'] and f['on'] == 5
                 and f['name'].endswith('+5') and f['tag'] == '+5' and f['hud'] == '1,380' or f['hud'] == '1.38K')
-    # pick a bag item; forge it from Compare; salvaging it refunds 70% of what was spent, plus its rarity's Stardust
-    await tap(page, '#panel .fgrid .tile[data-id=e]')
-    pick = await page.evaluate("document.querySelector('#panel .fsel b').textContent")
-    await page.evaluate("R.fsel=null;tab='gear';showTabs();")
+    # ‹ Gear goes back; a bag item's Compare › Upgrade opens the Forge on it; salvaging it refunds 70% of what was spent, plus its rarity's Stardust
+    await tap(page, '#panel [data-a=toGear]')
+    back = await page.evaluate("tab")
     await card(page, 'e')
-    await tap(page, '#gsbox [data-a=forge]')
-    await tap(page, '#gsbox [data-a=forge]')
-    s1 = await page.evaluate("({forge:findItem('e').forge,dust:S.dust,give:salvageDust(findItem('e')),btn:document.querySelector('#gsbox [data-a=forge]').innerText.replace(/\\s+/g,' ')})")
+    await tap(page, '#gsbox [data-a=toForge]')
+    pick = await page.evaluate("document.querySelector('#panel .fsel b').textContent")
+    await tap(page, '#panel .fgo')
+    await tap(page, '#panel .fgo')
+    s1 = await page.evaluate("({forge:findItem('e').forge,dust:S.dust,give:salvageDust(findItem('e')),btn:document.querySelector('#panel .fgo').innerText.replace(/\\s+/g,' ')})")
+    await tap(page, '#panel [data-a=toGear]')
+    await card(page, 'e')
     await tap(page, '#gsbox [data-a=salv]')
     s2 = await page.evaluate("({gone:!findItem('e'),dust:S.dust,c:salvageDust(findItem('c'))})")
-    salv_ok = (s1['forge'] == 2 and s1['dust'] == 1380 - 60 and s1['give'] == 15 + 42 and s1['btn'].startswith('Upgrade +3 80') and s2['gone']
+    salv_ok = (back == 'gear' and s1['forge'] == 2 and s1['dust'] == 1380 - 60 and s1['give'] == 15 + 42 and s1['btn'].startswith('Upgrade +3 80') and s2['gone']
                and s2['dust'] == 1320 + 57 and s2['c'] == 1 and pick.startswith('Epic boots'))
-    check('Forge: v18 → v19 adds Stardust 0 and keeps items (+0); Forge tab hub, then Upgrade (Upgrade | Evolve | Recalibrate; weapon picked; 5 pips; worn and bag tiles); '
-          'upgrading costs 20/40/80/160/320, +4% main stat per level, max +5 ("Upgraded +5"); name and tile show +5; Compare forges too; salvage refunds 70% plus rarity Stardust',
-          mig and tab_ok and forge_ok and salv_ok and not errors, errors or dict(m=m, t=t, f=f, pick=pick, s1=s1, s2=s2))
+    check('Forge: v18 → v19 adds Stardust 0 and keeps items (+0); an item\'s Upgrade (slot panel, Compare) opens the Forge on it (Upgrade | Evolve | Recalibrate; 5 pips; '
+          'no bag outside Evolve; Gear stays lit; ‹ Gear goes back); upgrading costs 20/40/80/160/320, +4% main stat per level, max +5 ("Upgraded +5"); '
+          'name and tile show +5; salvage refunds 70% plus rarity Stardust',
+          mig and tab_ok and forge_ok and salv_ok and not errors, errors or dict(m=m, t=t, f=f, back=back, pick=pick, s1=s1, s2=s2))
     await page.context.close()
 
 
@@ -3475,7 +3475,7 @@ async def test_sections(browser):
     await page.evaluate("R.fmode='evolve';renderPanel()")
     ev = await page.evaluate(q)
     await page.evaluate("const it=makeItem('blunt',5,1);it.id='CX';S.inv.push(it);R.gs=[{v:'cmp',id:'CX'}];renderGs()")
-    cmp = await page.evaluate("!!document.querySelector('#gsbox .cfrow .fbtn .f2')")
+    cmp = await page.evaluate("document.querySelector('#gsbox .cfrow [data-a=toForge]')?.textContent==='Upgrade'")
     # v0.5.5.2: Compare keeps each change on its line's row; Forge and Gear scroll as one list (Evolve reaches the bag at 360x640)
     await page.evaluate("const o=makeItem('blunt',5,2);o.id='CY';o.lines=[{key:'dmg',roll:.5,tier:2},{key:'crit',roll:.99,tier:2}];S.inv.push(o);R.gs=[{v:'cmp',id:'CY'}];renderGs()")
     row = await page.evaluate("""[...document.querySelectorAll('#gsbox .ccard.nw .ln')].every(l=>{const r=l.getBoundingClientRect(),d=l.querySelector('.dl'),s=l.querySelector('.lst');
@@ -3486,22 +3486,22 @@ async def test_sections(browser):
     await page.wait_for_timeout(100)
     reach = await page.evaluate("""(()=>{const f=document.querySelector('#panel .fall');f.scrollTop=1e5;const t=[...f.querySelectorAll('.fgrid .tile')].pop().getBoundingClientRect(),b=f.getBoundingClientRect();
       return {forge:t.bottom<=b.bottom+1&&t.top>=b.top&&!f.querySelector('.scroll')}})()""")
-    await page.evaluate("tab='gear';showTabs();renderPanel()")
+    await page.evaluate("for(let i=0;i<12;i++){const x=makeItem('boots',5,1);x.id='G'+i;S.inv.push(x);}tab='gear';showTabs();renderPanel()")
     await page.wait_for_timeout(100)
     reach['gear'] = await page.evaluate("""(()=>{const g=document.querySelector('#panel .gall'),d=document.querySelector('#panel .doll').getBoundingClientRect().top;g.scrollTop=200;
       return g.scrollHeight>g.clientHeight&&document.querySelector('#panel .doll').getBoundingClientRect().top<d})()""")
     ok = (h['hd'] is None and h['cards'] == h['n'] and st['lists'] == 2 and st['rows'] == 8 and ms
-          and fg['g'] == fg['want'] and fg['fg'] and not fg['f2'] and fg['btn'] == 'Upgrade +1 20' and fg['worn']
+          and fg['g'] == fg['want'] and fg['fg'] and not fg['f2'] and fg['btn'] == 'Upgrade +1 20' and not fg['worn']
           and ev['g'] == ev['want'] and not ev['f2'] and ev['btn'].startswith('Evolve ') and ev['ln'] in ('', '+1 line') and cmp and row and reach['forge'] and reach['gear'] and not errors)
     check('sections: Training and Stats rows sit in flat groups under banded headers; Forge/Evolve show the gain in green beside the main stat, '
-          'the button shows only level and cost; Compare keeps its gain line, each change and ★ centred on its row; Forge and Gear scroll as one list', ok, (h, st, ms, fg, ev, cmp, row, reach, errors))
+          'the button shows only level and cost; Compare has Upgrade (opens the Forge), each change and ★ centred on its row; Forge and Gear scroll as one list', ok, (h, st, ms, fg, ev, cmp, row, reach, errors))
     await page.context.close()
 
 
 async def test_recalibrate(browser):
     """v0.5.6 Recalibrate: an item's iL rises to the best stage (S.best); main stat × 1.08^gap (ring's flat main stays), substat +0.5% per iL gained,
     at most +25% over the rarity's top roll (weapon attack speed stays); keeps rolls, lines, tiers, Upgrade level, rarity; cost 7 ✦ per iL + 2 × gap × salvage gold
-    at the new iL; repeatable; "Calibrated" at the top. The Forge tab opens on its hub; tapping the tab again goes back to it."""
+    at the new iL; repeatable; "Calibrated" at the top. Opened from an item's Upgrade button."""
     page, errors = await open_game(browser)
     r = await page.evaluate("""(()=>{const o={};S.best=70;S.dust=1e6;S.gold=1e12;
       const b=makeItem('boots',40,2);b.forge=2;b.lines=[{key:'hp',roll:.95,tier:1}];b.locked=false;const m0=b.main,s0=b.sub,l0=JSON.stringify(b.lines),c=recalCost(b);
@@ -3520,26 +3520,23 @@ async def test_recalibrate(browser):
     logic = (r['cost'] == r['want'] and r['ok'] and r['b']['ilvl'] == 70 and abs(r['b']['main'] - 1.08 ** 30) < 1e-9 and abs(r['b']['sub'] - 1.15) < 1e-9
              and r['b']['lines'] and r['b']['forge'] == 2 and r['b']['rar'] == 2 and r['b']['paid'] == 147 and r['f5'] == [88, 350] and not r['again'] and r['gap'] == 0
              and abs(r['cap'] - 1.25) < 1e-9 and r['ring']['main'] and abs(r['ring']['sub'] - 1.1) < 1e-9 and abs(r['wep']['main'] - 1.08 ** 20) < 1e-9 and r['wep']['sub'] and not r['poor'])
-    # UI: hub, Recalibrate screen (iL 40 → 70, ▲ on main and substat, button with ✦ and gold), Calibrated after; tab tap goes back to the hub
+    # UI: armour slot › Upgrade › Recalibrate (iL 40 → 70, ▲ on main and substat, button with ✦ and gold), Calibrated after
     await page.evaluate("""(()=>{S.best=70;S.dust=1000;S.gold=1e12;const b=Object.assign(makeItem('armour',40,2),{id:'A0'});S.equip.armour=b;R.fsel='A0';
       tab='hero';panelOpen=false;showTabs();})()""")
-    await page.click('[data-tab=forge]')
-    await page.wait_for_timeout(150)
-    hub = await page.evaluate("document.querySelectorAll('#panel .hub .hbox').length")
-    await tap(page, '#panel .hbox[data-k=recal]')
+    await tap(page, '[data-tab=gear]')
+    await tap(page, '#panel .dslot[data-slot=armour]')
+    await tap(page, '#gsbox [data-a=toForge]')
+    await tap(page, '#panel [data-a=fmode][data-k=recal]')
     q = """(()=>{const q=s=>document.querySelector('#panel '+s);return {seg:q('.seg button.on')?.textContent,eva:q('.eva')?.textContent,tags:document.querySelectorAll('#panel .fsel .fgain').length,
-      sb:!!q('.fsel .sv .fgain.sb'),btn:q('.fgo').innerText.replace(/\\s+/g,' ').trim(),dis:q('.fgo').disabled,hub:!!q('.hub'),wide:document.documentElement.scrollWidth<=innerWidth}})()"""
+      sb:!!q('.fsel .sv .fgain.sb'),btn:q('.fgo').innerText.replace(/\\s+/g,' ').trim(),dis:q('.fgo').disabled,wide:document.documentElement.scrollWidth<=innerWidth}})()"""
     u1 = await page.evaluate(q)
     await tap(page, '#panel .fgo')
     u2 = await page.evaluate(q)
-    await page.click('[data-tab=forge]')
-    await page.wait_for_timeout(150)
-    u3 = await page.evaluate(q.replace("btn:q('.fgo').innerText.replace(/\\s+/g,' ').trim(),dis:q('.fgo').disabled,", ''))
-    ui = (hub == 3 and u1['seg'] == 'Recalibrate' and u1['eva'] == 'iL 40→70' and u1['tags'] == 2 and u1['sb'] and u1['btn'].startswith('Recalibrate 210')
-          and not u1['dis'] and u1['wide'] and u2['eva'] == 'iL 70' and u2['tags'] == 0 and u2['btn'] == 'Calibrated' and u2['dis'] and u3['hub'])
+    ui = (u1['seg'] == 'Recalibrate' and u1['eva'] == 'iL 40→70' and u1['tags'] == 2 and u1['sb'] and u1['btn'].startswith('Recalibrate 210')
+          and not u1['dis'] and u1['wide'] and u2['eva'] == 'iL 70' and u2['tags'] == 0 and u2['btn'] == 'Calibrated' and u2['dis'])
     check('Recalibrate: iL to best stage; main × 1.08^gap (ring flat), substat +0.5%/iL up to +25% over top roll (weapon speed stays); keeps lines, Upgrade level, rarity; '
-          'cost 7 ✦/iL (−15% per Upgrade level) + 2 × gap × salvage gold; "Calibrated" at the top; UI: hub boxes, iL 40 → 70, ▲ on main and substat, tab tap returns to the hub',
-          logic and ui and not errors, errors or dict(r=r, hub=hub, u1=u1, u2=u2, u3=u3))
+          'cost 7 ✦/iL (−15% per Upgrade level) + 2 × gap × salvage gold; "Calibrated" at the top; UI: slot › Upgrade › Recalibrate, iL 40 → 70, ▲ on main and substat',
+          logic and ui and not errors, errors or dict(r=r, u1=u1, u2=u2))
     await page.context.close()
 
 

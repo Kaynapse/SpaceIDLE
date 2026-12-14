@@ -7,15 +7,15 @@ function fmt(n){if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));le
 const bagLabel=()=>`${fmt(bagCost()).replace(/(\.\d*?)0+(?=[A-Z])/,'$1').replace(/\.(?=[A-Z])/,'')} g`;// 8.00K -> 8K
 function toast(t,top,name,nc){if(R.quiet)return;const box=$(top?'ltoasts':'toasts');while(box.children.length>=3)box.firstChild.remove();const d=document.createElement('div');d.className='toast'+(top?' prize':'');if(top&&nc)d.style.setProperty('--rr',nc);
  if(name){const b=document.createElement('b');b.textContent=name;b.style.color=nc;d.append(b,t);}else d.textContent=t;box.appendChild(d);setTimeout(()=>d.remove(),3000);if(top)placeTopToasts();}
-// Item-found toasts sit at the top of the arena: under the boss banner when one shows, or under the combat strip (HP) when the menu sheet covers the arena
-function placeTopToasts(){const box=$('ltoasts');if(!box.firstChild)return;const sheet=panelOpen&&!WIDE_MQ.matches,ref=$(sheet?'cstrip':'frame').getBoundingClientRect();
- const top=sheet?ref.bottom:$('bossui').hidden?ref.top:$('bossui').getBoundingClientRect().bottom;
+// Item-found toasts sit at the top of the arena, under the boss banner when one shows (over the menu window when it's open)
+function placeTopToasts(){const box=$('ltoasts');if(!box.firstChild)return;const sheet=panelOpen&&!WIDE_MQ.matches,ref=$('frame').getBoundingClientRect();
+ const top=sheet||$('bossui').hidden?ref.top:$('bossui').getBoundingClientRect().bottom;
  box.style.top=top+6+'px';box.style.left=ref.left+8+'px';box.style.width=ref.width-(sheet?16:72)+'px';}// clear of the MAP button
 // prize = the edge and glow colour of a reward moment (a rarity colour, or gold); plain cyan edge without it
 function showModal(html,cls='',prize=''){const c=$('mcard'),w=c.parentNode;c.className='card '+cls;w.className='mwrap'+(prize?' prize':'');w.style.cssText=prize?'--rr:'+prize:'';c.innerHTML=html;$('modal').classList.add('show');}
 let tab='hero',isDirty=true;const dirty=()=>{isDirty=true;};
-// Phones: a tab opens its menu as a sheet over the arena (the fight keeps running underneath, a slim combat strip
-// stays on top); the same tab, ✕, a tap on the strip or a swipe down closes it. Wide screens: the menu is the right-hand panel.
+// Phones: a tab opens its menu as a window over the dimmed game (the fight keeps running underneath); the same tab, Home, ✕,
+// a tap on the dimmed game or a swipe down closes it. Wide screens: the menu is the right-hand panel.
 const WIDE_MQ=matchMedia('(min-width:820px) and (min-aspect-ratio:1/1)');let panelOpen=false;
 const GEARW_MQ=matchMedia('(min-width:900px) and (min-aspect-ratio:1/1)');// the Gear tab goes over the page, two columns (style.css)
 const panelShown=()=>panelOpen||WIDE_MQ.matches;
@@ -23,17 +23,10 @@ const TAB_TITLE={hero:'Hero',mastery:'Mastery',gear:'Equipment',forge:'Forge'};
 const gearTitle=()=>R.salv?'Salvage':R.gearView==='stats'?'Stats':R.gearView==='codex'?'Collection':TAB_TITLE.gear;
 function showTabs(){const on=panelShown();$('app').classList.toggle('sheeton',panelOpen&&!WIDE_MQ.matches);$('app').classList.toggle('gearwide',GEARW_MQ.matches&&tab==='gear');if(!(on&&tab==='gear')){R.salv=R.gearView=null;if(R.gs?.[0]?.v!=='auto')R.gs=null;}// gear sheets close with the gear tab
  $('sheettitle').textContent=tab==='gear'?gearTitle():TAB_TITLE[tab];
- for(const o of document.querySelectorAll('.tab[data-tab]'))o.classList.toggle('act',on&&o.dataset.tab===tab);dirty();}
+ const lit=tab==='forge'?'gear':tab;// the Forge opens from an item, so Gear stays lit
+ for(const o of document.querySelectorAll('.tab[data-tab]'))o.classList.toggle('act',on&&o.dataset.tab===lit);
+ document.querySelector('.tab.homet')?.classList.toggle('act',!on);dirty();}
 function closeSheet(){if(!panelOpen)return;panelOpen=false;showTabs();}
-// Combat strip: flashes when the hero falls (or a boss outlasts the timer) or the stage changes, so it's noticed from a menu.
-let stripSeen='';
-function updateStrip(st,bs){const h=R.hero,key=stageIdx()+'/'+(R.fails||0);
- if(key!==stripSeen){if(stripSeen&&panelOpen){const c=$('cstrip');c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');}stripSeen=key;}
- if(!panelOpen)return;$('cstrip').classList.toggle('boss',bs);
- $('cst').textContent=stageLabel(stageIdx());$('chpbar').style.width=R.hpShow*100+'%';$('chp').classList.toggle('low',h.hp/st.hp<0.3);
- $('chptxt').textContent=`${fmt(Math.max(0,h.hp))} / ${fmt(st.hp)}`;$('cprog').hidden=bs;$('cboss').hidden=!bs;$('ctime').hidden=!bs;
- if(bs){$('cbossbar').style.width=$('bossbar').style.width;$('ctime').textContent=$('bosstime').textContent;$('ctime').classList.toggle('urgent',fightLeft()<urgentAt());}
- else $('cprog').textContent=$('sttxt').textContent;}
 // Seconds left on the boss's or the champion's timer, and when it turns red (the last 10 s of a boss, 5 s of a champion)
 const fightLeft=()=>isBoss()?R.bossT:R.champ?.e?R.champT:0, urgentAt=()=>isBoss()?10:5;
 // The stage meter flashes when an elite dies
@@ -112,6 +105,8 @@ function forgeBtn(it,cls=''){const f=it.forge||0;if(f>=FORGE.max)return `<button
  const c=FORGE.cost[f],poor=S.dust<c,[,v,fm,sh]=STAT_ROW[SLOT[it.slot].main],a=v(it),b=forgeNext(it);
  return `<button class="btn fbtn${poor?' poor':''} ${cls}" data-a="forge" data-id="${it.id}"${poor?' disabled':''}><span class="f1">Upgrade +${f+1}</span><span class="fcost"><span class="fc">${fmt(c)} ${dustIcon(14)}</span></span>`
   +(cls==='fgo'?'':`<span class="f2">${fm(a)} <span class="ar">→</span> ${fm(b)} ${sh==='Dmg'?'damage':sh}</span>`)+'</button>';}
+// Upgrade (Compare and the slot panel): opens the Forge on this item: Upgrade | Evolve | Recalibrate
+const upBtn=it=>`<button class="btn upb" data-a="toForge" data-id="${it.id}">Upgrade</button>`;
 // Power change as shown: +184 ▲ (green), −3 ▼ (red), 0 (muted)
 function powDelta(d){d=Math.round(d);return d>0?`<b class="up">+${fmt(d)} ▲</b>`:d<0?`<b class="down">−${fmt(-d)} ▼</b>`:'<b class="zero">0</b>';}
 // A slot on the Gear tab's doll: the worn item (▲ when the bag holds an upgrade for this slot), an empty slot (dim icon) or "2H held"
@@ -135,7 +130,7 @@ function slotView(sid){const it=S.equip[sid],sl=SLOT[sid];
  const rows=(S.bagSort==='best'?[...list].sort((a,b)=>d.get(b.id)-d.get(a.id)):sortItems(list)).map(x=>`<button class="irowb" data-a="cmp" data-id="${x.id}" data-from="slot" aria-label="${itemName(x)}, iLvl ${x.ilvl}">
    ${tileBox(x)}<span class="rn"><span><b style="color:${RAR[x.rar].t}">${itemTitle(x)}</b> <span class="small">iL ${x.ilvl}</span></span><span class="small">${itemSummary(x)}</span></span>
    <span class="rp">${powDelta(d.get(x.id))}<small>Power</small></span></button>`).join('');
- return gsHead(sl.n)+`<div class="gsc"><div class="eqcard">${it?`${tileBox(it)}<div class="eqi"><span class="lab">Equipped</span><b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${itemLines(it)}</div>`:'<p class="small">Nothing equipped</p>'}</div>
+ return gsHead(sl.n)+`<div class="gsc"><div class="eqcard">${it?`${tileBox(it)}<div class="eqi"><span class="lab">Equipped</span><b style="color:${RAR[it.rar].t}">${itemTitle(it)}</b>${itemLines(it)}</div>`:'<p class="small">Nothing equipped</p>'}</div>${it?`<div class="cfrow">${upBtn(it)}</div>`:''}
   <div class="gsrow"><span class="sgrp">In your bag · ${list.length}</span><button class="chip" data-a="gsSort"><span>${uiIcon('sort')}${SORTS.find(x=>x[0]===S.bagSort)[1]}</span></button></div>
   <div class="ilist">${rows||'<p class="small">Nothing in your bag fits this slot.</p>'}</div></div>`;}
 // Compare: two cards (lines the other item lacks are marked; the New card shows the change of each stat, and the lines it loses crossed out)
@@ -148,7 +143,7 @@ function cmpCard(it,o,lab,cls){if(!it)return `<div class="ccard ${cls}"><span cl
 function cmpView(v){const it=findItem(v.id),cur=S.equip[it.slot],p0=powerOf(stats()),p1=powerOf(stats({...S.equip,[it.slot]:it})),d=Math.round(p1-p0);
  return gsHead('Compare',v.from==='slot'?SLOT[it.slot].n:'Bag')+`<div class="gsc"><div class="cmpc">${cmpCard(cur,it,'Equipped','eq')}<i class="vs">VS</i>${cmpCard(it,cur,'New','nw')}</div>
   <p class="cpow">Power <b>${fmt(Math.round(p1))}</b>${d?`<span class="${d>0?'up':'down'}">${d>0?'▲ +':'▼ −'}${fmt(Math.abs(d))}</span>`:''}</p></div>
-  <div class="cfrow">${forgeBtn(it)}</div>
+  <div class="cfrow">${upBtn(it)}</div>
   <div class="gsbtns"><button class="btn gold" data-a="equip" data-id="${it.id}">Equip</button>
   <button class="btn lockb" data-a="lock" data-id="${it.id}" aria-pressed="${!!it.locked}" aria-label="${it.locked?'Unlock item':'Lock item'}">${lockSvg(it.locked,18)}</button>
   <button class="btn sbtn2" data-a="salv" data-id="${it.id}"${it.locked?' disabled':''}>Salvage<small><span class="g">+${fmt(salvageGold(it.ilvl,it.rar))} g</span><span class="d">+${fmt(salvageDust(it))} ${dustIcon(12)}</span></small></button></div>`;}
@@ -276,9 +271,9 @@ function masteryHtml(p){const m=S.mastery[p],on=p==='shield'?!twoHanded():S.equi
  return `<div class="mhead"><b class="mlv">${m.lvl}</b><div class="mprog"><div class="bar"><i data-mbar="${p}"></i></div>
    <div class="mmeta">${on?'':'Inactive · '}${next?'Next at '+next:'All unlocked'}</div></div>${any?`<button class="mreset" data-a="resetPicks" data-p="${p}">Reset</button>`:''}</div>
   <div class="scroll mtree n-${p}">${rows}</div>${card}`;}
-// Forge tab: a hub of three boxes (Upgrade, Evolve, Recalibrate; tapping the tab again comes back to it), then each screen with the bar
+// Forge (opened by an item's Upgrade button in Compare or the slot panel; ‹ Gear goes back), with the bar
 // Upgrade | Evolve | Recalibrate: the picked item with its Upgrade pips, "Rare → Epic" and its fodder, or "iL 40 → 70", and the button;
-// pick from what you wear or your bag (the weapon until you pick). Evolve: tap a fodder tile, then a bag item to swap it in.
+// the bag shows only on Evolve, for fodder. Evolve: tap a fodder tile, then a bag item to swap it in.
 const ftile=(it,on,cls='',a=`data-a="fsel" data-id="${it.id}"`)=>`<button class="tile${on?' fon':''}${cls}" style="--rc:${RAR[it.rar].c}" ${a} aria-label="${itemName(it)}${it.forge?' +'+it.forge:''}" aria-pressed="${on}">${tileIn(it,false)}</button>`;
 const rarName=r=>`<span style="color:${RAR[r].t}">${RAR[r].n}</span>`;
 function evoBtn(it,fod){const top=RAR.length-1;if(it.rar>=top)return `<button class="btn fbtn fgo max" disabled><span class="f1">${RAR[top].n} · max</span></button>`;
@@ -288,16 +283,11 @@ const coinIcon=(s=14)=>lineIcon('<circle cx="12" cy="12" r="9"/><path d="M12 8l4
 function recalBtn(it){if(!recalGap(it))return '<button class="btn fbtn fgo max" disabled><span class="f1">Calibrated</span></button>';
  const c=recalCost(it),pd=S.dust<c.d,pg=S.gold<c.g;
  return `<button class="btn fbtn fgo${pd||pg?' poor':''}" data-a="recal" data-id="${it.id}"${pd||pg?' disabled':''}><span class="f1">Recalibrate</span><span class="fcost"><span class="fc${pd?'':' ok'}">${fmt(c.d)} ${dustIcon(14)}</span><span class="fg${pg?' no':''}">${fmt(c.g)} ${coinIcon(14)}</span></span></button>`;}
-// Hub boxes: a line icon inside an orbit (planet ring and moon)
-const orbitIcon=inner=>`<svg class="hi" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><ellipse cx="40" cy="40" rx="37" ry="14" transform="rotate(-24 40 40)" opacity=".45"/><circle cx="72" cy="27" r="3" fill="currentColor" stroke="none"/><circle cx="40" cy="40" r="22" opacity=".3"/>${inner}</svg>`;
-const HUB=[['forge','Upgrade','','<path d="M30 46l10-10 10 10M30 36l10-10 10 10"/><path d="M30 54h20"/>'],
- ['evolve','Evolve','ev','<path d="M40 24l12 12-12 20-12-20z"/><path d="M28 36h24M40 24v32" opacity=".55"/>'],
- ['recal','Recalibrate','rc','<path d="M52 36a12 12 0 0 0-22-4M28 44a12 12 0 0 0 22 4"/><path d="M30 26v6h6M50 54v-6h-6"/><circle cx="40" cy="40" r="2.5" fill="currentColor" stroke="none"/>']];
-const hubHtml=()=>`<div class="hub"><svg class="orb" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke-width=".25" aria-hidden="true"><ellipse cx="50" cy="52" rx="62" ry="30" class="o1"/><ellipse cx="50" cy="52" rx="48" ry="44" class="o2"/></svg>`
- +HUB.map(([k,n,c,ic])=>`<button class="hbox${c?' '+c:''}" data-a="fmode" data-k="${k}">${orbitIcon(ic)}<b>${n}</b></button>`).join('')+'</div>';
-function forgeHtml(){if(!['forge','evolve','recal'].includes(R.fmode))return hubHtml();
- const it=findItem(R.fsel)||S.equip.weapon,f=it.forge||0,worn=SLOTS.map(s=>S.equip[s.id]).filter(Boolean),evo=R.fmode==='evolve',rc=R.fmode==='recal';
- const seg=`<div class="seg">${HUB.map(([k,n])=>`<button${R.fmode===k?' class="on"':''} data-a="fmode" data-k="${k}">${n}</button>`).join('')}</div>`;
+// The Forge's three ways to improve the picked item
+const HUB=[['forge','Upgrade'],['evolve','Evolve'],['recal','Recalibrate']];
+function forgeHtml(){if(!['forge','evolve','recal'].includes(R.fmode))R.fmode='forge';
+ const it=findItem(R.fsel)||S.equip.weapon,f=it.forge||0,evo=R.fmode==='evolve',rc=R.fmode==='recal';
+ const seg=`<button class="chip back" data-a="toGear"><span>‹ Gear</span></button><div class="seg">${HUB.map(([k,n])=>`<button${R.fmode===k?' class="on"':''} data-a="fmode" data-k="${k}">${n}</button>`).join('')}</div>`;
  const sl=SLOT[it.slot],[,mv,mf]=STAT_ROW[sl.main],[,sv,sf]=STAT_ROW[sl.sub],rn=rc?recalTo(it):null,nx=rc?mv(rn):evo?evoNext(it):forgeNext(it);
  const tag=(a,b,fm,c='')=>b==null||fm(b-a)===fm(0)?'':`<span class="fgain${c}">▲ ${fm(b-a)}</span>`,gain=tag(mv(it),nx,mf);
  let card=mainHtml(it).replace('</small>','</small>'+gain);
@@ -313,8 +303,7 @@ function forgeHtml(){if(!['forge','evolve','recal'].includes(R.fmode))return hub
   ${rc?ilRow:evo?`<div class="eva">${it.rar<RAR.length-1?`${rarName(it.rar)}<span class="ar">→</span>${rarName(it.rar+1)}`:rarName(it.rar)}${evoLine(it)?'<span class="fgain ln">+1 line</span>':''}</div>`
    :`<div class="fpips" role="img" aria-label="Upgrade level ${f} of ${FORGE.max}">${Array.from({length:FORGE.max},(_,i)=>`<i${i<f?' class="on"':''}></i>`).join('')}</div>`}</div></div>
  ${fodRow}${rc?recalBtn(it):evo?evoBtn(it,fod):forgeBtn(it,'fgo')}
- <p class="sgrp">Equipped</p><div class="frow grp">${worn.map(x=>ftile(x,x.id===it.id)).join('')}</div>
- <p class="sgrp">Bag</p><div class="fgrid">${S.inv.map(bagTile).join('')}</div></div>`;}
+ ${evo?`<p class="sgrp">Bag</p><div class="fgrid">${S.inv.map(bagTile).join('')}</div>`:''}</div>`;}
 function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const P=$('panel'),st=stats(),scEl=()=>P.querySelector(GEARW_MQ.matches&&tab==='gear'&&!R.salv&&R.gearView!=='stats'?'.gbag':'.scroll'),old=scEl();
  R.scrollPos=R.scrollPos||{};if(old&&R.panelKey)R.scrollPos[R.panelKey]=old.scrollTop;// keep each list's scroll position across redraws
  const sub=subOf(tab);let html='';
@@ -368,7 +357,7 @@ function updateHud(){const st=stats(),h=R.hero;placeTopToasts();$('update').hidd
   const en=enrageOf(bs?R.bossEnr:R.champEnr);$('bosstime').textContent=en?`Rage ×${trim1(1+ENRAGE.step*en)}`:`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;$('bosstime').classList.toggle('urgent',left<urgentAt());}
  if(bs)$('sttxt').textContent=i>S.best?'First kill: full loot':`Full loot left: ${Math.max(0,BOSS_DAILY-bossUsed(i))}`;
  else{const p=Math.min(1,R.threat/STAGE_THREAT+1e-9)*100;$('stbar').style.width=p+'%';$('sttxt').textContent=Math.floor(p)+'%';}
- updateStrip(st,bs||cs);$('hpbar').style.width=R.hpShow*100+'%';$('hptrail').style.width=R.hpTrail*100+'%';$('hpwrap').classList.toggle('low',h.hp/st.hp<0.3);$('hptxt').textContent=`${fmt(Math.max(0,h.hp))} / ${fmt(st.hp)} HP`;
+ $('hpbar').style.width=R.hpShow*100+'%';$('hptrail').style.width=R.hpTrail*100+'%';$('hpwrap').classList.toggle('low',h.hp/st.hp<0.3);$('hptxt').textContent=`${fmt(Math.max(0,h.hp))} / ${fmt(st.hp)} HP`;
  if($('push').classList.contains('on')!==S.autoPush){const b=$('push'),t=S.autoPush?'Auto-push: on':'Auto-push: off (farming this stage)';// the stage panel's toggle: cyan on, dim off
   b.classList.toggle('on',S.autoPush);b.setAttribute('aria-pressed',String(S.autoPush));b.setAttribute('aria-label',t);b.title=t;}
  if($('testb').hidden===!!S.test)$('testb').hidden=!S.test;
