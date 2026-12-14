@@ -343,20 +343,20 @@ The highest a percentage stat can go. Only the first four exist in the game so f
 
 ## Bag
 
-Starts with 30 slots. Each row adds 5, up to 10 rows. Row cost: 2,000 × 4^(rows bought).
+Starts with 30 slots. Each row adds 6, up to 10 rows. Row cost: 2,000 × 4^(rows bought).
 
 | Row | Cost | Slots after |
 |---|---|---|
-| 1 | 2,000 | 35 |
-| 2 | 8,000 | 40 |
-| 3 | 32,000 | 45 |
-| 4 | 128,000 | 50 |
-| 5 | 512,000 | 55 |
-| 6 | 2,048,000 | 60 |
-| 7 | 8,192,000 | 65 |
-| 8 | 32,768,000 | 70 |
-| 9 | 131,072,000 | 75 |
-| 10 | 524,288,000 | 80 |
+| 1 | 2,000 | 36 |
+| 2 | 8,000 | 42 |
+| 3 | 32,000 | 48 |
+| 4 | 128,000 | 54 |
+| 5 | 512,000 | 60 |
+| 6 | 2,048,000 | 66 |
+| 7 | 8,192,000 | 72 |
+| 8 | 32,768,000 | 78 |
+| 9 | 131,072,000 | 84 |
+| 10 | 524,288,000 | 90 |
 
 ## Drops
 

@@ -5,7 +5,7 @@
 // The arena is a portrait world of ARENA_W x ARENA_H units, scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.13';
+const GAME_NAME='Space IDLE', VERSION='0.5.13.1';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=380, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -37,7 +37,7 @@ const threatOf=e=>ENEMY_ROLES[e.role].hp*(e.elite?eliteMult(stageIdx()):1);// gr
 const CHAMPION={hp:12,dmg:1.2,atk:1.6,spd:24,size:1.3,time:20,gold:12,xp:12,sprite:'brute',banner:1.2};// banner = seconds before it walks in
 const championStage=i=>i%STAGES_PER_CHAPTER===4;
 // Bag: starts at base slots; buy one grid row (+row slots) at a time, up to maxRows. Next row costs c0 * g^(rows bought).
-const BAG={base:30,row:5,maxRows:10,c0:2000,g:4};
+const BAG={base:30,row:6,maxRows:10,c0:2000,g:4};
 const invCap=()=>BAG.base+BAG.row*S.bagRows, bagCost=()=>BAG.c0*BAG.g**S.bagRows;
 const OFFLINE_CAP_S=24*3600, OFFLINE_EFF=0.65, OFFLINE_MAX_TPS=0.15;// TPS: threat (grunts' worth of enemies) per second
 const BOSS_TIME_S=60;// after this many seconds of game time the boss enrages (ENRAGE)
@@ -422,6 +422,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.13.1',["Each bag upgrade adds 6 slots, one full row (rows you already bought count as 6 too)","The bag buy tile just shows +6 and its cost","The NEW tag sits in the top corner, so the item level stays readable"]],
  ['0.5.13',["Mastery is now a star chart: each weapon's path is a constellation over its own nebula","Milestones are stars that light up as your mastery grows","Picks are round orbs with their names, so you can see your build at a glance","The pick card is smaller; Reset is a link at the top"]],
  ['0.5.12',["Talents have a new look: each branch has its colour (Fury orange, Aegis cyan, Fortune gold)","Every talent has an icon; effect talents and capstones get bigger cards","A line down the side fills up as you spend points in a branch","A small gold + shows where your points can go"]],
  ['0.5.11.3',["Calmer Training: one Train button per stat, with a ×1 / Max switch on top (saved)","Your total bonus is the big number on each card"]],

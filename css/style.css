@@ -231,7 +231,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .baghead .chip.sort{margin-left:0}
 .btn.salvb{padding:0 12px;font-size:13px;--fill:none;--edge-c:var(--edge-dim);color:var(--dim)}
 .tile.buyt{--rc:var(--off-ink);--ew:1px;--edge-c:var(--edge-dim);--fill:none;color:var(--dim);font:700 12px/1.15 var(--f-title);text-transform:uppercase;letter-spacing:.03em;padding:4px;text-align:center}
-.tile.buyt .cc{color:var(--off-ink)}.tile.buyt.afford{--edge-c:var(--gold)}.tile.buyt.afford .cc{color:var(--gold)}/* quiet; gold only when you can buy */
+.tile.buyt .cc{color:var(--off-ink)}.tile.buyt.afford{--edge-c:var(--gold)}.tile.buyt.afford .cc,.tile.buyt.afford .ch{color:var(--gold)}/* quiet; gold only when you can buy */
 /* short phones: a tighter doll, so the bag keeps at least one row of tiles */
 @media (max-height:740px){.panel{gap:6px}.dslot .tile{width:50px;height:50px}.doll{grid-template-columns:54px minmax(0,1fr) 54px}.dcol{gap:4px}}
 .gtop{flex:none;display:flex}.btn.back{display:flex;align-items:center;gap:4px;padding:0 12px 0 6px;font-size:14px}
@@ -255,7 +255,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .tile{aspect-ratio:1;min-height:44px;padding:0;--cut:7px;--ew:1px;--edge-c:linear-gradient(180deg,color-mix(in srgb,var(--rc) 65%,transparent),color-mix(in srgb,var(--rc) 15%,transparent));
  --fill:radial-gradient(circle,color-mix(in srgb,var(--rc) 20%,transparent),transparent 70%),var(--tile-bg);color:var(--rc);display:grid;place-items:center}
 .tile.big{width:64px;height:64px}
-.tnew,.teq{position:absolute;bottom:3px;right:4px;background:var(--gold);color:var(--ink-dark);font-size:12px;font-weight:700;letter-spacing:.03em;line-height:14px;border-radius:3px;padding:0 4px;box-shadow:0 0 0 2px var(--panel-solid);z-index:1}
+.teq{position:absolute;bottom:3px;right:4px;background:var(--gold);color:var(--ink-dark);font-size:12px;font-weight:700;letter-spacing:.03em;line-height:14px;border-radius:3px;padding:0 4px;box-shadow:0 0 0 2px var(--panel-solid);z-index:1}
+.tnew{position:absolute;top:3px;right:4px;background:var(--gold);color:var(--ink-dark);font-size:12px;font-weight:700;letter-spacing:.03em;line-height:14px;border-radius:3px;padding:0 4px;box-shadow:0 0 0 2px var(--panel-solid);z-index:1}
 .teq{background:var(--accent)}
 .tile.sel{--edge-c:var(--blood);--fill:linear-gradient(var(--sel-bg),var(--sel-bg)),var(--tile-bg)}
 .tile:disabled{opacity:.35;cursor:default}
@@ -583,7 +584,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .btn.cost{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
 .btn.cost .ch{font:700 15px var(--f-title);text-transform:uppercase;letter-spacing:.05em}.btn.cost .cc{font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;opacity:.9}
 .btn.tbuy.brk .ch{font-size:12px}
-.tile.buyt .ch{display:block}.tile.buyt .cc{display:block;font-size:12px;margin-top:2px;text-transform:none}
+.tile.buyt .ch{display:block;font-size:20px;line-height:1}.tile.buyt .cc{display:block;font-size:12px;margin-top:2px;text-transform:none}
 .fbtn .fcost{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
 /* v0.5.11 Collection */
 .gbtns .btn{min-width:0;padding:0 6px;white-space:nowrap;font-size:14px;letter-spacing:.02em;gap:5px}.gbtns .btn{position:relative}.gbtns .btn .dot{position:absolute;top:6px;right:7px;margin:0}

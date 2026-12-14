@@ -72,7 +72,7 @@ const handText=it=>WEP[it.kind]?(WEP[it.kind].twoHand?'Two-handed':'One-handed')
 // dark fill with a soft rarity glow. Marks: item level bottom left, ▲ upgrade top left, NEW bottom right, padlock.
 // A gold ★ (top right, left of the padlock) when one of its lines is a top roll.
 const hasStar=it=>(it.lines||[]).some(l=>l.roll>=STAR_ROLL);
-const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.fresh?'<span class="tnew">NEW</span>':it.forge?`<span class="tfg">+${it.forge}</span>`:''}`;
+const tileIn=(it,up,s=32)=>`${icon(it.kind,s)}<span class="til">iL ${it.ilvl}</span>${up?'<span class="tup">▲</span>':''}${it.fresh?'<span class="tnew">NEW</span>':it.locked?`<span class="tlk">${lockSvg(true)}</span>`:''}${it.forge?`<span class="tfg">+${it.forge}</span>`:''}`;
 const tileBox=(it,cls='',s=32)=>`<span class="tile ${cls}" style="--rc:${RAR[it.rar].c}" aria-hidden="true">${tileIn(it,false,s)}</span>`;
 // A bag tile: tap opens Compare (in salvage mode: select it)
 function tile(it,salv){const up=isUpgrade(it),sel=salv&&R.salv.has(it.id),off=salv&&it.locked;
@@ -326,7 +326,7 @@ function renderPanel(){renderGs();if(!panelShown()){isDirty=false;return;}const 
  else{const salv=!!R.salv,chip=(on,a,k,t,lab='')=>`<button class="chip${on?' on':''}" data-a="${a}" data-k="${k}"${lab?` aria-label="${lab}"`:''}><span>${t}</span></button>`;
   // the bag: Sort & filter (saved), the buy-slots tile last
   const shown=S.inv.filter(it=>S.bagRar[it.rar]&&(S.bagSlot==='all'||it.slot===S.bagSlot)),inv=salv?S.inv:sortItems(shown),hid=S.inv.length-inv.length;
-  const buy=!salv&&S.bagRows<BAG.maxRows?`<button class="tile buyt" data-a="buyBag" data-cost="${bagCost()}" data-label="${bagLabel()}" aria-label="Buy ${BAG.row} bag slots">${costIn('+'+BAG.row+' slots',bagLabel())}</button>`:'';
+  const buy=!salv&&S.bagRows<BAG.maxRows?`<button class="tile buyt" data-a="buyBag" data-cost="${bagCost()}" data-label="${bagLabel()}" aria-label="Buy ${BAG.row} bag slots">${costIn('+'+BAG.row,bagLabel())}</button>`:'';
   const grid=inv.length||buy?`<div class="grid">${inv.map(it=>tile(it,salv)).join('')}${buy}</div>`:'';
   const empty=S.inv.length?'':'<p class="small">Bag is empty</p>';
   if(salv){const {list,gold,dust}=salvPicked(),n=list.length;

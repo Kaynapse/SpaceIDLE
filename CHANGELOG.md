@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.13.1 (2026-12-14)
+
+- **Tuning:** Each bag upgrade adds 6 slots instead of 5, one full row on a phone. Rows already bought count as 6 too (max 90 slots, was 80). Price unchanged.
+- **Design:** The bag buy tile shows only a big "+6" with its cost below.
+- **Fix:** The NEW tag moved to the tile's top-right corner, so it no longer covers the item level. The lock shows there once NEW clears.
+
 ## v0.5.13 (2026-12-13)
 
 - **Design:** Mastery star chart. Each path is drawn over its own nebula (Hammer orange and violet, Greatsword blue, Shield green); milestones are stars on a centre line that lights up in the path colour, part of the way toward the next star.

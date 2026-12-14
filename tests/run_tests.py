@@ -1332,9 +1332,9 @@ async def test_bag_expand(browser):
     await page.click('[data-a=buyBag]')
     await page.wait_for_timeout(150)
     a = await page.evaluate("({gold:S.gold,rows:S.bagRows,cap:invCap(),bar:document.querySelector('.baghead .bagn').innerText,buy:document.querySelector('.grid .buyt').innerText,toast:document.getElementById('toasts').textContent})")
-    bought = (r['cap'] == 30 and r['cost'] == 2000 and a['gold'] == 8000 and a['rows'] == 1 and a['cap'] == 35
-              and a['bar'] == 'BAG 9 / 35' and a['buy'] == '+5 SLOTS\n8K g' and 'Bag expanded to 35 slots' in a['toast'])
-    check('bag: buying takes the exact cost and adds 5 slots; next row costs 4x',
+    bought = (r['cap'] == 30 and r['cost'] == 2000 and a['gold'] == 8000 and a['rows'] == 1 and a['cap'] == 36
+              and a['bar'] == 'BAG 9 / 36' and a['buy'] == '+6\n8K g' and 'Bag expanded to 36 slots' in a['toast'])
+    check('bag: buying takes the exact cost and adds 6 slots (one phone row); next row costs 4x',
           bought and r['costs'][-1] == 2000 * 4 ** 9, dict(r=r, a=a))
     # Gear badge: upgrades win (green count); with none, a gold ▲ while a row is affordable; hidden when it isn't
     bd = "({t:gbadge.textContent,on:!gbadge.hidden,gold:gbadge.classList.contains('goldb'),green:gbadge.classList.contains('okb')})"
@@ -1357,15 +1357,15 @@ async def test_bag_expand(browser):
     await page.wait_for_timeout(150)
     mx = await page.evaluate("({btn:!!document.querySelector('[data-a=buyBag]'),bar:document.querySelector('.baghead .bagn').innerText,cap:invCap()})")
     past = await page.evaluate("const e=document.createElement('b');e.dataset.a='buyBag';onAction(e);({gold:S.gold,rows:S.bagRows})")
-    check("bag: can't buy without the gold or past 80 slots", dis and poor == {'gold': 7999, 'rows': 1} and not mx['btn']
-          and mx['bar'] == 'BAG 8 / 80' and mx['cap'] == 80 and past == {'gold': 1e12, 'rows': 10}, dict(dis=dis, poor=poor, mx=mx, past=past))
-    # Full bag at the new size: the 36th non-Epic drop is salvaged, the 35th fits; full count turns red
-    f = await page.evaluate('''()=>{S.bagRows=1;S.autoSalvR=[false,false,false,false];S.inv=[];for(let k=0;k<34;k++)S.inv.push(makeItem('blunt',1,0));
+    check("bag: can't buy without the gold or past 90 slots", dis and poor == {'gold': 7999, 'rows': 1} and not mx['btn']
+          and mx['bar'] == 'BAG 8 / 90' and mx['cap'] == 90 and past == {'gold': 1e12, 'rows': 10}, dict(dis=dis, poor=poor, mx=mx, past=past))
+    # Full bag at the new size: the 37th non-Epic drop is salvaged, the 36th fits; full count turns red
+    f = await page.evaluate('''()=>{S.bagRows=1;S.autoSalvR=[false,false,false,false];S.inv=[];for(let k=0;k<35;k++)S.inv.push(makeItem('blunt',1,0));
       const a=giveItem(makeItem('blunt',1,1)),g=S.gold,b=giveItem(makeItem('blunt',1,1));dirty();return {a,b,n:S.inv.length,paid:S.gold>g};}''')
     await page.wait_for_timeout(150)
     red = await page.is_visible('.baghead .bagn.full')
     check('bag: full-bag auto-salvage uses the bought size; a full count shows red',
-          f == {'a': True, 'b': False, 'n': 35, 'paid': True} and red, dict(f=f, red=red))
+          f == {'a': True, 'b': False, 'n': 36, 'paid': True} and red, dict(f=f, red=red))
     check('bag: no page errors', not errors, errors)
     await page.context.close()
 
@@ -1452,7 +1452,7 @@ async def test_cleanup1(browser):
       const one=id=>tiles.find(t=>t.dataset.id===id);const r=one('R1'),up=one('UP'),lk=one('LOCK');
       return {pal:RAR.map(r=>[r.c,r.t]),bg:cs(r).getPropertyValue('--fill').trim(),border:cs(r).getPropertyValue('--edge-c').trim(),strip:!!q(r,'.tstrip'),icon:cs(r).color,
         il:cs(q(r,'.til')).color,upPos:[cs(q(up,'.tup')).left,cs(q(up,'.tup')).top,cs(q(up,'.tup')).color],ilPos:[cs(q(r,'.til')).left,cs(q(r,'.til')).bottom],lock:cs(q(lk,'.tlk')).color,
-        nw:!!q(r,'.tnew'),nwText:q(r,'.tnew')&&q(r,'.tnew').textContent,nwBR:q(r,'.tnew')&&(p=>{const b=r.getBoundingClientRect();return p.right>=b.right-12&&p.bottom>=b.bottom-12})(q(r,'.tnew').getBoundingClientRect()),
+        nw:!!q(r,'.tnew'),nwText:q(r,'.tnew')&&q(r,'.tnew').textContent,nwBR:q(r,'.tnew')&&(p=>{const b=r.getBoundingClientRect();return p.right>=b.right-12&&p.top<=b.top+12})(q(r,'.tnew').getBoundingClientRect()),
         others:tiles.filter(t=>t!==r&&q(t,'.tnew')).length};}""")
     T = await tok(page, 'ink', 'ok')
     rgb = lambda h: 'rgb(%d, %d, %d)' % tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
@@ -1461,7 +1461,7 @@ async def test_cleanup1(browser):
     check('reskin: tiles with a rarity edge (65% fading to 15%) and a radial rarity glow, no bottom strip; light "iL n" bottom-left and padlock, green ▲ top-left (v0.5.0 mockup)',
           t['bg'].startswith('radial-gradient(circle,color-mix(in srgb,#3d8fe0 20%') and t['border'].startswith('linear-gradient(180deg,color-mix(in srgb,#3d8fe0 65%,transparent),color-mix(in srgb,#3d8fe0 15%') and not t['strip'] and t['icon'] == rgb('#3d8fe0')
           and t['il'] == T['ink'] and t['upPos'][:2] == ['5px', '3px'] and t['ilPos'] == ['5px', '3px'] and t['upPos'][2] == T['ok'] and t['lock'] == T['ink'], (t, T))
-    check('cleanup: a gold NEW pill in the bottom-right corner of an unseen tile, only there', t['nw'] and t['nwText'] == 'NEW' and t['nwBR'] and t['others'] == 0, t)
+    check('cleanup: a gold NEW pill in the top-right corner of an unseen tile (iL stays visible), only there', t['nw'] and t['nwText'] == 'NEW' and t['nwBR'] and t['others'] == 0, t)
     await card(page, 'R1')
     c = await page.evaluate("""()=>{const x=document.querySelector('#gsbox .gsh .xbtn[data-a=gsClose]').getBoundingClientRect(),b=document.getElementById('gsbox').getBoundingClientRect();
       return {name:getComputedStyle(document.querySelector('#gsbox .ccard.nw b')).color,xr:x.right,cr:b.right,xh:x.height}}""")
