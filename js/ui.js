@@ -394,6 +394,7 @@ function updateHud(){const st=stats(),h=R.hero;skillHud();const now=performance.
  if(bs)$('sttxt').textContent=i>S.best?`First kill: ${worldBossAt(S.chapter)?DARK_MATTER.world:DARK_MATTER.boss} Dark Matter`:dmCounts()?`Dark Matter ${S.dmMeter} / ${DARK_MATTER.meter}`:'';
  else{const p=Math.min(1,R.threat/STAGE_THREAT+1e-9)*100;$('stbar').style.width=p+'%';$('sttxt').textContent=A?anomClock(A.t):Math.floor(p)+'%';}
  if($('anleave').hidden===!!A){$('anleave').hidden=!A;$('push').hidden=!!A;$('stagerow').classList.toggle('anom',!!A);}
+ $('sttxt').classList.toggle('warn',!!A&&anomCut(A.t)-A.t<=ANOMALY.warnS);// a star's time is about to run out
  $('hpbar').style.width=R.hpShow*100+'%';$('hptrail').style.width=R.hpTrail*100+'%';$('hpwrap').classList.toggle('low',h.hp/st.hp<0.3);$('hptxt').textContent=`${fmt(Math.max(0,h.hp))} / ${fmt(st.hp)} HP`;
  if($('push').classList.contains('on')!==S.autoPush){const b=$('push'),t=S.autoPush?'Auto-push: on':'Auto-push: off (farming this stage)';// the stage panel's toggle: cyan on, dim off
   b.classList.toggle('on',S.autoPush);b.setAttribute('aria-pressed',String(S.autoPush));b.setAttribute('aria-label',t);b.title=t;}

@@ -112,7 +112,7 @@ function draw(){const c=cx,h=R.hero,V=VIEW,now=performance.now(),ch=S.chapter;
  if(nx){const x=ax>0?0:bw-nx;c.drawImage(bg,x,0,nx,bh,x*s,0,nx*s,bh*s);}
  if(ny){const y=ay>0?0:bh-ny;c.drawImage(bg,0,y,bw,ny,0,y*s,bw*s,ny*s);}
  const dim=introDim();if(dim>0){c.fillStyle='#000';c.globalAlpha=dim;c.fillRect(0,0,cv.width,cv.height);c.globalAlpha=1;}
- if(R.anom){c.fillStyle=ANOMALY.tint;c.globalAlpha=ANOMALY.tintA;c.fillRect(0,0,cv.width,cv.height);c.globalAlpha=1;}// an anomaly darkens the place it happens in
+ {const ta=anomTint();if(ta>0){c.fillStyle=ANOMALY.tint;c.globalAlpha=ta;c.fillRect(0,0,cv.width,cv.height);c.globalAlpha=1;}}// an anomaly darkens the place it happens in
  worldView();drawAnomGround(c,now);
  const E=R.enemies.filter(e=>!e.dead),all=[...E.map(e=>({e,ch})),...R.dying].sort((p,q)=>feetY(p.e)-feetY(q.e));
  for(const e of E)if(bossLike(e))drawAura(c,e,auraCol(e,ch),e.boss?introAura():1);

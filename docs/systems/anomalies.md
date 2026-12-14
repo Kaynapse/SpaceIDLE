@@ -12,9 +12,12 @@ The end-game side content. A run plays out from your build and ends with a reada
 - **Twists:** Gravity Well (enemies are pulled to the centre), Meteor Shower (meteors land near the hero after a shadow warning and hit everyone).
 - **Imprints (rank I):** the first 2-star clear of a twist gives its Imprint. They sit in the skill slots on Hero › Skills (Mastery 10 / 20 / 30) and work in every fight. Drag: the slash carries enemies along, the Hammer's crater pulls them in. Impact: a meteor where the slash ends, two around the Hammer's crater.
 
+- **Result (v0.5.21):** stars pop in, the time counts up, a hint says how much faster the next star needs, and bars show the run's top 4 damage sources. No score.
+- **Run cues:** the clock turns amber 10 s before a star is lost; a ring and a sound mark a new wave; wells pull in specks, meteors leave a mark, Drag leaves a trail.
+
 ## Next
 
-- Result screen: score, damage bars per source, next-star hint. A rift on the Map.
+- A rift on the Map that opens the scan.
 - Twists: Solar Flare, Eclipse, then Low Gravity, Pulsar, Alien Hive, Event Horizon. Boss twists: split, binary, skill-only shield, grows.
 - Imprint ranks II (Depth 10) and III (Depth 25); 2 twists per run from Depth 10, 3 from Depth 25.
 - Danger levels, entering below your Depth, gear rewards: not decided.

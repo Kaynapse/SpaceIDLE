@@ -5,13 +5,13 @@
 // The fight happens on the ground only: from a little below the horizon to the bottom edge. The hero starts each stage in the middle of it.
 const GROUND_TOP=ARENA_GROUND.horizon+ARENA_GROUND.gap, GROUND_MID=(GROUND_TOP+ARENA_H)/2;
 const R={skills:[],skillCd:0,hpShow:1,hpTrail:1,hurtT:0,hero:{x:ARENA_W/2,y:GROUND_MID,hp:1,atkCd:0,target:null,retarget:0,attacks:0,hits:0,blocks:0,fortT:0,immune:0,swing:0,face:0,moving:false,hitT:0,hitCd:0,focusOn:null,focusT:0},
- anom:null,meteors:[],pulls:[],enemies:[],dying:[],fx:[],loot:[],flash:0,threat:0,spawnT:0,queue:[],pending:null,bossSpawned:false,clear:false,death:false,newCh:0,dmgBy:{},dmgBase:0,
+ anom:null,meteors:[],pulls:[],scorch:[],enemies:[],dying:[],fx:[],loot:[],flash:0,threat:0,spawnT:0,queue:[],pending:null,bossSpawned:false,clear:false,death:false,newCh:0,dmgBy:{},dmgBase:0,
  tally:{champ:0,champWin:0,champFail:0,elites:0}};// tally: champion attempts, wins and fails (deaths) and elites killed since the page opened (for the balance bot)
 // Bosses, elites and champions count as bosses for Giant Slayer, Executioner and the kill-based picks
 const bossLike=e=>!!(e.boss||e.elite||e.champ);
 // How long stuns last on it: bosses fully, elites and champions at most ELITE.stunMul, others by role
 const stunMulOf=e=>e.boss?1:Math.min(roleOf(e).stunMul??1,e.elite?ELITE.stunMul:1);
-function resetStage(){R.skills=[];R.meteors=[];R.pulls=[];R.mom=0;R.momT=0;R.rage=0;R.rageT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.bossSpawned=false;R.bossT=BOSS_TIME_S;R.bossEnr=R.champEnr=null;R.barrier=null;R.charge=0;R.cracks=[];R.reb=0;R.rebT=0;R.lastStand=false;R.stageT=0;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
+function resetStage(){R.skills=[];R.meteors=[];R.pulls=[];R.scorch=[];R.mom=0;R.momT=0;R.rage=0;R.rageT=0;R.frenzy=0;R.bossHitT=0;R.enemies=[];R.threat=0;R.spawnT=0.6;R.eventT=null;R.queue=[];R.pending=null;R.column=R.elitePack=false;R.champ=null;R.bossSpawned=false;R.bossT=BOSS_TIME_S;R.bossEnr=R.champEnr=null;R.barrier=null;R.charge=0;R.cracks=[];R.reb=0;R.rebT=0;R.lastStand=false;R.stageT=0;R.hero.target=null;R.hero.x=ARENA_W/2;R.hero.y=GROUND_MID;
  R.hold=R.clear=R.death=false;if(R.intro)endIntro();// a stage end still waiting, or a boss's entrance, is dropped
  R.hero.hp=stats().hp;R.hpShow=R.hpTrail=1;}// every stage starts at full HP
 // The furthest stage you can go to: the one after your best, or any stage on the map in test mode

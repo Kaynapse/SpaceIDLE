@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.20';
+const GAME_NAME='Space IDLE', VERSION='0.5.21';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -25,7 +25,12 @@ const DARK_MATTER={boss:1,world:3,meter:5,champ:0.05,back:1,col:'#9a5bff'};
 // twists: well (pull px/s on enemies within r of the arena's centre), meteor (every s one lands after warn s within spread px of the hero, radius r:
 // hero takes `hero` enemy hits, enemies lose `foe` of their HP, bosses, elites and champions `big`). imp = the Imprint its first 2-star clear gives.
 // imprints: what each adds to the Greatsword's skill (slash) and the Hammer's (hammer).
+// Polish (v0.5.21): fade s = the tint coming and going; starGap s between the result's stars; count s = its time counting up; warnS = the clock turns
+// amber this long before a star's time runs out; waveR = the ring at a new wave; dust = specks spiralling into a well (crater: half), one turn in dustS s;
+// scorch s = how long a meteor's mark stays; bars = damage sources on the result, grouped by src (name: hit() sources).
 const ANOMALY={waves:3,stars:[150,105],limit:240,cards:3,banner:1.6,tint:'#1a0b33',tintA:0.3,dark:'#05020c',shadow:'#0008',
+ fade:0.5,starGap:0.25,count:0.6,warnS:10,waveR:70,dust:12,dustS:2.2,scorch:2,bars:4,
+ src:{Attacks:['main'],Skill:['skill'],Imprints:['imprint'],Mastery:['cleave','whirl','quake','shockwave','bulwark','thorns','bleed'],Talents:['combo','arc','overcharge','aftershock','echo'],Meteors:['twist']},
  twists:{well:{n:'Gravity Well',d:'Enemies are pulled together',imp:'drag',r:130,pull:45,col:'#9a5bff'},
   meteor:{n:'Meteor Shower',d:'Meteors hit everyone',imp:'impact',every:4,warn:1.5,r:40,spread:60,hero:2,foe:0.2,big:0.05,streak:0.3,col:'#f0c46a',rock:'#ffe2b0'}},
  imprints:{drag:{n:'Drag',slash:{d:'Flying Slash carries enemies along with it.',px:60},hammer:{d:'The crater pulls enemies in for 2 s.',r:90,dur:2,pull:60}},
@@ -447,6 +452,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.21',["Anomaly results: stars pop in one by one and the time counts up","The result shows where your damage came from and how much faster the next star needs","The run clock turns amber 10 seconds before a star is lost","Gravity Wells pull in drifting specks, meteors leave a mark, Drag leaves a trail","The arena darkens smoothly when a run starts and clears when it ends"]],
  ['0.5.20',["Anomalies are open: spend 1 Dark Matter on a short run with a twist","Pick an anomaly on the scan, then fight 3 waves and a champion","Two twists: Gravity Well pulls enemies together, Meteor Shower hits everyone","Clear it fast for 2 or 3 stars: you go one Depth deeper and get the Dark Matter back","Each twist gives an Imprint that changes your skill. It goes into the slots on Hero › Skills","A run pays no gold or items, and losing one costs only the Dark Matter"]],
  ['0.5.19',["New resource: Dark Matter. It will open anomalies in the next update","The first kill of a boss gives 1 Dark Matter, a World boss 3","Beating a boss again drops no items now: every 5 kills give 1 Dark Matter instead","Champions have a small chance to drop Dark Matter","The daily boss loot limit is gone","Bosses you already beat have paid out their Dark Matter"]],
  ['0.5.18.2',["Hold the skill button to see what your skill does; a quick tap still fires it"]],

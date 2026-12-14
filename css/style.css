@@ -661,3 +661,10 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 #anleave[hidden],#push[hidden]{display:none}#anleave{opacity:1;color:var(--ink)}
 .skslots:has(.on){grid-template-columns:minmax(0,1fr)}
 .skslot.on{flex-direction:row;text-align:left;gap:10px;padding:10px 12px;color:var(--ink);--edge-c:var(--gold)}.skslot.on b{font:700 15px/1.15 var(--f-title)}
+/* v0.5.21: the result's star pop, hint and damage bars; the run clock's warning */
+.anstars i.on{animation:starpop .3s both;animation-delay:calc(var(--n)*var(--gap))}.anstars.calm i.on{animation:none}
+@keyframes starpop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:none;opacity:1}}
+.anhint2{margin:2px 0 0;text-align:center}
+.anbars{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;align-items:center;gap:6px 10px;margin-top:12px;font-size:13px;font-weight:600;color:var(--dim)}
+.anbars i{height:6px;background:var(--hair)}.anbars b{display:block;height:100%;background:var(--accent)}.anbars span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.sttxt.warn{color:var(--amber)}

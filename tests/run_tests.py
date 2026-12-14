@@ -4438,7 +4438,38 @@ async def test_anomaly(browser):
     await page.context.close()
 
 
-TESTS = (test_boot_and_fight, test_anomaly, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
+async def test_anomaly_result(browser):
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""async()=>{update=()=>{};const o={},A=ANOMALY,near=(a,b)=>Math.abs(a-b)<1e-6,q=s=>document.querySelector('#mcard '+s);
+      S.best=33;setIdx(20);S.dm=5;S.anom.scan=['well','meteor'];R.dmgBy={main:1000,skill:500};anomEnter(0);
+      o.tint=[anomTint(),(R.anom.t=A.fade/2,near(anomTint(),A.tintA/2)),(R.anom.t=5,anomTint()===A.tintA)];
+      R.live=true;const fx0=R.fx.length;R.threat=STAGE_THREAT-0.5;spawnEnemy(false,100,200,'grunt');let e=R.enemies.at(-1);hit(e,e.hp+1,{});R.live=false;
+      o.wave=[R.anom.wave,R.fx.filter(f=>f.k==='r'&&f.r===A.waveR).length];
+      R.anom.dmg0={...R.dmgBy};R.dmgBy.main+=600;R.dmgBy.skill+=300;R.dmgBy.imprint=60;R.dmgBy.cleave=30;R.dmgBy.arc=10;R.dmgBy.twist=5;
+      updateHud();const tx=document.getElementById('sttxt');R.anom.t=A.stars[1]-A.warnS-1;updateHud();o.warn=[tx.classList.contains('warn')];R.anom.t=A.stars[1]-A.warnS+1;updateHud();o.warn.push(tx.classList.contains('warn'));
+      R.anom.t=A.stars[1]+1;updateHud();o.warn.push(tx.classList.contains('warn'));
+      R.meteors.push({x:50,y:200,t:0.01,warn:1,r:40,d:1});anomStep(0.02);o.scorch=[R.scorch.length,near(R.scorch[0].t,A.scorch)];anomStep(A.scorch);o.scorch.push(R.scorch.length);
+      R.anom.t=120;S.fx=false;R.clear=true;endStage();const res=R.anomRes;
+      o.bars=res.bars.map(b=>[b[0],Math.round(b[1]*1000)]);o.rows=[...document.querySelectorAll('#mcard .anbars span:nth-child(3n+1)')].map(x=>x.textContent);
+      o.calm=[q('.anstars').classList.contains('calm'),q('#antime').textContent,q('.anhint2').textContent,q('.annote').textContent];
+      o.fade=[near(R.anomFade,A.fade),near(anomTint(),A.tintA)];anomStep(A.fade/2);o.fade.push(near(anomTint(),A.tintA/2));anomStep(A.fade);o.fade.push(anomTint());
+      o.story=(document.getElementById('modal').classList.remove('show'),updateHud(),tx.classList.contains('warn'));
+      S.fx=true;S.anom.scan=['well','meteor'];anomEnter(0);R.anom.t=200;R.clear=true;endStage();o.live=[q('.anstars').classList.contains('calm'),q('#antime').textContent,q('.anhint2').textContent,q('.annote').textContent];
+      await new Promise(f=>setTimeout(f,A.count*1000+250));o.counted=q('#antime').textContent;
+      S.anom.scan=['well','meteor'];anomEnter(0);R.anom.t=90;R.clear=true;endStage();o.three=[!!q('.anhint2'),document.querySelectorAll('#mcard .anstars i.on').length];
+      S.anom.scan=['well','meteor'];anomEnter(0);R.death=true;endStage();o.lost=[q('#antime').textContent,!!q('.anbars'),!!q('.anhint2')];
+      return o;}""")
+    want = dict(tint=[0, True, True], wave=[2, 1], warn=[False, True, False], scorch=[1, True, 0],
+                bars=[['Attacks', 597], ['Skill', 299], ['Imprints', 60], ['Mastery', 30]], rows=['Attacks', 'Skill', 'Imprints', 'Mastery'],
+                calm=[True, 'Cleared in 2:00', '15 s faster for 3 stars', 'Dark Matter refunded · Depth 2 is open'], fade=[True, True, True, 0], story=False,
+                live=[False, 'Cleared in 0:00', '50 s faster for 2 stars', '2 stars or more open the next Depth'], counted='Cleared in 3:20', three=[False, 3], lost=['Run lost', False, False])
+    check('anomaly result and polish: the tint fades in and out, a new wave rings, the clock warns 10 s before a star is lost, meteors leave a mark; '
+          'the result shows the top 4 damage sources, the next-star hint, and counts the time up (not with Screen effects off)',
+          r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
+    await page.context.close()
+
+
+TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,

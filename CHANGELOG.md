@@ -4,6 +4,14 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.21 (2026-12-14)
+
+- **Build:** Anomaly result sheet: the stars pop in 0.25 s apart with a tick each, the time counts up over 0.6 s, and a line says how many seconds faster the next star needs. With Screen effects off everything is simply there.
+- **Build:** The result lists the run's top 4 damage sources as bars (Attacks, Skill, Imprints, Mastery, Talents, Meteors).
+- **Build:** In a run: the clock turns amber 10 s before a star's time runs out; a new wave gets a ring and a sound; the tint fades in and out over 0.5 s.
+- **Build:** Twist visuals: specks spiral into gravity wells, meteors leave a mark for 2 s, enemies carried by Drag leave a short trail.
+- **Code:** No save change. All of it is drawing and sound; a test checks effects still never change a fight.
+
 ## v0.5.20 (2026-12-14)
 
 - **Build:** Anomaly runs (ANOMALY, js/anomaly.js). A Home row "Anomaly detected" opens the scan once you own Dark Matter: one card per twist (up to three), each a twist and the Imprint it gives, fixed until a run ends. Enter costs 1 Dark Matter.
