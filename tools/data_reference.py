@@ -369,8 +369,15 @@ def render_bench(d):
                 f"{num(24 / p['sessions'] - p['activeH'] / p['sessions'])} h"] for k, p in b['players'].items()]))
 
     add('\n## Pace\n')
-    add(table(['Target', 'Stage', 'idx', 'Player', 'Days'],
-              [[t['n'], place(d, t['idx']), t['idx'], b['players'][t['player']]['n'], f"{num(t['days'][0])}–{num(t['days'][1])}"] for t in b['pace']]))
+    P = b['players']
+    mults = ', '.join(num(p['pace']) + '×' for p in P.values())
+    add(f"Days from a new game until the world's last stage is beaten. The engaged player spends {', '.join(num(x) for x in b['worldDays'])} days in the "
+        f"worlds in turn; the others take {mults} as long. A target is that day ±{pct(b['paceTol'])} "
+        f"(at least ±{num(b['paceMin'])} day). The engaged player's Solar System must stay inside 14–28 days.\n")
+    idxs = sorted({t['idx'] for t in b['pace']})
+    cell = lambda pl, i: next((f"{num(t['days'][0])}–{num(t['days'][1])}" for t in b['pace'] if t['player'] == pl and t['idx'] == i), '–')
+    add(table(['World done', 'Stage', 'idx'] + [p['n'] for p in P.values()],
+              [[next(t['n'] for t in b['pace'] if t['idx'] == i), place(d, i), i] + [cell(pl, i) for pl in P] for i in idxs]))
     add(f"\n- The game has {d['stages']} stages (idx 0–{d['stages'] - 1}).")
     add(f"- A pace check plays {b['runs']['seeds']} runs per player and reads the median and the slowest {pct(b['runs']['slow'])}. "
         'Both must land inside the target.')

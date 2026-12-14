@@ -1,8 +1,9 @@
 """Pace check: plays each kind of player for N days, several seeds each, and checks the pace against BENCH in config.js.
 
-    python tools/pace_check.py [--days 30] [--seeds N] [--players engaged,light,idle] [--save]
+    python tools/pace_check.py [--days N] [--seeds N] [--players engaged,light,idle] [--save]
 
-Each run is boss_bot.py --player P --days N --seed k (k = 1..seeds; seeds defaults to BENCH.runs.seeds), side by side.
+Each run is boss_bot.py --player P --days N --seed k (k = 1..seeds; seeds defaults to BENCH.runs.seeds), side by side. N defaults
+to the player's last target day, rounded up. A target counts as reached when the first session that beat its stage ends (days since a new game).
 For each player it prints, every few days: the median run's best stage and the slow run's (the slowest BENCH.runs.slow share,
 read as that quantile of the runs), and the medians of offline's share of gold, items found a day, items put on a day and
 deaths a day. Then each pace target (BENCH.pace) for that player: the day the median run and the slow run reached it.
@@ -10,7 +11,7 @@ PASS = both inside the target's days; MISS = either too early or too late; OPEN 
 --save also writes the result to tools/baselines/pace.json and its summary into tools/baselines/latest.json ("pace").
 Needs Python 3 and Playwright (same as tests/run_tests.py).
 """
-import argparse, asyncio, json, os, statistics, subprocess, sys, tempfile, time
+import argparse, asyncio, json, math, os, statistics, subprocess, sys, tempfile, time
 from datetime import date
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -18,6 +19,7 @@ TOOLS = Path(__file__).resolve().parent
 REPO = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 import data_reference  # reads BENCH and the world names from the game
+from boss_bot import reached
 
 
 def quantile(v, q):
@@ -52,7 +54,7 @@ def report(d, player, runs, days, slow):
         if t['player'] != player:
             continue
         lo, hi = t['days']
-        at = [next((x['day'] for x in r['daily'] if x['best'] >= t['idx']), None) for r in runs]
+        at = [reached(r['daily'], t['idx']) for r in runs]
         never = days + 1  # not reached in this run: counts as later than its last day
         got = [a if a is not None else never for a in at]
         med, slw = statistics.median(got), quantile(got, 1 - slow)
@@ -63,7 +65,7 @@ def report(d, player, runs, days, slow):
             res = 'OPEN' if days < hi else 'MISS'  # not reached yet: open while the target's days aren't all played
         else:
             res = 'PASS' if med <= hi and slw <= hi else 'MISS'
-        show = lambda v: f'day {v:g}' if v != never else f'not in {days} days'
+        show = lambda v: f'day {v:.2f}' if v != never else f'not in {days} days'
         checks.append({'name': t['n'], 'idx': t['idx'], 'days': [lo, hi], 'median': None if med == never else med, 'slow': None if slw == never else slw,
                        'reached': sum(a is not None for a in at), 'runs': len(runs), 'result': res,
                        'line': f"BENCH pace  {res:4}  {t['n']} ({place(t['idx'])}, {lo}-{hi} days): median {show(med)}, slowest {slow:.0%} {show(slw)}"
@@ -73,7 +75,7 @@ def report(d, player, runs, days, slow):
 
 async def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--days', type=int, default=30)
+    ap.add_argument('--days', type=int, help="days per run (default: each player's last target day, rounded up)")
     ap.add_argument('--seeds', type=int)
     ap.add_argument('--players')
     ap.add_argument('--save', action='store_true')
@@ -92,15 +94,18 @@ async def main():
             sys.exit(f'--players: {pl} is not in BENCH.players (config.js)')
     gate = asyncio.Semaphore(max(2, (os.cpu_count() or 4) - 2))
     with tempfile.TemporaryDirectory() as tmp:
+        span = {pl: a.days or math.ceil(max([t['days'][1] for t in b['pace'] if t['player'] == pl] or [30])) for pl in players}
         jobs = [(pl, k) for pl in players for k in range(1, seeds + 1)]
-        flat = await asyncio.gather(*[play(gate, pl, a.days, k, Path(tmp) / f'{pl}{k}.json') for pl, k in jobs])
-    result = {'days': a.days, 'seeds': seeds, 'slow': slow, 'players': {}}
-    every = 1 if a.days <= 10 else 5
+        jobs.sort(key=lambda j: -span[j[0]] * b['players'][j[0]]['activeH'])  # longest runs first
+        flat = await asyncio.gather(*[play(gate, pl, span[pl], k, Path(tmp) / f'{pl}{k}.json') for pl, k in jobs])
+    result = {'days': span, 'seeds': seeds, 'slow': slow, 'players': {}}
     for pl in players:
         runs = [r for (q, _), r in zip(jobs, flat) if q == pl]
-        rows, checks, place = report(d, pl, runs, a.days, slow)
+        days = span[pl]
+        every = 1 if days <= 10 else 5
+        rows, checks, place = report(d, pl, runs, days, slow)
         P = b['players'][pl]
-        print(f"\n{P['n']} ({P['activeH'] * 60:g} min a day in {P['sessions']} sessions) · {seeds} runs · median and slowest {slow:.0%}")
+        print(f"\n{P['n']} ({P['activeH'] * 60:g} min a day in {P['sessions']} sessions) · {seeds} runs of {days} days · median and slowest {slow:.0%}")
         print(f"{'day':>4}  {'median stage':<14}{'slowest':<14}{'level':>6}  {'offline gold':>12}  {'items/day':>9}  {'put on':>6}  {'deaths':>6}  {'anomaly runs':>12}")
         for r in rows:
             if r['day'] % every == 0 or r['day'] == 1:
@@ -116,8 +121,8 @@ async def main():
         (TOOLS / 'baselines' / 'pace.json').write_text(json.dumps(result, indent=1) + '\n', encoding='utf-8', newline='\n')
         latest = TOOLS / 'baselines' / 'latest.json'
         base = json.loads(latest.read_text(encoding='utf-8'))
-        base['pace'] = {'version': d.get('version'), 'commit': commit, 'date': result['date'], 'how': f'pace_check.py --days {a.days} --seeds {seeds}',
-                        'players': {pl: {'day30' if a.days == 30 else f'day{a.days}': {k: v for k, v in x['rows'][-1].items() if k != 'day'},
+        base['pace'] = {'version': d.get('version'), 'commit': commit, 'date': result['date'], 'how': f'pace_check.py --seeds {seeds}' + (f' --days {a.days}' if a.days else ''),
+                        'players': {pl: {f'day{span[pl]}': {k: v for k, v in x['rows'][-1].items() if k != 'day'},
                                          'checks': [{k: v for k, v in c.items() if k != 'line'} for c in x['checks']]}
                                     for pl, x in result['players'].items()}}
         latest.write_text(json.dumps(base, separators=(',', ':')), encoding='utf-8', newline='\n')

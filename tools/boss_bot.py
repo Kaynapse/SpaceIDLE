@@ -164,14 +164,16 @@ async def main():
             n=P['sessions'];length=round(P['activeH']*60/n);away=24*3600/n-length*60
             prev=await pg.evaluate("__snap()")
             for day in range(1,days+1):
-                for _ in range(n):
+                sess=[]
+                for j in range(n):
                     for _ in range(length):sn=await minute()
+                    sess.append({'t':round(day-1+j/n+length/1440,4),'best':sn['best']})  # days since a new game when the session ends
                     await pg.evaluate("s=>__away(s)",away)
                 sn=await pg.evaluate("__snap()")
                 act,off=sn['earned']-prev['earned'],sn['off']-prev['off']
                 y,z=sn['sys'],prev['sys'];dy=lambda k:y[k]-z[k]
                 runs=dy('runs');dust=dy('dustSpent')
-                d={'day':day,'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'power':sn['power'],'activeH':mins[0]/60,'gold':act,'offline':off,
+                d={'day':day,'sessions':sess,'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'power':sn['power'],'activeH':mins[0]/60,'gold':act,'offline':off,
                    'offShare':off/max(1e-9,act+off),'sink':{k:y['sink'][k]-z['sink'][k] for k in y['sink']},'deaths':sn['falls']-prev['falls'],
                    'drops':dy('drops'),'kept':dy('kept'),'equips':dy('equips'),'dust':{'got':sn['dust']-prev['dust']+dust,'spent':dust},
                    'dm':{'got':sn['dm']-prev['dm']+runs,'spent':runs},'runs':runs,'wins':dy('wins')}
@@ -197,14 +199,17 @@ async def main():
     if out:
         span=min(60,len(earned)-1)
         Path(out).write_text(json.dumps({'hours':hours,'weapon':weapon,'seed':seed,'checks':checks,'systems':sn['sys'],'dust':sn['dust'],'dm':sn['dm'],'player':player,'days':days,'daily':daily,'best':sn['best'],'falls':sn['falls'],'gpm':(earned[-1]-earned[-1-span])/span,'tally':sn['tally'],'seen':seen,'gapStages':gap,'bosses':log,'hourly':snaps}),encoding='utf-8')
+def reached(daily,idx):
+    # Days since a new game when the first session ending with stage index idx beaten ended (None: not reached)
+    return next((s['t'] for d in daily for s in d['sessions'] if s['best']>=idx),None)
 def bench_checks(bench,log,daily,player,days):
     # This run against BENCH (config.js; docs/benchmarks.md): the pace targets for this player, and the first attempt at each chapter boss
     out=[]
     for t in bench['pace']:
         if t['player']!=player:continue
-        lo,hi=t['days'];at=next((d['day'] for d in daily if d['best']>=t['idx']),None)
+        lo,hi=t['days'];at=reached(daily,t['idx'])
         if at is None:res,txt='OPEN' if days<hi else 'MISS',f"not reached in {days} days (best idx {daily[-1]['best'] if daily else -1})"
-        else:res,txt='PASS' if lo<=at<=hi else 'MISS',f"reached on day {at}"
+        else:res,txt='PASS' if lo<=at<=hi else 'MISS',f"reached after {at:.2f} days"
         out.append({'id':'pace','name':t['n'],'result':res,'at':at,'line':f"BENCH pace  {res:4}  {t['n']} (idx {t['idx']}, {lo}-{hi} days): {txt}"})
     first={}
     for r in log:first.setdefault(r['idx'],r)

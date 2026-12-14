@@ -14,9 +14,18 @@ Each tool run plays one of these (`python tools/boss_bot.py --player ID --days N
 
 ## Pace
 
-| Target | Stage | idx | Player | Days |
-|---|---|---|---|---|
-| Launch content: the Solar System | Pluto 5-10 | 399 | Engaged | 14–28 |
+Days from a new game until the world's last stage is beaten. The engaged player spends 0.5, 1, 1.5, 2, 3, 3.5, 4.5, 5 days in the worlds in turn; the others take 1×, 1.25×, 1.75× as long. A target is that day ±25% (at least ±0.5 day). The engaged player's Solar System must stay inside 14–28 days.
+
+| World done | Stage | idx | Engaged | Light | Idle |
+|---|---|---|---|---|---|
+| Earth done | Earth 5-10 | 49 | 0–1 | 0.13–1.13 | 0.38–1.38 |
+| Mars done | Mars 5-10 | 99 | 1–2 | 1.38–2.38 | 1.97–3.28 |
+| Ceres done | Ceres 5-10 | 149 | 2.25–3.75 | 2.81–4.69 | 3.94–6.56 |
+| Jupiter done | Jupiter 5-10 | 199 | 3.75–6.25 | 4.69–7.81 | 6.56–10.94 |
+| Saturn done | Saturn 5-10 | 249 | 6–10 | 7.5–12.5 | 10.5–17.5 |
+| Uranus done | Uranus 5-10 | 299 | 8.63–14.38 | 10.78–17.97 | 15.09–25.16 |
+| Neptune done | Neptune 5-10 | 349 | 12–20 | 15–25 | 21–35 |
+| Pluto done | Pluto 5-10 | 399 | 15.75–26.25 | 19.69–32.81 | 27.56–45.94 |
 
 - The game has 400 stages (idx 0–399).
 - A pace check plays 10 runs per player and reads the median and the slowest 10%. Both must land inside the target.
@@ -54,7 +63,6 @@ Planned share of the hero's power growth (log scale) from a new game. The boss b
 
 Set in this order, each from the pace above:
 
-- Days per world for each player
 - Offline gold as a share of active gold
 - Items found per hour, and how long one stays equipped
 - Gold: share spent on each sink

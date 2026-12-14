@@ -411,16 +411,21 @@ const RESPEC={grunts:600,grow:0.5};
 // Benchmarks: the targets every balance change is checked against. docs/benchmarks.md is written from BENCH and the
 // constants after it (python tools/data_reference.py). Martin decides them: change a number only with a dated line in docs/decisions.md.
 // players: how much each kind of player plays a day (activeH, hours in the game) in how many equal sessions, spread evenly over the day; the rest is offline.
-// pace: days the given player needs to beat stage index idx. runs: the tools play `seeds` runs and read the median and the slowest `slow` share.
+// Their pace: days to finish each world = the engaged player's times pace. worldDays: days the engaged player spends in each world (WORLDS order).
+// pace (built below): one target per player and world, the day that world's last stage is beaten, ±paceTol of it (at least ±paceMin days).
+// The whole Solar System for the engaged player must stay inside 14-28 days (decided 14 Dec). runs: the tools play `seeds` runs and read the median and the slowest `slow` share.
 // bossFirstTry: seconds a first attempt at a chapter boss should take. todo: targets still to be set, in the order we set them.
 const BENCH={
- players:{engaged:{n:'Engaged',activeH:3,sessions:3},light:{n:'Light',activeH:1,sessions:2},idle:{n:'Idle',activeH:1/3,sessions:2}},
- pace:[{n:'Launch content: the Solar System',idx:399,player:'engaged',days:[14,28]}],
+ players:{engaged:{n:'Engaged',activeH:3,sessions:3,pace:1},light:{n:'Light',activeH:1,sessions:2,pace:1.25},idle:{n:'Idle',activeH:1/3,sessions:2,pace:1.75}},
+ worldDays:[0.5,1,1.5,2,3,3.5,4.5,5],paceTol:0.25,paceMin:0.5,
  runs:{seeds:10,slow:0.1},
  bossFirstTry:[25,45],
- todo:['Days per world for each player','Offline gold as a share of active gold','Items found per hour, and how long one stays equipped',
+ todo:['Offline gold as a share of active gold','Items found per hour, and how long one stays equipped',
   'Gold: share spent on each sink','Stardust and Dark Matter earned and spent per day','Deaths per hour, and how often the hero dies to a boss',
   'Anomaly runs: share lost at your own Depth','Collection: cards and trophies per world']};
+BENCH.pace=Object.entries(BENCH.players).flatMap(([id,p])=>{let at=0;return WORLDS.map((w,k)=>{at+=BENCH.worldDays[k]*p.pace;
+ const tol=Math.max(at*BENCH.paceTol,BENCH.paceMin),r=x=>Math.round(x*100)/100;
+ return {n:w.name+' done',idx:(k+1)*CHAPTERS_PER_WORLD*STAGES_PER_CHAPTER-1,player:id,days:[r(Math.max(0,at-tol)),r(at+tol)]};});});
 // Power buckets: each system is one bucket. Inside a bucket bonuses add; buckets multiply.
 // plan = planned share of the hero's power growth (log scale) from a new game to now. Shares of live buckets sum to 1.
 // The order is the order they are measured in (powerBuckets in state.js): don't change it.

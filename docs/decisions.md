@@ -4,6 +4,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Pace per world (engaged player): 0.5, 1, 1.5, 2, 3, 3.5, 4.5, 5 days in Earth to Pluto (done by day 21), ±25% (at least ±0.5 day). Light players take 1.25× as long, idle players 1.75× (closer than 1.5× / 2.5×, so offline still counts).
 - Offline cap goes from 24 h to 12 h, set in the balance pass (economy step), not before.
 - Balance pass target: an engaged player (3 h a day) finishes the Solar System (Pluto 5-10) in 2-4 weeks. Light (1 h) and idle (20 min) players are measured too.
 - Benchmarks are set once and kept in `BENCH` in config.js (`docs/benchmarks.md` is written from it); every later check uses them instead of new ones.

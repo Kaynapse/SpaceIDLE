@@ -1984,7 +1984,9 @@ async def test_benchmarks_doc(browser):
     bench = b['b']
     ok = (bench['pace'] and all(p['player'] in bench['players'] and p['days'][0] < p['days'][1] for p in bench['pace'])
           and any(p['idx'] == b['last'] for p in bench['pace']) and bench['bossFirstTry'][0] < bench['bossFirstTry'][1])
-    check('benchmarks: every pace target names a known player and a range; one covers the last stage', ok, bench['pace'])
+    ok = ok and len(bench['pace']) == len(bench['players']) * len(bench['worldDays']) and next(p['days'] for p in bench['pace'] if p['player'] == 'engaged' and p['idx'] == b['last'])[0] >= 14 \
+        and next(p['days'] for p in bench['pace'] if p['player'] == 'engaged' and p['idx'] == b['last'])[1] <= 28
+    check('benchmarks: a pace target per player and world, each with a known player and a range; the engaged player\'s Solar System inside 14-28 days', ok, bench['pace'])
 
 
 # Colours and tokens set by the holo spec (v0.4.97)
@@ -2968,7 +2970,7 @@ async def test_bot_systems(browser):
           and y.get('runs', 0) > 0 and sum(y.get('stars', [])) == y['runs'] and 'Systems: talents' in text, (p.returncode, y, text[-500:]))
     d = (r.get('daily') or [{}])[0]
     c = {x['id']: x for x in r.get('checks', [])}
-    check('balance bot: the daily report has power, gold by sink, items found / kept / put on, deaths, Stardust and Dark Matter; the run is checked against BENCH (pace still open after 1 of 14-28 days, boss first attempts)',
+    check('balance bot: the daily report has power, gold by sink, items found / kept / put on, deaths, Stardust and Dark Matter; the run is checked against BENCH (Pluto still open after 1 day, boss first attempts)',
           d.get('power', 0) > 0 and set(d.get('sink', {})) == {'train', 'bag', 'recal'} and d.get('drops', 0) >= d.get('kept', 0) > 0 and d.get('equips', 0) > 0
           and 'deaths' in d and d['dust']['got'] > 0 and d['dm']['spent'] == d['runs'] and c.get('pace', {}).get('result') == 'OPEN'
           and c.get('bossFirstTry', {}).get('result') in ('PASS', 'MISS') and 'BENCH pace  OPEN' in text and 'BENCH boss' in text, (d, c, text[-500:]))
@@ -2983,9 +2985,9 @@ async def test_pace_check(browser):
     q = await asyncio.create_subprocess_exec(sys.executable, str(ROOT / 'tools/pace_check.py'), '--days', '1', '--players', 'nobody',
                                              stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
     bad = (await q.communicate())[0].decode('utf-8', 'replace')
-    check('pace check: 2 engaged runs of 1 day give a day row (median and slowest stage) and the Solar System pace target OPEN; an unknown player is refused; nothing saved without --save',
-          p.returncode == 0 and 'Engaged (180 min a day in 3 sessions) · 2 runs' in text and re.search(r'\n +1  \w+ \d-\d+ +\w+ \d-\d+', text)
-          and 'BENCH pace  OPEN  Launch content' in text and '2 runs in' in text and q.returncode != 0 and 'not in BENCH.players' in bad
+    check('pace check: 2 engaged runs of 1 day give a day row (median and slowest stage), Earth done in time and Pluto still OPEN; an unknown player is refused; nothing saved without --save',
+          p.returncode == 0 and 'Engaged (180 min a day in 3 sessions) · 2 runs of 1 days' in text and re.search(r'\n +1  \w+ \d-\d+ +\w+ \d-\d+', text)
+          and 'BENCH pace  PASS  Earth done' in text and 'BENCH pace  OPEN  Pluto done' in text and '2 runs in' in text and q.returncode != 0 and 'not in BENCH.players' in bad
           and (ROOT / 'tools/baselines/latest.json').read_bytes() == base, (text[-700:], bad[-200:]))
 
 

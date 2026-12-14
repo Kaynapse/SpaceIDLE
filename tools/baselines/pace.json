@@ -1,5 +1,9 @@
 {
- "days": 30,
+ "days": {
+  "engaged": 27,
+  "light": 33,
+  "idle": 46
+ },
  "seeds": 10,
  "slow": 0.1,
  "players": {
@@ -301,55 +305,120 @@
      "deaths": 10.0,
      "runs": 0.0,
      "lvl": 116.0
-    },
-    {
-     "day": 28,
-     "best": 228.0,
-     "slow": 218,
-     "offShare": 0.4571734261693092,
-     "drops": 31.5,
-     "equips": 1.0,
-     "deaths": 10.0,
-     "runs": 0.0,
-     "lvl": 116.0
-    },
-    {
-     "day": 29,
-     "best": 228.0,
-     "slow": 223,
-     "offShare": 0.4294362890146203,
-     "drops": 33.0,
-     "equips": 0.5,
-     "deaths": 11.0,
-     "runs": 0.0,
-     "lvl": 117.0
-    },
-    {
-     "day": 30,
-     "best": 228.0,
-     "slow": 223,
-     "offShare": 0.4161989992099532,
-     "drops": 36.0,
-     "equips": 0.0,
-     "deaths": 11.0,
-     "runs": 0.0,
-     "lvl": 118.0
     }
    ],
    "checks": [
     {
-     "name": "Launch content: the Solar System",
-     "idx": 399,
+     "name": "Earth done",
+     "idx": 49,
      "days": [
-      14,
-      28
+      0,
+      1
+     ],
+     "median": 0.0417,
+     "slow": 0.0417,
+     "reached": 10,
+     "runs": 10,
+     "result": "PASS",
+     "line": "BENCH pace  PASS  Earth done (Earth 5-10, 0-1 days): median day 0.04, slowest 10% day 0.04 (10/10 runs reached it)"
+    },
+    {
+     "name": "Mars done",
+     "idx": 99,
+     "days": [
+      1,
+      2
+     ],
+     "median": 0.375,
+     "slow": 0.375,
+     "reached": 10,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Mars done (Mars 5-10, 1-2 days): median day 0.38, slowest 10% day 0.38 (10/10 runs reached it)"
+    },
+    {
+     "name": "Ceres done",
+     "idx": 149,
+     "days": [
+      2.25,
+      3.75
+     ],
+     "median": 1.0417,
+     "slow": 1.0417,
+     "reached": 10,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Ceres done (Ceres 5-10, 2.25-3.75 days): median day 1.04, slowest 10% day 1.04 (10/10 runs reached it)"
+    },
+    {
+     "name": "Jupiter done",
+     "idx": 199,
+     "days": [
+      3.75,
+      6.25
+     ],
+     "median": 6.2083,
+     "slow": 7.375,
+     "reached": 10,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Jupiter done (Jupiter 5-10, 3.75-6.25 days): median day 6.21, slowest 10% day 7.38 (10/10 runs reached it)"
+    },
+    {
+     "name": "Saturn done",
+     "idx": 249,
+     "days": [
+      6,
+      10
      ],
      "median": null,
      "slow": null,
      "reached": 0,
      "runs": 10,
      "result": "MISS",
-     "line": "BENCH pace  MISS  Launch content: the Solar System (Pluto 5-10, 14-28 days): median not in 30 days, slowest 10% not in 30 days (0/10 runs reached it)"
+     "line": "BENCH pace  MISS  Saturn done (Saturn 5-10, 6-10 days): median not in 27 days, slowest 10% not in 27 days (0/10 runs reached it)"
+    },
+    {
+     "name": "Uranus done",
+     "idx": 299,
+     "days": [
+      8.63,
+      14.38
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Uranus done (Uranus 5-10, 8.63-14.38 days): median not in 27 days, slowest 10% not in 27 days (0/10 runs reached it)"
+    },
+    {
+     "name": "Neptune done",
+     "idx": 349,
+     "days": [
+      12,
+      20
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Neptune done (Neptune 5-10, 12-20 days): median not in 27 days, slowest 10% not in 27 days (0/10 runs reached it)"
+    },
+    {
+     "name": "Pluto done",
+     "idx": 399,
+     "days": [
+      15.75,
+      26.25
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Pluto done (Pluto 5-10, 15.75-26.25 days): median not in 27 days, slowest 10% not in 27 days (0/10 runs reached it)"
     }
    ]
   },
@@ -684,9 +753,155 @@
      "deaths": 2.0,
      "runs": 0.0,
      "lvl": 112.5
+    },
+    {
+     "day": 31,
+     "best": 215.5,
+     "slow": 208,
+     "offShare": 0.6990860709646691,
+     "drops": 22.5,
+     "equips": 0.0,
+     "deaths": 2.0,
+     "runs": 0.0,
+     "lvl": 112.5
+    },
+    {
+     "day": 32,
+     "best": 215.5,
+     "slow": 208,
+     "offShare": 0.7011449045002656,
+     "drops": 19.5,
+     "equips": 0.0,
+     "deaths": 2.0,
+     "runs": 0.0,
+     "lvl": 113.0
+    },
+    {
+     "day": 33,
+     "best": 215.5,
+     "slow": 208,
+     "offShare": 0.5799761773140821,
+     "drops": 22.5,
+     "equips": 0.0,
+     "deaths": 2.0,
+     "runs": 0.0,
+     "lvl": 113.0
     }
    ],
-   "checks": []
+   "checks": [
+    {
+     "name": "Earth done",
+     "idx": 49,
+     "days": [
+      0.13,
+      1.13
+     ],
+     "median": 0.5208,
+     "slow": 0.5208,
+     "reached": 10,
+     "runs": 10,
+     "result": "PASS",
+     "line": "BENCH pace  PASS  Earth done (Earth 5-10, 0.13-1.13 days): median day 0.52, slowest 10% day 0.52 (10/10 runs reached it)"
+    },
+    {
+     "name": "Mars done",
+     "idx": 99,
+     "days": [
+      1.38,
+      2.38
+     ],
+     "median": 1.0208,
+     "slow": 1.0208,
+     "reached": 10,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Mars done (Mars 5-10, 1.38-2.38 days): median day 1.02, slowest 10% day 1.02 (10/10 runs reached it)"
+    },
+    {
+     "name": "Ceres done",
+     "idx": 149,
+     "days": [
+      2.81,
+      4.69
+     ],
+     "median": 2.5208,
+     "slow": 2.5208,
+     "reached": 10,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Ceres done (Ceres 5-10, 2.81-4.69 days): median day 2.52, slowest 10% day 2.52 (10/10 runs reached it)"
+    },
+    {
+     "name": "Jupiter done",
+     "idx": 199,
+     "days": [
+      4.69,
+      7.81
+     ],
+     "median": 10.2708,
+     "slow": 13.0208,
+     "reached": 10,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Jupiter done (Jupiter 5-10, 4.69-7.81 days): median day 10.27, slowest 10% day 13.02 (10/10 runs reached it)"
+    },
+    {
+     "name": "Saturn done",
+     "idx": 249,
+     "days": [
+      7.5,
+      12.5
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Saturn done (Saturn 5-10, 7.5-12.5 days): median not in 33 days, slowest 10% not in 33 days (0/10 runs reached it)"
+    },
+    {
+     "name": "Uranus done",
+     "idx": 299,
+     "days": [
+      10.78,
+      17.97
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Uranus done (Uranus 5-10, 10.78-17.97 days): median not in 33 days, slowest 10% not in 33 days (0/10 runs reached it)"
+    },
+    {
+     "name": "Neptune done",
+     "idx": 349,
+     "days": [
+      15,
+      25
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Neptune done (Neptune 5-10, 15-25 days): median not in 33 days, slowest 10% not in 33 days (0/10 runs reached it)"
+    },
+    {
+     "name": "Pluto done",
+     "idx": 399,
+     "days": [
+      19.69,
+      32.81
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Pluto done (Pluto 5-10, 19.69-32.81 days): median not in 33 days, slowest 10% not in 33 days (0/10 runs reached it)"
+    }
+   ]
   },
   "idle": {
    "rows": [
@@ -1019,12 +1234,301 @@
      "deaths": 0.0,
      "runs": 0.0,
      "lvl": 110.0
+    },
+    {
+     "day": 31,
+     "best": 208.0,
+     "slow": 206,
+     "offShare": 0.8950965909088433,
+     "drops": 28.5,
+     "equips": 0.5,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 110.0
+    },
+    {
+     "day": 32,
+     "best": 208.0,
+     "slow": 207,
+     "offShare": 0.9043182656002362,
+     "drops": 30.0,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 110.5
+    },
+    {
+     "day": 33,
+     "best": 208.0,
+     "slow": 208,
+     "offShare": 0.9219275532492404,
+     "drops": 30.5,
+     "equips": 1.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 111.0
+    },
+    {
+     "day": 34,
+     "best": 208.0,
+     "slow": 208,
+     "offShare": 0.939446132088988,
+     "drops": 29.0,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 111.5
+    },
+    {
+     "day": 35,
+     "best": 208.0,
+     "slow": 208,
+     "offShare": 0.9461753901616339,
+     "drops": 34.0,
+     "equips": 0.5,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 112.0
+    },
+    {
+     "day": 36,
+     "best": 208.0,
+     "slow": 208,
+     "offShare": 0.9192993237294291,
+     "drops": 35.5,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 112.0
+    },
+    {
+     "day": 37,
+     "best": 208.0,
+     "slow": 208,
+     "offShare": 0.9114353234856098,
+     "drops": 35.0,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 112.5
+    },
+    {
+     "day": 38,
+     "best": 208.0,
+     "slow": 208,
+     "offShare": 0.8884179611848848,
+     "drops": 36.5,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 113.0
+    },
+    {
+     "day": 39,
+     "best": 208.0,
+     "slow": 208,
+     "offShare": 0.9375659143122739,
+     "drops": 34.5,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 113.0
+    },
+    {
+     "day": 40,
+     "best": 208.5,
+     "slow": 208,
+     "offShare": 0.9350132750816924,
+     "drops": 32.5,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 113.0
+    },
+    {
+     "day": 41,
+     "best": 209.5,
+     "slow": 208,
+     "offShare": 0.8827837478958687,
+     "drops": 32.0,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 113.0
+    },
+    {
+     "day": 42,
+     "best": 210.5,
+     "slow": 208,
+     "offShare": 0.8650879227880268,
+     "drops": 29.5,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 114.0
+    },
+    {
+     "day": 43,
+     "best": 211.0,
+     "slow": 208,
+     "offShare": 0.8759596488117529,
+     "drops": 27.5,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 114.0
+    },
+    {
+     "day": 44,
+     "best": 213.0,
+     "slow": 208,
+     "offShare": 0.873332951517754,
+     "drops": 24.5,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 114.0
+    },
+    {
+     "day": 45,
+     "best": 213.0,
+     "slow": 208,
+     "offShare": 0.9031584091252418,
+     "drops": 22.5,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 114.0
+    },
+    {
+     "day": 46,
+     "best": 213.0,
+     "slow": 208,
+     "offShare": 0.880710353921658,
+     "drops": 28.5,
+     "equips": 0.0,
+     "deaths": 0.0,
+     "runs": 0.0,
+     "lvl": 114.5
     }
    ],
-   "checks": []
+   "checks": [
+    {
+     "name": "Earth done",
+     "idx": 49,
+     "days": [
+      0.38,
+      1.38
+     ],
+     "median": 1.5069,
+     "slow": 2.0069,
+     "reached": 10,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Earth done (Earth 5-10, 0.38-1.38 days): median day 1.51, slowest 10% day 2.01 (10/10 runs reached it)"
+    },
+    {
+     "name": "Mars done",
+     "idx": 99,
+     "days": [
+      1.97,
+      3.28
+     ],
+     "median": 2.5069,
+     "slow": 3.0069,
+     "reached": 10,
+     "runs": 10,
+     "result": "PASS",
+     "line": "BENCH pace  PASS  Mars done (Mars 5-10, 1.97-3.28 days): median day 2.51, slowest 10% day 3.01 (10/10 runs reached it)"
+    },
+    {
+     "name": "Ceres done",
+     "idx": 149,
+     "days": [
+      3.94,
+      6.56
+     ],
+     "median": 4.5069,
+     "slow": 5.0069,
+     "reached": 10,
+     "runs": 10,
+     "result": "PASS",
+     "line": "BENCH pace  PASS  Ceres done (Ceres 5-10, 3.94-6.56 days): median day 4.51, slowest 10% day 5.01 (10/10 runs reached it)"
+    },
+    {
+     "name": "Jupiter done",
+     "idx": 199,
+     "days": [
+      6.56,
+      10.94
+     ],
+     "median": 17.7569,
+     "slow": 23.5069,
+     "reached": 10,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Jupiter done (Jupiter 5-10, 6.56-10.94 days): median day 17.76, slowest 10% day 23.51 (10/10 runs reached it)"
+    },
+    {
+     "name": "Saturn done",
+     "idx": 249,
+     "days": [
+      10.5,
+      17.5
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Saturn done (Saturn 5-10, 10.5-17.5 days): median not in 46 days, slowest 10% not in 46 days (0/10 runs reached it)"
+    },
+    {
+     "name": "Uranus done",
+     "idx": 299,
+     "days": [
+      15.09,
+      25.16
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Uranus done (Uranus 5-10, 15.09-25.16 days): median not in 46 days, slowest 10% not in 46 days (0/10 runs reached it)"
+    },
+    {
+     "name": "Neptune done",
+     "idx": 349,
+     "days": [
+      21,
+      35
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Neptune done (Neptune 5-10, 21-35 days): median not in 46 days, slowest 10% not in 46 days (0/10 runs reached it)"
+    },
+    {
+     "name": "Pluto done",
+     "idx": 399,
+     "days": [
+      27.56,
+      45.94
+     ],
+     "median": null,
+     "slow": null,
+     "reached": 0,
+     "runs": 10,
+     "result": "MISS",
+     "line": "BENCH pace  MISS  Pluto done (Pluto 5-10, 27.56-45.94 days): median not in 46 days, slowest 10% not in 46 days (0/10 runs reached it)"
+    }
+   ]
   }
  },
  "version": "0.5.26",
- "commit": "04d60b9",
+ "commit": "eec4346",
  "date": "2026-12-14"
 }

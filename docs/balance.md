@@ -4,7 +4,7 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 
 ## Pacing and walls
 
-- Pace baseline (v0.5.26, 10 seeds, 30 days): engaged median at Jupiter 5-5 on day 5, then a wall: Saturn 3-9 on day 30 (target: Pluto 5-10 in 14-28 days). Light and idle end at Saturn 2-5 and Saturn 1-9: offline nearly erases the gap between players. After day 5 almost no anomaly runs (no Dark Matter at a wall) and no gear put on.
+- Pace baseline (v0.5.26, 10 seeds, against the per-world targets): every player passes Earth to Ceres too fast (engaged: Ceres done on day 1, target 2.25-3.75), Jupiter a little late, then walls in Saturn; no run finishes Saturn (engaged target: by day 6-10). Light and idle end at Saturn 2-5 and Saturn 1-9: offline nearly erases the gap between players. After day 5 almost no anomaly runs (no Dark Matter at a wall) and no gear put on.
 - Enemy HP grows ×1.11 per stage and ×1.4 per chapter; items grow ×1.08 per iL. Walls sit on champions and bosses (DPS checks).
 - Bot (10 days, 3 h active a day) at v0.5.11: Greatsword wall Saturn 2 around day 6, Hammer Saturn 4 by day 10. Faster than planned.
 - v0.5.17 skills are a big buff: Mars 5 bot went from 0.3 to 2.3 stages per 5 min. Halving them is an open question.
