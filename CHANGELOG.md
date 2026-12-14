@@ -4,6 +4,13 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.26 (2026-12-14)
+
+- **Build:** Boss twist Binary: two bosses walk in, each with 60% of a boss's HP (two different bosses when two are beaten, else two of the same). When the first falls the other rages once: 30% more damage, 30% faster. Both must fall.
+- **Build:** Boss twist Shield: every 12 s the boss raises a shield for 6 s. Attacks, mastery and talent damage are cut by 80%; the skill, Imprints and the run's twist are not. A skill hit breaks the shield and stuns the boss for 1 s.
+- **Build:** A boss from Depth 5 now has one of four twists (Split, Grows, Binary, Shield). The Binary banner and result show both names.
+- **Code:** No save change. `hit()` asks `anomShield()` only for an enemy with a shield up.
+
 ## v0.5.25 (2026-12-14)
 
 - **Build:** Boss twists. From Depth 5 the final wave of a run is a boss you have beaten, picked at random, in place of the champion (below Depth 5, or with no boss beaten, it stays the champion). It has a boss's HP, damage, speed and size at the run's stage and 60 s before it rages.

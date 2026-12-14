@@ -181,7 +181,9 @@ def render(d):
         f'{G["n"]} III: the dying enemy explodes for {num(G["r3"]["mult"] * 100)}% within {G["r2"]["r"]} px. {Z["n"]} III: hits on enemies stunned by it always crit.')
     BO = A['boss']; SP = BO['twists']['split']; GR = BO['twists']['grows']
     add(f'- Boss (from Depth {BO["depth"]}): the final wave is a beaten boss with one boss twist. {SP["n"]}: at {num(SP["at"] * 100)}% HP it becomes two, each with half of what is left. '
-        f'{GR["n"]}: every {GR["every"]}s it hits {num(GR["dmg"] * 100)}% harder and gets {num(GR["size"] * 100)}% bigger, up to {GR["max"]} times.\n')
+        f'{GR["n"]}: every {GR["every"]}s it hits {num(GR["dmg"] * 100)}% harder and gets {num(GR["size"] * 100)}% bigger, up to {GR["max"]} times. '
+        f'{BO["twists"]["binary"]["n"]}: two bosses with {num(BO["twists"]["binary"]["hp"] * 100)}% HP each; when one falls the other hits {num(BO["twists"]["binary"]["dmg"] * 100)}% harder and moves {num(BO["twists"]["binary"]["spd"] * 100)}% faster. '
+        f'{BO["twists"]["shield"]["n"]}: every {BO["twists"]["shield"]["every"]}s a shield for {BO["twists"]["shield"]["dur"]}s that cuts damage by {num(BO["twists"]["shield"]["cut"] * 100)}% (not the skill\'s, Imprints\' or the twist\'s); a skill hit breaks it and stuns for {BO["twists"]["shield"]["stun"]}s.\n')
     rows = [[stage_name(b['i'], per), num(b['hp'] * B['hp']), num(b['dmg'] * B['dmg']), num(b['gold'] * B['gold']), num(b['xp'] * B['xp'])]
             for _, b in d['stages']]
     add(table(['Boss', 'HP', 'Hit', 'Gold', 'XP'], rows))

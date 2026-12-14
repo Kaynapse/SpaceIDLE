@@ -4628,7 +4628,7 @@ async def test_anomaly_boss(browser):
       S.anom.imp={drag:1};S.anom.slots=['drag',null,null];S.mastery.greatsword.lvl=30;imprintSlashHit({vx:1,vy:0,d:1},e);o.drag=e.drag||null;out();
       // depth 1 still gets the plain champion
       enter(1,33);R.champ={t:0,e:null};R.live=true;championBanner();R.live=false;spawnChampion();o.plain=[R.champ.e.bossCh||null,document.getElementById('champsub').textContent,document.getElementById('champname').textContent,R.champT===CHAMPION.time];out();return o;}""")
-    want = dict(shallow=None, none=None, pick=[[1, 2, 3], ['grows', 'split']], banner=['Final wave · Split', 'The Overseer'],
+    want = dict(shallow=None, none=None, pick=[[1, 2, 3], ['binary', 'grows', 'shield', 'split']], banner=['Final wave · Split', 'The Overseer'],
                 stats=[True, False, 2, True, True, True, True, True, True], noSplit=1, split=[2, True, True, True], once=2, half=[False, True], done=True,
                 res=['The Overseer', 'Depth 5 · The Overseer'], g0=[0, True], g1=[1, True, True, True], gmax=[5, True], art=[2, 1, 3, 3, 3], drag=None,
                 plain=[None, 'Final wave', 'Champion', True])
@@ -4638,7 +4638,36 @@ async def test_anomaly_boss(browser):
     await page.context.close()
 
 
-TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_flare_eclipse, test_imprint_rank2, test_imprint_rank3, test_anomaly_boss, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
+async def test_anomaly_boss2(browser):
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""()=>{update=()=>{};const o={},A=ANOMALY,B=A.boss.twists,near=(a,b)=>Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(b));
+      const enter=(best,tw,ch)=>{S.best=best;S.dm=9;S.anom.depth=A.boss.depth;S.anom.scan=['well','meteor','flare'];anomEnter(1);const b=R.anom.boss;b.tw=tw;if(ch){b.ch=ch;b.ch2=anomBoss2(ch,Math.floor((best+1)/10));}
+        R.champ={t:0,e:null};R.live=true;championBanner();R.live=false;const ban=[document.getElementById('champsub').textContent,document.getElementById('champname').textContent,document.getElementById('champin').classList.contains('two')];spawnChampion();return ban;};
+      const out=()=>{R.death=true;endStage();document.getElementById('modal').classList.remove('show');};
+      // Binary: two different bosses with 60% HP each; the survivor rages once; both must fall
+      o.ban=enter(63,'binary',2);let two=R.enemies.filter(e=>e.champ),i=stageIdx(),d0=two[1].dmg,s0=two[1].spd;
+      o.pair=[two.length,two.every(e=>near(e.max,enemyHp(i)*BOSS.hp*B.binary.hp)&&e.hp===e.max),two[0].bossCh,two[1].bossCh,bossSlug(two[0].bossCh)!==bossSlug(two[1].bossCh),two[0].bleeds!==two[1].bleeds];
+      kill(two[0],{});o.rage=[R.clear,R.champ.e===two[1],near(two[1].dmg,d0*(1+B.binary.dmg)),near(two[1].spd,s0*(1+B.binary.spd)),R.anom.boss.raged];
+      R.anom.t=60;kill(two[1],{});o.done=R.clear;endStage();o.res=R.anomRes.boss;document.getElementById('modal').classList.remove('show');
+      o.same=(enter(13,'binary',1),R.enemies.filter(e=>e.champ).map(e=>e.bossCh));o.sameBan=document.getElementById('champname').textContent;out();// only one boss beaten: two of it
+      // Shield: up every s for dur s; cuts all but the skill, Imprints and the twist; the skill breaks it and stuns
+      o.ban2=enter(33,'shield',1);let e=R.champ.e;const SH=B.shield,dealt=(src)=>{const h=e.hp;hit(e,100,{src,quiet:true});return h-e.hp;};e.hp=e.max=1e9;
+      o.open=[e.shield||0,near(dealt('main'),100)];anomStep(SH.every-0.1);o.wait=e.shield||0;anomStep(0.2);o.up=near(e.shield,SH.dur);
+      o.cut=[near(dealt('main'),100*(1-SH.cut)),near(dealt('bleed'),100*(1-SH.cut)),near(dealt('combo'),100*(1-SH.cut)),near(dealt('imprint'),100),near(dealt('twist'),100),e.shield>0];
+      e.stun=0;o.brk=[near(dealt('skill'),100),e.shield,near(e.stun,SH.stun),near(dealt('main'),100)];
+      anomStep(SH.every+0.1);o.again=e.shield>0;anomStep(SH.dur+0.1);o.down=[e.shield<=0,near(dealt('main'),100)];out();
+      // a normal fight never asks the shield
+      setIdx(20);spawnEnemy(false,100,200,'grunt');e=R.enemies.at(-1);e.hp=e.max=1e9;o.plain=[e.shield===undefined,near(dealt('main'),100)];return o;}""")
+    want = dict(ban=['Final wave · Binary', 'The Overseer & Olympus Wyrm', True], pair=[2, True, 2, 6, True, True], rage=[False, True, True, True, True], done=True,
+                res='The Overseer & Olympus Wyrm', same=[1, 1], sameBan='The Overseer', ban2=['Final wave · Shield', 'The Overseer', False], open=[0, True], wait=0, up=True,
+                cut=[True, True, True, True, True, True], brk=[True, 0, True, True], again=True, down=[True, True], plain=[True, True])
+    check('boss twists Binary (two different bosses at 60% HP, the survivor rages once, both must fall, two of one boss when only one is beaten) and Shield '
+          '(up every 12 s for 6 s, cuts attacks, mastery and talents by 80%, lets the skill, Imprints and the twist through; the skill breaks it and stuns); normal fights unchanged',
+          r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
+    await page.context.close()
+
+
+TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_flare_eclipse, test_imprint_rank2, test_imprint_rank3, test_anomaly_boss, test_anomaly_boss2, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,

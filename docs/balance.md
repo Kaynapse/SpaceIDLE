@@ -39,6 +39,7 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 ## Anomalies
 
 - v0.5.20 numbers are first guesses: star times (2:30 / 1:45), meteor damage, pull speeds, +1 stage per Depth. Measure real run times with the bot.
+- v0.5.26 first guesses: Binary 2 × 60% HP (120% in all), survivor +30% damage and speed; Shield every 12 s for 6 s, 80% cut, 1 s stun on break (with Auto on, the 8 s skill breaks it by itself: decide if that is wanted).
 - v0.5.25 first guesses: boss from Depth 5 with BOSS numbers (HP ×38 against the champion's ×12, so Depth 5 is a jump: check 2-star times), 60 s to rage; Split at 50%; Grows +20% damage and +10% size every 10 s, 5 times.
 - v0.5.24 first guesses: rank III at Depth 25; Drag III 100%; Impact III slow 40% for 3 s; Ignite III explosion 150% in 50 px (chains through a pack); Dazzle III always-crit on dazzled enemies (strong with crit damage and bleed picks: check first).
 - v0.5.23 first guesses: rank II at Depth 10; Drag II stun 0.5 s; Impact II +1 meteor; Ignite II spread 50 px (it chains, and a crater death spreads the crater's 50%/s for 3 s); Dazzle II jump 60 px.

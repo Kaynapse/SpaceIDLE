@@ -109,7 +109,7 @@ Weight among unlocked events. Wait = seconds before they arrive (0: at once, no 
 - Eclipse: 12s of light, then 4s of dark: enemies move ×1.5; when the light returns they are stunned 1.5s (bosses, elites and champions 0.5s). Imprint Dazzle: Flying Slash stuns 0.8s, the Hammer's crater 1.2s.
 - Rank II: a 2-star clear at Depth 10 or deeper raises an owned Imprint to II, for both skills. Drag II: a 0.5s stun when the pull ends. Impact II: one more meteor. Ignite II: a burning enemy that dies sets enemies within 50 px on fire. Dazzle II: the stun jumps to one more enemy within 60 px.
 - Rank III: the same at Depth 25 or deeper, from II. Drag III: 100% damage when the pull ends. Impact III: craters slow enemies by 40% for 3s. Ignite III: the dying enemy explodes for 150% within 50 px. Dazzle III: hits on enemies stunned by it always crit.
-- Boss (from Depth 5): the final wave is a beaten boss with one boss twist. Split: at 50% HP it becomes two, each with half of what is left. Grows: every 10s it hits 20% harder and gets 10% bigger, up to 5 times.
+- Boss (from Depth 5): the final wave is a beaten boss with one boss twist. Split: at 50% HP it becomes two, each with half of what is left. Grows: every 10s it hits 20% harder and gets 10% bigger, up to 5 times. Binary: two bosses with 60% HP each; when one falls the other hits 30% harder and moves 30% faster. Shield: every 12s a shield for 6s that cuts damage by 80% (not the skill's, Imprints' or the twist's); a skill hit breaks it and stuns for 1s.
 
 | Boss | HP | Hit | Gold | XP |
 |---|---|---|---|---|

@@ -11,14 +11,23 @@ function anomScan(){if(!S.anom.scan){const a=Object.keys(ANOMALY.twists);
  return S.anom.scan;}
 // The final wave's boss: from Depth ANOMALY.boss.depth a boss you have beaten (ch = its chapter, for its sprite and name) with a random boss twist; else null (a champion)
 function anomBossPick(){const B=ANOMALY.boss,n=Math.min(WORLDS.length*CHAPTERS_PER_WORLD,Math.floor((S.best+1)/STAGES_PER_CHAPTER)),ks=Object.keys(B.twists);
- return S.anom.depth>=B.depth&&n>0?{ch:1+(Math.random()*n|0),tw:ks[Math.random()*ks.length|0],grown:0,t:0}:null;}
+ return S.anom.depth>=B.depth&&n>0?(b=>(b.ch2=anomBoss2(b.ch,n),b))({ch:1+(Math.random()*n|0),tw:ks[Math.random()*ks.length|0],grown:0,t:0}):null;}
 const anomBossName=ch=>SPRITES.bosses[bossSlug(ch)].name;
+// Binary's second boss: a beaten one that looks different from the first, if there is one
+function anomBoss2(ch,n){for(let c=1;c<=n;c++)if(bossSlug(c)!==bossSlug(ch))return c;return ch;}
+const anomBossTitle=b=>b.tw==='binary'&&b.ch2!==b.ch?anomBossName(b.ch)+' & '+anomBossName(b.ch2):anomBossName(b.ch);
+// Shield (asked by hit() in combat.js while e.shield > 0): the skill breaks it and stuns the boss; Imprints and the run's twist pass; everything else is cut
+function anomShield(e,dmg,src){const T=ANOMALY.boss.twists.shield;
+ if(src==='skill'){e.shield=0;e.stun=Math.max(e.stun,T.stun);fxRing(e.x,e.y-e.r,e.r*2.4,T.col);if(R.live){play('block');sparks(e.x,e.y-e.r,-Math.PI/2,10,T.col);fxText(e.x,e.y-e.r*2.4,'Broken',T.col,true);}return dmg;}
+ return T.pass.includes(src)?dmg:dmg*(1-T.cut);}
 // Called by spawnChampion() in combat.js: in a run with a boss, the champion that walks in is that boss (still e.champ, so the champion's bar, timer and rage apply)
-function anomBossify(e){const b=R.anom?.boss,i=stageIdx();if(!b)return;e.bossCh=b.ch;e.r=BOSS.r;e.hp=e.max=enemyHp(i)*BOSS.hp;e.dmg=b.dmg=enemyDmg(i)*BOSS.dmg;e.spd=BOSS.spd;R.champT=BOSS_TIME_S;}
+function anomBossify(e){const b=R.anom?.boss,i=stageIdx();if(!b)return;e.bossCh=b.ch;e.r=BOSS.r;e.hp=e.max=enemyHp(i)*BOSS.hp;e.dmg=b.dmg=enemyDmg(i)*BOSS.dmg;e.spd=BOSS.spd;R.champT=BOSS_TIME_S;
+ if(b.tw==='binary'){const T=ANOMALY.boss.twists.binary;e.hp=e.max*=T.hp;const o={...e,bleeds:[],bossCh:b.ch2,x:clampX(e.x+T.off,e.r),y:clampY(e.y+T.off,e.r)};R.enemies.push(o);}}
 function anomBossStep(dt){const b=R.anom.boss,e=R.champ?.e;if(!b||!e||e.dead||R.clear)return;const T=ANOMALY.boss.twists[b.tw],col=ANOMALY.twists[R.anom.tw].col;
  if(b.tw==='split'&&!b.split&&e.hp<=e.max*T.at){b.split=true;e.hp=e.max=e.hp/2;e.r*=T.size;e.z=T.art;
   const o={...e,bleeds:[],burn:e.burn&&{...e.burn},drag:null,x:clampX(e.x+T.off,e.r)};e.x=clampX(e.x-T.off,e.r);R.enemies.push(o);
   fxRing(e.x+T.off,e.y,BOSS.r*2.5,col);shake('heavy');if(R.live){play('bossLand');fxText(e.x+T.off,e.y-BOSS.r*2,T.n,col,true);if(!calmFx())R.flash=Math.max(R.flash,LOOT_FX.flash);}}
+ if(b.tw==='shield'){if(e.shield>0)e.shield-=dt;else if((b.t+=dt)>=T.every){b.t=0;e.shield=T.dur;if(R.live){play('block');fxText(e.x,e.y-e.r*2.4,T.n,T.col,true);}}}
  if(b.tw==='grows'&&b.grown<T.max&&(b.t+=dt)>=T.every){b.t-=T.every;b.grown++;e.dmg=b.dmg*(1+T.dmg*b.grown);e.r=BOSS.r*(1+T.size*b.grown);e.z=1+T.size*b.grown;
   fxRing(e.x,e.y,e.r*2.5,col);if(R.live){play('bossHit');fxText(e.x,e.y-e.r*2,T.n,col,true);}}}
 function anomEnter(k){const tw=anomScan()[k],T=ANOMALY.twists[tw];if(R.anom||S.dm<1||!T)return false;S.dm--;
@@ -28,7 +37,8 @@ function anomEnter(k){const tw=anomScan()[k],T=ANOMALY.twists[tw];if(R.anom||S.d
 // A save loaded with a run still open: the game was closed during it. The run is lost and a new scan comes up.
 function anomLostToast(){if(!S.anom.run)return;S.anom.run=false;S.anom.scan=null;toast('Anomaly run lost: the game was closed during it.');}
 // Kills inside a run: each wave is one stage's worth of threat; the last one calls a champion (or a boss, anomBossify), and its death clears the run
-function anomKill(e){const A=R.anom;if(e.champ){const o=R.enemies.find(o=>o.champ&&!o.dead);if(o)R.champ.e=o;else R.clear=true;return;}// a split boss: both halves must fall
+function anomKill(e){const A=R.anom;if(e.champ){const o=R.enemies.find(o=>o.champ&&!o.dead);if(!o){R.clear=true;return;}R.champ.e=o;// Split and Binary: both must fall
+  const b=A.boss,T=ANOMALY.boss.twists.binary;if(b?.tw==='binary'&&!b.raged){b.raged=true;o.dmg*=1+T.dmg;o.spd*=1+T.spd;fxRing(o.x,o.y,o.r*2.5,T.col);if(R.live){play('bossLand');fxText(o.x,o.y-o.r*2.4,'Rage',T.col,true);}}return;}
  if((R.threat+=threatOf(e))<STAGE_THREAT-1e-9||R.champ)return;
  if(A.wave<ANOMALY.waves){A.wave++;R.threat=0;if(R.live){const h=R.hero,c=ANOMALY.twists[A.tw].col;fxText(h.x,h.y-HERO_TXT_Y-14,'Wave '+A.wave,c,true);fxRing(h.x,h.y,ANOMALY.waveR,c);play('swoosh');}}
  else callChampion();}
@@ -44,7 +54,7 @@ function anomEnd(win){const A=R.anom,T=ANOMALY.twists[A.tw],stars=win?anomStars(
  if(deep){S.anom.depth++;S.dm++;
   if(!S.anom.imp[T.imp]){S.anom.imp[T.imp]=1;got=T.imp;const s=S.anom.slots.indexOf(null);if(s>=0&&s<skillSlotsOpen())S.anom.slots[s]=got;}
   else{const rk=S.anom.imp[T.imp],need=ANOMALY['rank'+(rk+1)];if(need&&A.depth>=need){S.anom.imp[T.imp]=rk+1;got=T.imp;}}}
- R.anomRes={win,stars,t:A.t,tw:A.tw,depth:A.depth,boss:A.boss&&R.champ?.e?anomBossName(A.boss.ch):null,got,rank:got&&S.anom.imp[got],deep,bars:anomBars(A.dmg0)};R.anom=null;R.anomFade=ANOMALY.fade;S.anom.run=false;S.anom.scan=null;R.death=R.clear=R.hold=false;$('anin').hidden=true;
+ R.anomRes={win,stars,t:A.t,tw:A.tw,depth:A.depth,boss:A.boss&&R.champ?.e?anomBossTitle(A.boss):null,got,rank:got&&S.anom.imp[got],deep,bars:anomBars(A.dmg0)};R.anom=null;R.anomFade=ANOMALY.fade;S.anom.run=false;S.anom.scan=null;R.death=R.clear=R.hold=false;$('anin').hidden=true;
  resetStage();play(win?'clear':'fall');anomResult();saveGame();dirty();}
 
 // ================= TWISTS AND IMPRINTS =================
@@ -145,7 +155,8 @@ function drawAnomSky(c,V,now){const A=R.anom,h=R.hero,W=cv.width,H=cv.height;
  const k=anomDark();if(k>0){const T=ANOMALY.twists.eclipse,r=Math.round(T.light*V.k),img=darkHole(r),D=img.width,x=Math.round(h.x*V.k+V.ox-D/2),y=Math.round((h.y-8)*V.k+V.oy-D/2);
   c.globalAlpha=k*T.darkA;c.fillStyle=ANOMALY.dark;c.drawImage(img,x,y);
   if(y>0)c.fillRect(0,0,W,y);if(y+D<H)c.fillRect(0,y+D,W,H-y-D);if(x>0)c.fillRect(0,y,x,D);if(x+D<W)c.fillRect(x+D,y,W-x-D,D);c.globalAlpha=1;}}
-function drawAnomAir(c){const T=ANOMALY.twists.meteor;
+function drawAnomAir(c){const T=ANOMALY.twists.meteor,SH=ANOMALY.boss.twists.shield;
+ for(const e of R.enemies)if(e.shield>0&&!e.dead){const a=Math.min(1,e.shield),y=e.y-e.r,r=e.r*2;c.fillStyle=c.strokeStyle=SH.col;c.beginPath();c.arc(e.x,y,r,0,7);c.globalAlpha=0.12*a;c.fill();c.globalAlpha=0.7*a;c.lineWidth=2;c.stroke();c.globalAlpha=1;}// a boss's shield
  for(const m of R.meteors){const q=m.t/T.streak;if(q>1)continue;const x=m.x+36*q,y=m.y-170*q;
   c.strokeStyle=T.col;c.lineWidth=3;c.globalAlpha=0.6;c.beginPath();c.moveTo(x+9,y-42);c.lineTo(x,y);c.stroke();c.globalAlpha=1;c.fillStyle=T.rock;c.fillRect(Math.round(x)-4,Math.round(y)-4,8,8);}}
 

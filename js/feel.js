@@ -110,7 +110,7 @@ function stepBanner(dt){
 function endBanner(){if(!banner)return;banner=null;$('chin').hidden=true;}
 // ---- the champion banner: shows while the champion is on its way (CHAMPION.banner s, on game time in combat.js); the fight goes on ----
 let champBanner=null;
-function championBanner(){const calm=calmFx(),b=$('champin');endBanner();champBanner={t:CHAMPION.banner};const ab=R.anom?.boss;$('champsub').textContent=ab?'Final wave · '+ANOMALY.boss.twists[ab.tw].n:R.anom?'Final wave':'Guardian of stage 5';$('champname').textContent=ab?anomBossName(ab.ch):'Champion';b.style.animationDuration=CHAMPION.banner+'s';b.classList.toggle('calm',calm);
+function championBanner(){const calm=calmFx(),b=$('champin');endBanner();champBanner={t:CHAMPION.banner};const ab=R.anom?.boss;$('champsub').textContent=ab?'Final wave · '+ANOMALY.boss.twists[ab.tw].n:R.anom?'Final wave':'Guardian of stage 5';$('champname').textContent=ab?anomBossTitle(ab):'Champion';b.classList.toggle('two',!!ab&&ab.tw==='binary');b.style.animationDuration=CHAMPION.banner+'s';b.classList.toggle('calm',calm);
  b.hidden=true;void b.offsetWidth;b.hidden=false;}
 function endChampBanner(){champBanner=null;$('champin').hidden=true;}
 // How far the boss still is above its spot (0 = landed, 1 = above the arena), and how much of its aura and of the dimming shows

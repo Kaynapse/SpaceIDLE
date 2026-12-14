@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.25';
+const GAME_NAME='Space IDLE', VERSION='0.5.26';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -48,7 +48,10 @@ const ANOMALY={waves:3,stars:[150,105],limit:240,cards:3,banner:1.6,tint:'#1a0b3
  // boss (v0.5.25): from Depth `depth` the final wave is a boss you have beaten (BOSS's HP, damage, speed and size at the run's stage, BOSS_TIME_S before it rages)
  // with one boss twist. split: at `at` of its HP it becomes two, each with half of what is left (size × its radius, art × its sprite, off px apart).
  // grows: every s it hits dmg harder and gets size bigger, up to max times.
- boss:{depth:5,twists:{split:{n:'Split',at:0.5,size:0.7,art:0.5,off:26},grows:{n:'Grows',every:10,max:5,dmg:0.2,size:0.1}}},
+ boss:{depth:5,twists:{split:{n:'Split',at:0.5,size:0.7,art:0.5,off:26},grows:{n:'Grows',every:10,max:5,dmg:0.2,size:0.1},
+  // binary (v0.5.26): two bosses, each with hp of a boss's HP, off px apart; when one falls the other hits dmg harder and moves spd faster.
+  // shield: every s it raises a shield for dur s; all damage but the skill's, Imprints' and the twist's is cut by `cut`; a skill hit breaks it and stuns the boss for stun s.
+  binary:{n:'Binary',hp:0.6,dmg:0.3,spd:0.3,off:40,col:'#ff4d5e'},shield:{n:'Shield',every:12,dur:6,cut:0.8,stun:1,col:'#6fe6ff',pass:['skill','imprint','twist']}}},
  burnTick:0.5,flames:4,flameS:0.5,hot:'#ffd9a0'};// burn damage shows as one small number every burnTick s; flames rise from a burning unit, each over flameS s (hot = their tips)
 const LOOT_FX={max:8,fly:0.45,hold:0.5,flash:0.15,flashA:0.25,arc:18,orbR:3.5,stagger:0.12,offset:10,burstR:16,salvC:'#8a8f99',goldC:'#ffd257'};
 // Big-number suffixes, one per ×1000 (K = 10^3 … Vg = 10^63); past the last one numbers show as 1.23e66
@@ -469,6 +472,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.26',["Two more boss twists in anomalies","Binary: two bosses at once; when one falls, the other rages","Shield: the boss raises a shield that weakens your attacks","Your skill breaks the shield and stuns the boss"]],
  ['0.5.25',["From Depth 5, the final wave of an anomaly is a boss you have already beaten","The boss comes with a twist of its own, shown on its banner","Split: at half health it becomes two smaller bosses","Grows: every 10 s it gets bigger and hits harder"]],
  ['0.5.24',["Imprints can reach rank III: clear their anomaly with 2 stars at Depth 25 or deeper","Drag III: enemies take damage when the pull ends","Impact III: meteor craters slow enemies","Ignite III: a burning enemy that dies explodes","Dazzle III: your hits on dazzled enemies always crit"]],
  ['0.5.23',["Imprints can reach rank II: clear their anomaly with 2 stars at Depth 10 or deeper","Drag II stuns enemies when the pull ends","Impact II drops one more meteor","Ignite II: a burning enemy that dies sets its neighbours on fire","Dazzle II: the stun jumps to one more enemy"]],

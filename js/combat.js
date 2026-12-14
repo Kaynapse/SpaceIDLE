@@ -144,7 +144,7 @@ const TALENT_SRC=['combo','arc','overcharge','aftershock','echo','skill','twist'
 const combatMult=one=>R.dmgBase?Object.entries(R.dmgBy).reduce((a,[k,d])=>a+(one&&AREA_SRC.includes(k)||TALENT_SRC.includes(k)?0:d),0)/R.dmgBase:1;
 const shieldHit=o=>o.src==='thorns'||o.src==='bulwark';
 // Damage taken: Sunder, Giant Slayer (weapon hits on a boss), Punish (any stun), Shield Bash (only while its own stun lasts: e.bashT)
-function hit(e,dmg,o={}){if(e.dead)return;const src=o.src||'main',P=PICK;
+function hit(e,dmg,o={}){if(e.dead)return;const src=o.src||'main',P=PICK;if(e.shield>0)dmg=anomShield(e,dmg,src);
  if(e.sunder>0)dmg*=1+P.sunder.dmg;
  if(!shieldHit(o)&&bossLike(e)&&act('greatsword','giant'))dmg*=1+(e.hp>e.max*P.giant.at?P.giant.high:P.giant.boss);
  if(e.stun>0&&act('blunt','punish'))dmg*=1+P.punish.dmg;
