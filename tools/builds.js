@@ -21,10 +21,17 @@ function pickCombos(w){const slots=pathsOf(w).flatMap(p=>msFor(p).map(ms=>({p,ms
  if(total<=PICK_COMBOS)for(let n=0;n<total;n++){let k=n;add(o=>{const id=o[k%o.length];k=Math.floor(k/o.length);return id;});}
  else while(out.length<PICK_COMBOS)add(o=>o[Math.floor(rnd()*o.length)]);
  return out;}
+// per builds whose picks can be told apart: milestone j takes the parity of (k AND j+1), a balanced design in which every
+// milestone's two picks are each in half the builds and no two milestones pick together. Needs two picks per milestone and fewer
+// milestones than per (a power of 2); otherwise null.
+function balancedPicks(w,per){const slots=pathsOf(w).flatMap(p=>msFor(p).map(ms=>({p,ms,opts:MUT[p][ms].map(o=>o[0])})));
+ if(per&(per-1)||slots.length>=per||slots.some(s=>s.opts.length!==2))return null;
+ const par=x=>{let n=0;for(;x;x&=x-1)n++;return n&1;};
+ return Array.from({length:per},(_,k)=>{const picks={};slots.forEach((s,j)=>{(picks[s.p]??={})[s.ms]=s.opts[par(k&(j+1))];});return picks;});}
 // All builds: {id, seed, weapon, picks:{path:{milestone:id}}, gear:[{kind,rar,lines}], train}. Every pick combination plays with every training
-// profile, each time with its own gear. per = only this many builds per weapon, spread evenly over the combinations.
+// profile, each time with its own gear. per = only this many builds per weapon: balanced picks (above) when possible, else spread evenly over the combinations.
 function makeBuilds(per){const out=[],profiles=Object.keys(TRAIN_PROFILES);
- Object.keys(WEP).forEach((w,wi)=>{const combos=pickCombos(w),list=per?Array.from({length:per},(_,k)=>[Math.round(k*(combos.length-1)/Math.max(1,per-1)),profiles[k%profiles.length]])
+ Object.keys(WEP).forEach((w,wi)=>{const bal=per&&balancedPicks(w,per),combos=bal||pickCombos(w),list=per?Array.from({length:per},(_,k)=>[bal?k:Math.round(k*(combos.length-1)/Math.max(1,per-1)),profiles[k%profiles.length]])
    :combos.flatMap((_,c)=>profiles.map(t=>[c,t]));
   for(const [c,train] of list){const seed=(wi+1)*10000+c*10+profiles.indexOf(train),rnd=buildRnd(seed);
    const gear=withRandom(rnd,()=>slotsFor(w).map(kind=>{let r=Math.random(),rar=BUILD_RAR[0][0];for(const [x,p] of BUILD_RAR){rar=x;if((r-=p)<0)break;}return{kind,rar,lines:rollLines(kind,rar,rar+(WEP[kind]?.twoHand?1:0),1)};}));

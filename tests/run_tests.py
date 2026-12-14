@@ -3027,6 +3027,22 @@ async def test_sweep_builds(browser):
     check('build sweep: builds cover every weapon and every pick, the same ones every time, with fitting gear; a new weapon joins on its own (64 of its pick combinations)',
           r['n'] == r['ids'] == 384 and not r['miss'] and r['same'] and r['ok'] and r['few'] == [8, 3] and all(g for g, _ in r['spent']) and vit[2] > vit[0] > vit[1]
           and r['spear'] == [192, 64, ['spear', 'shield', 'armour', 'helmet', 'boots', 'ring']] and not errors, (r, errors))
+    q = await page.evaluate("""()=>Object.keys(WEP).filter(w=>w!=='spear').map(w=>{const bs=makeBuilds(8).filter(b=>b.weapon===w),cols=pathsOf(w).flatMap(p=>msFor(p).map(ms=>bs.map(b=>b.picks[p][ms]===MUT[p][ms][0][0]?1:0).join('')));
+      return {w,n:bs.length,half:cols.every(c=>[...c].filter(x=>x==='1').length===4),apart:new Set(cols.flatMap(c=>[c,[...c].map(x=>1-x).join('')])).size===cols.length*2}})""")
+    check('build sweep: the quick builds (8 per weapon) are balanced: each milestone\'s two picks in 4 builds each, no two milestones split the builds the same way',
+          all(x['n'] == 8 and x['half'] and x['apart'] for x in q), q)
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import build_sweep
+    cp = {'place': 'X', 'idx': 0, 'mastery': {'p': 30}}
+    rows = [(cp, {'id': i, 'weapon': 'w', 'picks': {'p': {'5': 'a' if i < 2 else 'b', '10': 'c' if i < 2 else 'd'}}},
+             {'progress': 1 + i, 'boss': 10, 'champ': 10, 'stageT': 5}) for i in range(4)]
+    cfg = {'pair': {'horde': 1, 'boss': 0.8, 'champ': 0.8, 'chapter': 1.33, 'defence': [0.75, 1.33]}, 'wall': 60, 'champTime': 20, 'weapons': {'w': 'W'},
+           'defence': {}, 'paths': {'p': 'P'}, 'mut': {'p': {'5': ['a', 'b'], '10': ['c', 'd']}}}
+    try:
+        res = build_sweep.pairs([cp], rows, cfg)
+    except Exception as e:
+        res = [str(e)]
+    check('build sweep: two pairs whose builds split the same way are listed as "same" and not checked', len(res) == 2 and all(x['same'] and not x['checks'] for x in res), res)
     await page.context.close()
 
 

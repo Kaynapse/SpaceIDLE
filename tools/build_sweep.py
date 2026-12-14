@@ -202,10 +202,19 @@ def walled(r, cfg):
 def pairs(cps, rows, cfg):
     """Each mastery pair at each checkpoint where both picks are open, checked against PAIR_TARGETS. rows = [(checkpoint, build, result)].
     Weapon pairs are [Horde, Hunter] (config.js lists them in that order): progress and boss kill speed are A ÷ B (means), chapter is B ÷ A
-    (medians), walls = builds whose boss isn't dead within BOSS_BENCH_S. Defensive pairs (Shield, PAIR_DEFENCE) only compare progress."""
+    (medians), walls = builds whose boss isn't dead within BOSS_BENCH_S. Defensive pairs (Shield, PAIR_DEFENCE) only compare progress.
+    A pair whose builds split exactly like another pair's (the same builds take its first pick, or its second) can't be told apart
+    from it: it is listed with 'same' and no checks."""
     T, wall, out = cfg['pair'], cfg['wall'], []
     for cp in cps:
         here = [(b, r) for c, b, r in rows if c is cp]
+        split = {}  # (path, milestone) -> the ids of the builds on its first pick, for the 'same' check
+        for p, mss in cfg['mut'].items():
+            for ms, (a, b) in mss.items():
+                ids = frozenset(x['id'] for x, r in here if x['picks'].get(p, {}).get(ms) == a and int(ms) <= hero(cp, x['weapon'])['mastery'][p])
+                rest = frozenset(x['id'] for x, r in here if x['picks'].get(p, {}).get(ms) == b and int(ms) <= hero(cp, x['weapon'])['mastery'][p])
+                if ids and rest:
+                    split[(p, ms)] = (ids, rest)
         for p, mss in cfg['mut'].items():
             for ms, (a, b) in mss.items():
                 own = [(x['picks'][p][ms], r) for x, r in here if ms in x['picks'].get(p, {}) and int(ms) <= hero(cp, x['weapon'])['mastery'][p]]
@@ -219,14 +228,17 @@ def pairs(cps, rows, cfg):
                 chap = cb / ca if ca < float('inf') else 1.0 if cb == ca else 0.0
                 wa, wb = sum(walled(r, cfg) for r in A), sum(walled(r, cfg) for r in B)
                 defence = p not in cfg['weapons'] or int(ms) in cfg['defence'].get(p, [])
-                if defence:
+                same = [f"{cfg['paths'][q]} {m}" for (q, m), (i2, r2) in split.items() if (q, m) != (p, ms) and {i2, r2} == set(split[(p, ms)])]
+                if same:
+                    checks = {}
+                elif defence:
                     lo, hi = T['defence']
                     checks = {f'progress within {lo}–{hi}': lo <= prog <= hi}
                 else:
                     checks = {'horde progress ≥ hunter': prog >= T['horde'], 'hunter boss ≥ 1.25× faster': boss <= T['boss'],
                               'hunter champion ≥ 1.25× faster': champ <= T['champ'], f"hunter chapter ≤ {T['chapter']}×": chap <= T['chapter'], 'hunter walls ≤ horde': wb <= wa}
                 out.append({'checkpoint': cp['place'], 'path': p, 'milestone': int(ms), 'a': a, 'b': b, 'progress': prog, 'boss': boss, 'champ': champ,
-                            'chapter': chap, 'chapter_a': ca, 'chapter_b': cb, 'walls': [wa, wb], 'of': [len(A), len(B)], 'defence': defence, 'checks': checks})
+                            'chapter': chap, 'chapter_a': ca, 'chapter_b': cb, 'walls': [wa, wb], 'of': [len(A), len(B)], 'defence': defence, 'same': same, 'checks': checks})
     return out
 
 
@@ -234,9 +246,12 @@ def print_pairs(res, cfg):
     print('\nPairs (A / B; weapons: A = Horde, B = Hunter): progress A÷B, boss and champion kill speed A÷B, chapter time B÷A (medians), walled builds A/B (boss or champion)')
     for x in res:
         print(f"  {x['checkpoint']:<9} {cfg['paths'][x['path']]:<11}{x['milestone']:>3}  {x['a'] + ' / ' + x['b']:<22} progress ×{x['progress']:.2f}  boss ×{x['boss']:.2f}  champ ×{x['champ']:.2f}  "
-              f"chapter ×{x['chapter']:.2f}  walls {x['walls'][0]}/{x['walls'][1]} of {x['of'][0]}   " + '  '.join(('pass ' if ok else 'FAIL ') + k for k, ok in x['checks'].items()))
+              f"chapter ×{x['chapter']:.2f}  walls {x['walls'][0]}/{x['walls'][1]} of {x['of'][0]}   "
+              + ('NOT CHECKED: same builds as ' + ', '.join(x['same']) if x.get('same') else '  '.join(('pass ' if ok else 'FAIL ') + k for k, ok in x['checks'].items())))
+    skip = [x for x in res if x.get('same')]
+    res = [x for x in res if not x.get('same')]
     bad = [x for x in res if not all(x['checks'].values())]
-    print(f"Pair targets: {len(res) - len(bad)}/{len(res)} pairs pass" + (' · failing: ' + ', '.join(f"{x['checkpoint']} {x['a']}/{x['b']}" for x in bad) if bad else ''))
+    print(f"Pair targets: {len(res) - len(bad)}/{len(res)} pairs pass" + (f" ({len(skip)} not checked: their builds can't tell them apart)" if skip else '') + (' · failing: ' + ', '.join(f"{x['checkpoint']} {x['a']}/{x['b']}" for x in bad) if bad else ''))
 
 
 CONFIG = """({version:VERSION,pair:PAIR_TARGETS,defence:PAIR_DEFENCE,wall:BOSS_BENCH_S,champTime:CHAMPION.time,mut:Object.fromEntries(Object.keys(PATHS).map(p=>[p,Object.fromEntries(msFor(p).map(ms=>[ms,MUT[p][ms].map(o=>o[0])]))])),high:SWEEP_HIGH,low:SWEEP_LOW,min:SWEEP_MIN,rar:RAR.map(r=>r.n),pool:Object.fromEntries(Object.keys(KIND_NAME).map(k=>[k,SLOT[slotOf(k)].pool])),lines:Object.keys(AFF),training:Object.keys(TRAIN_PROFILES),
