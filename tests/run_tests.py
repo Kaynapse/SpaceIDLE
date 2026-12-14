@@ -2974,6 +2974,21 @@ async def test_bot_systems(browser):
           and c.get('bossFirstTry', {}).get('result') in ('PASS', 'MISS') and 'BENCH pace  OPEN' in text and 'BENCH boss' in text, (d, c, text[-500:]))
 
 
+async def test_pace_check(browser):
+    # tools/pace_check.py: several seeded runs of a player, a row per day (median and slowest stage), the pace target checked; no --save, no files written
+    base = (ROOT / 'tools/baselines/latest.json').read_bytes()
+    p = await asyncio.create_subprocess_exec(sys.executable, str(ROOT / 'tools/pace_check.py'), '--days', '1', '--seeds', '2', '--players', 'engaged',
+                                             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+    text = (await p.communicate())[0].decode('utf-8', 'replace')
+    q = await asyncio.create_subprocess_exec(sys.executable, str(ROOT / 'tools/pace_check.py'), '--days', '1', '--players', 'nobody',
+                                             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+    bad = (await q.communicate())[0].decode('utf-8', 'replace')
+    check('pace check: 2 engaged runs of 1 day give a day row (median and slowest stage) and the Solar System pace target OPEN; an unknown player is refused; nothing saved without --save',
+          p.returncode == 0 and 'Engaged (180 min a day in 3 sessions) · 2 runs' in text and re.search(r'\n +1  \w+ \d-\d+ +\w+ \d-\d+', text)
+          and 'BENCH pace  OPEN  Launch content' in text and '2 runs in' in text and q.returncode != 0 and 'not in BENCH.players' in bad
+          and (ROOT / 'tools/baselines/latest.json').read_bytes() == base, (text[-700:], bad[-200:]))
+
+
 async def test_bot_gold(browser):
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / 'bot.json'
@@ -4766,7 +4781,7 @@ TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_fl
          test_feel_same_fight, test_feel_freeze, test_feel_shake, test_feel_particles, test_feel_numbers, test_feel_edges, test_feel_boss_intro, test_feel_setting, test_fonts,
          test_name, test_hosting_files, test_relative_paths, test_precache_list, test_web_app, test_worker_update, test_no_worker_on_file, test_install, test_safe_areas,
          test_worlds, test_scene_snapshots, test_scenes, test_chapter_banner, test_world_boss,
-         test_buckets, test_caps, test_damage_counter, test_balance_bot, test_bot_seed, test_bot_players, test_bot_systems,
+         test_buckets, test_caps, test_damage_counter, test_balance_bot, test_bot_seed, test_bot_players, test_bot_systems, test_pace_check,
          test_par, test_sweep_builds, test_sweep_checkpoints, test_sweep_smoke, test_lost_canvas, test_reload_guard,
          test_picks, test_v12_migrates_to_v13, test_sweep_boss, test_elites, test_elite_pack, test_champion, test_bleed_ticks, test_save_backup, test_v15_saves_migrate, test_slots_and_items, test_v17_lines_migrate, test_forge, test_declutter, test_talent_effects, test_talents_look, test_skills, test_skills_page, test_skill_hold_tip, test_home, test_home_fit, test_collection, test_evolve, test_recalibrate, test_clear_dust, test_sections, test_lines_and_tiers, test_slot_stats, test_power_and_equip_best, test_drop_kinds, test_salvage_curve, test_hunter_tuning, test_bot_gold, test_perf_check,
          test_map_button, test_map_nodes, test_map_chapter, test_map_zoom, test_map_system, test_map_test_mode, test_map_art, test_hero_rework)

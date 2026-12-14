@@ -4,12 +4,13 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 
 ## Pacing and walls
 
+- Pace baseline (v0.5.26, 10 seeds, 30 days): engaged median at Jupiter 5-5 on day 5, then a wall: Saturn 3-9 on day 30 (target: Pluto 5-10 in 14-28 days). Light and idle end at Saturn 2-5 and Saturn 1-9: offline nearly erases the gap between players. After day 5 almost no anomaly runs (no Dark Matter at a wall) and no gear put on.
 - Enemy HP grows ×1.11 per stage and ×1.4 per chapter; items grow ×1.08 per iL. Walls sit on champions and bosses (DPS checks).
 - Bot (10 days, 3 h active a day) at v0.5.11: Greatsword wall Saturn 2 around day 6, Hammer Saturn 4 by day 10. Faster than planned.
 - v0.5.17 skills are a big buff: Mars 5 bot went from 0.3 to 2.3 stages per 5 min. Halving them is an open question.
 - Home arena (v0.5.15) is about 10% slower early (shorter field).
 - Active play is not worth more than idle at a wall. Need time bands per world boss as a tuning anchor.
-- Bot runs are seeded (`--seed`), play the three players with offline days (`--player`, `--days`) and use every system (talents, random picks, bag rows, Collection, Forge, anomaly runs); a daily report (power, gold by sink, items, deaths, Stardust, Dark Matter) ends with BENCH checks (pace, boss first attempts); still to do: 10+ seeds, median and slowest 10%.
+- Bot runs are seeded (`--seed`), play the three players with offline days (`--player`, `--days`) and use every system (talents, random picks, bag rows, Collection, Forge, anomaly runs); a daily report (power, gold by sink, items, deaths, Stardust, Dark Matter) ends with BENCH checks (pace, boss first attempts). `pace_check.py` plays 10 seeds per player and checks the median and slowest 10%; its result is the `pace` baseline.
 - The build sweep's calibration bot now uses every system, but `setBuild` (builds.js) still sets no talents, Forge or Imprints: sweep builds are a little weaker than the checkpoint.
 
 ## Weapons
