@@ -6,8 +6,8 @@ Each run is boss_bot.py --player P --days N --seed k (k = 1..seeds; seeds defaul
 to the player's last target day, rounded up. A target counts as reached when the first session that beat its stage ends (days since a new game).
 For each player it prints, every few days: the median run's best stage and the slow run's (the slowest BENCH.runs.slow share,
 read as that quantile of the runs), and the medians of offline's share of gold, items found a day, items put on a day and
-deaths a day. Then each pace target (BENCH.pace) for that player: the day the median run and the slow run reached it.
-PASS = both inside the target's days; MISS = either too early or too late; OPEN = not reached yet while the run is shorter than the target.
+deaths a day ("hour away": what an hour offline pays against an hour played). Then each pace target (BENCH.pace) for that player: the day the median run and the slow run reached it.
+Then the offline check (BENCH.offlineRate) on the median day of all runs. PASS = both inside the target's days; MISS = either too early or too late; OPEN = not reached yet while the run is shorter than the target.
 --save also writes the result to tools/baselines/pace.json and its summary into tools/baselines/latest.json ("pace").
 Needs Python 3 and Playwright (same as tests/run_tests.py).
 """
@@ -47,7 +47,7 @@ def report(d, player, runs, days, slow):
         day = [r['daily'][k] for r in runs]
         med = lambda key: statistics.median(x[key] for x in day)
         rows.append({'day': k + 1, 'best': statistics.median(x['best'] for x in day), 'slow': quantile([x['best'] for x in day], slow),
-                     'offShare': med('offShare'), 'drops': med('drops'), 'equips': med('equips'), 'deaths': med('deaths'),
+                     'offShare': med('offShare'), 'offRate': med('offRate'), 'drops': med('drops'), 'equips': med('equips'), 'deaths': med('deaths'),
                      'runs': med('runs'), 'lvl': med('lvl')})
     checks = []
     for t in b['pace']:
@@ -70,6 +70,11 @@ def report(d, player, runs, days, slow):
                        'reached': sum(a is not None for a in at), 'runs': len(runs), 'result': res,
                        'line': f"BENCH pace  {res:4}  {t['n']} ({place(t['idx'])}, {lo}-{hi} days): median {show(med)}, slowest {slow:.0%} {show(slw)}"
                                f" ({sum(a is not None for a in at)}/{len(runs)} runs reached it)"})
+    lo, hi = b['offlineRate'] - b['offlineTol'], b['offlineRate'] + b['offlineTol']
+    m = statistics.median(x['offRate'] for r in runs for x in r['daily'])
+    res = 'PASS' if lo <= m <= hi else 'MISS'
+    checks.append({'name': 'Offline gold per hour', 'result': res, 'median': m,
+                   'line': f"BENCH offline {res:4}  an hour away pays {m:.0%} of an hour played (median day of all runs; target {lo:.0%}-{hi:.0%})"})
     return rows, checks, place
 
 
@@ -106,10 +111,10 @@ async def main():
         rows, checks, place = report(d, pl, runs, days, slow)
         P = b['players'][pl]
         print(f"\n{P['n']} ({P['activeH'] * 60:g} min a day in {P['sessions']} sessions) · {seeds} runs of {days} days · median and slowest {slow:.0%}")
-        print(f"{'day':>4}  {'median stage':<14}{'slowest':<14}{'level':>6}  {'offline gold':>12}  {'items/day':>9}  {'put on':>6}  {'deaths':>6}  {'anomaly runs':>12}")
+        print(f"{'day':>4}  {'median stage':<14}{'slowest':<14}{'level':>6}  {'offline gold':>12}  {'hour away':>9}  {'items/day':>9}  {'put on':>6}  {'deaths':>6}  {'anomaly runs':>12}")
         for r in rows:
             if r['day'] % every == 0 or r['day'] == 1:
-                print(f"{r['day']:>4}  {place(int(r['best'])):<14}{place(int(r['slow'])):<14}{r['lvl']:>6.0f}  {r['offShare']:>12.0%}  {r['drops']:>9.0f}  "
+                print(f"{r['day']:>4}  {place(int(r['best'])):<14}{place(int(r['slow'])):<14}{r['lvl']:>6.0f}  {r['offShare']:>12.0%}  {r['offRate']:>9.0%}  {r['drops']:>9.0f}  "
                       f"{r['equips']:>6.0f}  {r['deaths']:>6.0f}  {r['runs']:>12.0f}")
         for c in checks:
             print(c['line'])

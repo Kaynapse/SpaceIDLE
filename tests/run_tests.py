@@ -2952,7 +2952,7 @@ async def test_bot_players(browser):
     dl = r.get('daily', [])
     check('balance bot: --player idle --days 2 plays 2 x 10 min a day with offline progress between; a line per day with active and offline gold',
           p.returncode == 0 and r.get('player') == 'idle' and [x['day'] for x in dl] == [1, 2] and abs(r['hours'] - 2 / 3) < 0.02
-          and all(x['offline'] > 0 and x['gold'] > 0 for x in dl) and dl[1]['best'] >= dl[0]['best'] and 'day   2:' in text and 'offline)' in text
+          and all(x['offline'] > 0 and x['gold'] > 0 for x in dl) and dl[1]['best'] >= dl[0]['best'] and 'day   2:' in text and 'an hour away pays' in text
           and q.returncode != 0 and 'not in BENCH.players' in bad, (p.returncode, dl, text[-400:], bad[-200:]))
 
 
@@ -2973,7 +2973,7 @@ async def test_bot_systems(browser):
     check('balance bot: the daily report has power, gold by sink, items found / kept / put on, deaths, Stardust and Dark Matter; the run is checked against BENCH (Pluto still open after 1 day, boss first attempts)',
           d.get('power', 0) > 0 and set(d.get('sink', {})) == {'train', 'bag', 'recal'} and d.get('drops', 0) >= d.get('kept', 0) > 0 and d.get('equips', 0) > 0
           and 'deaths' in d and d['dust']['got'] > 0 and d['dm']['spent'] == d['runs'] and c.get('pace', {}).get('result') == 'OPEN'
-          and c.get('bossFirstTry', {}).get('result') in ('PASS', 'MISS') and 'BENCH pace  OPEN' in text and 'BENCH boss' in text, (d, c, text[-500:]))
+          and c.get('bossFirstTry', {}).get('result') in ('PASS', 'MISS') and 0 < d.get('offRate', 0) < 5 and c.get('offline', {}).get('result') in ('PASS', 'MISS') and 'BENCH pace  OPEN' in text and 'BENCH boss' in text, (d, c, text[-500:]))
 
 
 async def test_pace_check(browser):
@@ -2987,7 +2987,7 @@ async def test_pace_check(browser):
     bad = (await q.communicate())[0].decode('utf-8', 'replace')
     check('pace check: 2 engaged runs of 1 day give a day row (median and slowest stage), Earth done in time and Pluto still OPEN; an unknown player is refused; nothing saved without --save',
           p.returncode == 0 and 'Engaged (180 min a day in 3 sessions) · 2 runs of 1 days' in text and re.search(r'\n +1  \w+ \d-\d+ +\w+ \d-\d+', text)
-          and 'BENCH pace  PASS  Earth done' in text and 'BENCH pace  OPEN  Pluto done' in text and '2 runs in' in text and q.returncode != 0 and 'not in BENCH.players' in bad
+          and 'BENCH pace  PASS  Earth done' in text and 'BENCH pace  OPEN  Pluto done' in text and re.search(r'BENCH offline (PASS|MISS)  an hour away pays \d+%', text) and '2 runs in' in text and q.returncode != 0 and 'not in BENCH.players' in bad
           and (ROOT / 'tools/baselines/latest.json').read_bytes() == base, (text[-700:], bad[-200:]))
 
 

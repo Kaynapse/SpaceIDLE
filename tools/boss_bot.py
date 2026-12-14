@@ -162,6 +162,7 @@ async def main():
             P=await pg.evaluate("p=>BENCH.players[p]||null",player)
             if not P:sys.exit(f'--player {player}: not in BENCH.players (config.js)')
             n=P['sessions'];length=round(P['activeH']*60/n);away=24*3600/n-length*60
+            offH=n*min(away,await pg.evaluate("OFFLINE_CAP_S"))/3600  # hours away a day that offline pays for
             prev=await pg.evaluate("__snap()")
             for day in range(1,days+1):
                 sess=[]
@@ -174,11 +175,11 @@ async def main():
                 y,z=sn['sys'],prev['sys'];dy=lambda k:y[k]-z[k]
                 runs=dy('runs');dust=dy('dustSpent')
                 d={'day':day,'sessions':sess,'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'power':sn['power'],'activeH':mins[0]/60,'gold':act,'offline':off,
-                   'offShare':off/max(1e-9,act+off),'sink':{k:y['sink'][k]-z['sink'][k] for k in y['sink']},'deaths':sn['falls']-prev['falls'],
+                   'offShare':off/max(1e-9,act+off),'offRate':(off/offH)/max(1e-9,act/(n*length/60)),'sink':{k:y['sink'][k]-z['sink'][k] for k in y['sink']},'deaths':sn['falls']-prev['falls'],
                    'drops':dy('drops'),'kept':dy('kept'),'equips':dy('equips'),'dust':{'got':sn['dust']-prev['dust']+dust,'spent':dust},
                    'dm':{'got':sn['dm']-prev['dm']+runs,'spent':runs},'runs':runs,'wins':dy('wins')}
                 daily.append(d);prev=sn;sk=d['sink'];spent=sum(sk.values())
-                print(f"day {day:3d}: stage {d['stage']} best {d['best']} lvl {d['lvl']} power {d['power']:.3g} | {d['activeH']:.1f} h played | gold {act:,.0f} active, {off:,.0f} offline ({d['offShare']:.0%} offline)\n"
+                print(f"day {day:3d}: stage {d['stage']} best {d['best']} lvl {d['lvl']} power {d['power']:.3g} | {d['activeH']:.1f} h played | gold {act:,.0f} active, {off:,.0f} offline ({d['offShare']:.0%} offline; an hour away pays {d['offRate']:.0%} of an hour played)\n"
                       f"         spent {spent:,.0f}: training {sk['train']/max(1,spent):.0%}, bag {sk['bag']/max(1,spent):.0%}, Recalibrate {sk['recal']/max(1,spent):.0%} | items {d['drops']} found, {d['kept']} kept, {d['equips']} put on | "
                       f"deaths {d['deaths']} | Stardust +{d['dust']['got']:,} -{dust:,} | Dark Matter +{d['dm']['got']} -{runs} | anomaly runs {runs} ({d['wins']} won)",flush=True)
             hours=mins[0]/60
@@ -211,6 +212,10 @@ def bench_checks(bench,log,daily,player,days):
         if at is None:res,txt='OPEN' if days<hi else 'MISS',f"not reached in {days} days (best idx {daily[-1]['best'] if daily else -1})"
         else:res,txt='PASS' if lo<=at<=hi else 'MISS',f"reached after {at:.2f} days"
         out.append({'id':'pace','name':t['n'],'result':res,'at':at,'line':f"BENCH pace  {res:4}  {t['n']} (idx {t['idx']}, {lo}-{hi} days): {txt}"})
+    if daily:
+        lo,hi=bench['offlineRate']-bench['offlineTol'],bench['offlineRate']+bench['offlineTol'];m=sorted(d['offRate'] for d in daily)[len(daily)//2]
+        res='PASS' if lo<=m<=hi else 'MISS'
+        out.append({'id':'offline','result':res,'median':m,'line':f"BENCH offline {res:4}  an hour away pays {m:.0%} of an hour played (median day; target {lo:.0%}-{hi:.0%})"})
     first={}
     for r in log:first.setdefault(r['idx'],r)
     if first:

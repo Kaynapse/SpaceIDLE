@@ -382,6 +382,21 @@ def render_bench(d):
     add(f"- A pace check plays {b['runs']['seeds']} runs per player and reads the median and the slowest {pct(b['runs']['slow'])}. "
         'Both must land inside the target.')
 
+    add('\n## Offline\n')
+    lo, hi = b['offlineRate'] - b['offlineTol'], b['offlineRate'] + b['offlineTol']
+    add(f"- Offline earns {pct(b['offlineRate'])} of active play's gold per hour (target {pct(lo)}–{pct(hi)}): gold per hour away, up to the offline cap, "
+        "÷ gold per hour played that day. Checked per player on the median day.")
+    add(f"- What it means for a day of each player (hours away capped at {num(b['offlineCapH'])} h):\n")
+    rows = []
+    for p in P.values():
+        gap = min(b['offlineCapH'], 24 / p['sessions'] - p['activeH'] / p['sessions'])
+        off = gap * p['sessions'] * b['offlineRate']
+        rows.append([p['n'], f"{num(p['activeH'])} h", f"{num(gap * p['sessions'])} h", pct(off / (off + p['activeH'])), num(off + p['activeH'])])
+    e = float(rows[0][4])
+    for r in rows:
+        r.append(pct(float(r[4]) / e))
+    add(table(['Player', 'Played', 'Away (counted)', 'Gold from offline', 'Gold a day (1 = an hour played)', 'Of the engaged player\'s'], rows))
+
     p = d['par']
     add('\n## Boss fights\n')
     add(f"- First attempt at a chapter boss: {num(b['bossFirstTry'][0])}–{num(b['bossFirstTry'][1])} s.")

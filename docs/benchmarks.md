@@ -30,6 +30,17 @@ Days from a new game until the world's last stage is beaten. The engaged player 
 - The game has 400 stages (idx 0–399).
 - A pace check plays 10 runs per player and reads the median and the slowest 10%. Both must land inside the target.
 
+## Offline
+
+- Offline earns 15% of active play's gold per hour (target 10%–20%): gold per hour away, up to the offline cap, ÷ gold per hour played that day. Checked per player on the median day.
+- What it means for a day of each player (hours away capped at 12 h):
+
+| Player | Played | Away (counted) | Gold from offline | Gold a day (1 = an hour played) | Of the engaged player's |
+|---|---|---|---|---|---|
+| Engaged | 3 h | 21 h | 51% | 6.15 | 100% |
+| Light | 1 h | 23 h | 78% | 4.45 | 72% |
+| Idle | 0.33 h | 23.67 h | 91% | 3.88 | 63% |
+
 ## Boss fights
 
 - First attempt at a chapter boss: 25–45 s.
@@ -63,7 +74,6 @@ Planned share of the hero's power growth (log scale) from a new game. The boss b
 
 Set in this order, each from the pace above:
 
-- Offline gold as a share of active gold
 - Items found per hour, and how long one stays equipped
 - Gold: share spent on each sink
 - Stardust and Dark Matter earned and spent per day
