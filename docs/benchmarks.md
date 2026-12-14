@@ -4,13 +4,13 @@ The targets every balance change is checked against. Written by `python tools/da
 
 ## Players
 
-Each tool run plays one of these. The rest of the day is offline.
+Each tool run plays one of these (`python tools/boss_bot.py --player ID --days N`). Sessions are equal and spread evenly over the day; between them the game's own offline progress runs.
 
-| Player | id | Active a day |
-|---|---|---|
-| Engaged | engaged | 3 h |
-| Light | light | 1 h |
-| Idle | idle | 20 min |
+| Player | id | Active a day | Sessions | Each session | Offline between |
+|---|---|---|---|---|---|
+| Engaged | engaged | 180 min | 3 | 60 min | 7 h |
+| Light | light | 60 min | 2 | 30 min | 11.5 h |
+| Idle | idle | 20 min | 2 | 10 min | 11.83 h |
 
 ## Pace
 

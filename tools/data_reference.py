@@ -362,9 +362,11 @@ def render_bench(d):
         'constants in `js/config.js`: change them there, never here, and only with a dated line in `docs/decisions.md`.')
 
     add('\n## Players\n')
-    add('Each tool run plays one of these. The rest of the day is offline.\n')
-    add(table(['Player', 'id', 'Active a day'], [[p['n'], k, f"{num(p['activeH'] * 60)} min" if p['activeH'] < 1 else f"{num(p['activeH'])} h"]
-                                                  for k, p in b['players'].items()]))
+    add('Each tool run plays one of these (`python tools/boss_bot.py --player ID --days N`). Sessions are equal and spread evenly over the day; '
+        'between them the game\'s own offline progress runs.\n')
+    add(table(['Player', 'id', 'Active a day', 'Sessions', 'Each session', 'Offline between'],
+              [[p['n'], k, f"{num(p['activeH'] * 60)} min", p['sessions'], f"{num(p['activeH'] * 60 / p['sessions'])} min",
+                f"{num(24 / p['sessions'] - p['activeH'] / p['sessions'])} h"] for k, p in b['players'].items()]))
 
     add('\n## Pace\n')
     add(table(['Target', 'Stage', 'idx', 'Player', 'Days'],

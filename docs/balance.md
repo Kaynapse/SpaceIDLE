@@ -9,7 +9,7 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 - v0.5.17 skills are a big buff: Mars 5 bot went from 0.3 to 2.3 stages per 5 min. Halving them is an open question.
 - Home arena (v0.5.15) is about 10% slower early (shorter field).
 - Active play is not worth more than idle at a wall. Need time bands per world boss as a tuning anchor.
-- Bot runs are seeded (`--seed`); still to do: 10+ seeds, median and slowest 10%, and the three players in `docs/benchmarks.md`.
+- Bot runs are seeded (`--seed`) and play the three players with offline days (`--player`, `--days`); still to do: 10+ seeds, median and slowest 10%.
 
 ## Weapons
 

@@ -1,6 +1,7 @@
 """Boss balance bot: plays the real game headless at high speed like a normal player and reports every boss fight.
 
     python tools/boss_bot.py HOURS [--weapon greatsword|blunt] [--seed N] [--json FILE] [@overrides.txt]
+    python tools/boss_bot.py --player engaged|light|idle --days N [...the same options]
 
 The bot pushes stages, farms 120s after a death, buys the cheapest training, equips upgrades
 (Gear tab comparison), takes the first mutation at each milestone, and auto-salvages commons.
@@ -18,6 +19,9 @@ the next training costs. A full bag is salvaged for gold (everything but upgrade
 Target since v0.4.3: first attempts take ~25-45s, ttk and ttd in the same range, a few tries at most.
 
 --weapon  plays one weapon type only (blunt = hammer + shield) and salvages what it can't use.
+--player  plays N days as that player (BENCH.players in config.js): each day its sessions, and between them the game's own offline
+          progress (applyOffline) for the hours away. Prints a line per day instead of per hour: stage, best, level, active hours so far,
+          gold earned active and offline that day and offline's share. Hours of active play = days x the player's hours a day.
 --seed    the run's random seed (default 1): the same seed and the same numbers play the same run. Effects keep their own random.
 --json    also writes the boss log, the hourly lines and the bucket reports to FILE.
 
@@ -33,7 +37,7 @@ REPO=Path(__file__).resolve().parent.parent
 # Seeded Math.random (mulberry32, the same as buildRnd in builds.js), set before the game's own scripts run
 SEED_JS='(s=>{Math.random=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;};})(%d);'
 BOT=r"""
-window.__log=[];window.__t=0;window.__spent=0;window.__salv=0;let farmT=0,cur=null,lastMsg='';
+window.__log=[];window.__t=0;window.__spent=0;window.__salv=0;window.__off=0;let farmT=0,cur=null,lastMsg='';
 const _toast=toast;toast=m=>{lastMsg=m;};
 // Gold from salvage (auto-salvage, full bag, and what the bot salvages itself), counted apart from kill gold
 const salvOf=it=>typeof salvageGold==='function'?salvageGold(it.ilvl,it.rar):salvageVal(it);
@@ -74,17 +78,21 @@ function botTick(){
   cur={idx:i,stage:S.chapter+'-'+S.stage,t0:__t,lvl:S.level,power:Math.round(powerOf(st)),heroHp:Math.round(st.hp),dps:Math.round(dpsOf(st)),bossHp:Math.round(b.max),bossHit:Math.round(b.dmg),regen:st.regen,block:+st.block.toFixed(2),
    ttk:+(b.max/dpsOf(st)).toFixed(1),ttd:+(st.hp/Math.max(1,b.dmg/(typeof BOSS==='object'?BOSS.atk:1.2)*(1-Math.min(st.block,0.75))*(1-(st.armour||0))-st.hp*st.regen)).toFixed(1),weapon:S.equip.weapon.kind};
   if(!reported.has(i)){reported.add(i);cur.report=bucketReport(i);}}}}
-window.__snap=()=>({falls:R.fails||0,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level,dps:Math.round(dpsOf(stats())),earned:S.gold+__spent,spent:__spent,salv:__salv,tally:{...R.tally},
+// Offline between sessions: the game's own applyOffline; its gold is counted apart (__off), so earned stays active-play gold
+window.__away=s=>{const g=S.gold;applyOffline(s);__off+=S.gold-g;$('modal').classList.remove('show');return S.gold-g;};
+window.__snap=()=>({falls:R.fails||0,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level,dps:Math.round(dpsOf(stats())),earned:S.gold+__spent-__off,off:__off,spent:__spent,salv:__salv,tally:{...R.tally},
  train:Object.keys(TRAIN).map(k=>{const t=TRAIN[k],l=S.training[k];return [t.n,l,t.max&&l>=t.max?null:Math.round(trainCost(k,l))];})});
 window.__run=secs=>{const end=__t+secs;let acc=0;while(__t<end){update(0.05);__t+=0.05;acc+=0.05;if(acc>=1){acc=0;botTick();}}
  return {t:__t,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level};};
 """
 async def main():
-    argv=sys.argv[2:];hours=float(sys.argv[1]);args=[]
+    argv=sys.argv[1:];args=[]
     def option(name):
         if name not in argv:return None
         i=argv.index(name);v=argv[i+1];del argv[i:i+2];return v
     weapon,out,seed=option('--weapon'),option('--json'),int(option('--seed') or 1)
+    player,days=option('--player'),int(option('--days') or 0)
+    hours=0.0 if player else float(argv.pop(0))
     for a in argv:
         args+= [l for l in open(a[1:]).read().splitlines() if l.strip()] if a.startswith('@') else [a]
     tmp=Path(tempfile.mkdtemp());shutil.copytree(REPO,tmp/'g',ignore=shutil.ignore_patterns('.git','tests','tools'))
@@ -105,10 +113,11 @@ async def main():
         await pg.goto((tmp/'g/index.html').as_uri());await pg.wait_for_timeout(300)
         if weapon and not await pg.evaluate("k=>k in WEP",weapon):sys.exit(f'--weapon {weapon}: no such weapon in config.js')
         await pg.evaluate(f"window.__weapon={json.dumps(weapon)};"+BOT)
-        earned=[0];snaps=[]
-        for k in range(int(hours*60)):
+        earned=[0];snaps=[];daily=[];mins=[0]
+        async def minute():
+            k=mins[0];mins[0]+=1
             st=await pg.evaluate("__run(60)")
-            if k%30==29:print(f"{k+1:4d}min stage {st['stage']} best {st['best']} lvl {st['lvl']}",flush=True)
+            if k%30==29 and not player:print(f"{k+1:4d}min stage {st['stage']} best {st['best']} lvl {st['lvl']}",flush=True)
             sn=await pg.evaluate("__snap()");earned.append(sn['earned'])
             if (k+1)%60==0:
                 sn['h']=(k+1)//60;sn['gpm']=(earned[-1]-earned[-11])/10;sn['gpm60']=(earned[-1]-earned[-61])/60
@@ -116,14 +125,34 @@ async def main():
                 prev=snaps[-1] if snaps else {'earned':0,'spent':0,'salv':0}
                 g=sn['earned']-prev['earned'];sn['gold']={'earned':g,'spent':sn['spent']-prev['spent'],'salvage':sn['salv']-prev['salv'],'salvShare':(sn['salv']-prev['salv'])/max(1e-9,g)}
                 snaps.append(sn)
+            return sn
+        if not player:
+            for _ in range(int(hours*60)):sn=await minute()
+        else:
+            P=await pg.evaluate("p=>BENCH.players[p]||null",player)
+            if not P:sys.exit(f'--player {player}: not in BENCH.players (config.js)')
+            n=P['sessions'];length=round(P['activeH']*60/n);away=24*3600/n-length*60
+            prev=await pg.evaluate("__snap()")
+            for day in range(1,days+1):
+                for _ in range(n):
+                    for _ in range(length):sn=await minute()
+                    await pg.evaluate("s=>__away(s)",away)
+                sn=await pg.evaluate("__snap()")
+                act,off=sn['earned']-prev['earned'],sn['off']-prev['off']
+                daily.append({'day':day,'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'activeH':mins[0]/60,'gold':act,'offline':off,'offShare':off/max(1e-9,act+off)})
+                d=daily[-1];prev=sn
+                print(f"day {day:3d}: stage {d['stage']} best {d['best']} lvl {d['lvl']} | {d['activeH']:.1f} h played | gold {act:,.0f} active, {off:,.0f} offline ({d['offShare']:.0%} offline)",flush=True)
+            hours=mins[0]/60
         log=await pg.evaluate("__log");seen=await pg.evaluate("__seen");caps=await pg.evaluate("CAPS");gap=await pg.evaluate("GAP_STAGES");await b.close()
     shutil.rmtree(tmp,ignore_errors=True)
-    summary(log);hourly(snaps);shares(log)
+    summary(log)
+    if not player:hourly(snaps)
+    shares(log)
     for k in ('crit','block','aspd'):
         if seen[k]>=caps[k]-1e-9:print(f"CAP reached: {k} at {seen[k]:.0%}")
     if out:
         span=min(60,len(earned)-1)
-        Path(out).write_text(json.dumps({'hours':hours,'weapon':weapon,'seed':seed,'best':sn['best'],'falls':sn['falls'],'gpm':(earned[-1]-earned[-1-span])/span,'tally':sn['tally'],'seen':seen,'gapStages':gap,'bosses':log,'hourly':snaps}),encoding='utf-8')
+        Path(out).write_text(json.dumps({'hours':hours,'weapon':weapon,'seed':seed,'player':player,'days':days,'daily':daily,'best':sn['best'],'falls':sn['falls'],'gpm':(earned[-1]-earned[-1-span])/span,'tally':sn['tally'],'seen':seen,'gapStages':gap,'bosses':log,'hourly':snaps}),encoding='utf-8')
 def hourly(snaps):
     # Where the bot stands each hour, champions (attempts, won, failed) and elites killed that hour, and gold income (last 10 min,
     # counting what it spent) against the next training costs
