@@ -24,9 +24,9 @@ const feetY=e=>e.y+e.r;// sprites stand on the bottom of the hitbox circle
 
 // Canvas pixels per art pixel for this enemy: elites and champions are drawn bigger (ELITE.size, CHAMPION.size), still in whole pixels
 // and always at least one step up, so they stand out at every screen density
-const artS=e=>{const z=e.elite?ELITE.size:e.champ?CHAMPION.size:1,s=VIEW.s;return z===1?s:Math.max(s+1,Math.round(s*z));};
+const artS=e=>{const z=e.elite?ELITE.size:e.bossCh?e.z||1:e.champ?CHAMPION.size:1,s=VIEW.s;return z===1?s:z<1?Math.max(1,Math.round(s*z)):Math.max(s+1,Math.round(s*z));};// e.z: a split (smaller) or grown boss in a run
 // One enemy or boss. a = opacity (death fade)
-function drawEnemy(e,ch,now,a=1){const c=cx,h=R.hero,V={...VIEW,s:artS(e)},d=enemyArt(e,ch),o=SPR[d.files[paletteFor(ch)]];
+function drawEnemy(e,ch,now,a=1){ch=e.bossCh||ch;const c=cx,h=R.hero,V={...VIEW,s:artS(e)},d=enemyArt(e,ch),o=SPR[d.files[paletteFor(ch)]];
  if(o.bad){c.globalAlpha=a;worldView();enemyCircle(e);c.globalAlpha=1;return;}
  if(!o.white)return;// still loading
  if(flashLost(o))flashCopy(o);
@@ -122,7 +122,7 @@ function draw(){const c=cx,h=R.hero,V=VIEW,now=performance.now(),ch=S.chapter;
  drawHero(now);drawSkills();worldView();drawAnomAir(c);
  // Marks on enemies, in whole art pixels above the sprite: HP bar, stun stars, bleeding drips
  screenView();
- for(const e of E){const d=enemyArt(e,ch),sx=Math.round(e.x*V.k+V.ox),fy=Math.round(feetY(e)*V.k+V.oy),top=fy-d.anchor[1]*artS(e);
+ for(const e of E){const d=enemyArt(e,e.bossCh||ch),sx=Math.round(e.x*V.k+V.ox),fy=Math.round(feetY(e)*V.k+V.oy),top=fy-d.anchor[1]*artS(e);
   if(e.elite){const t=eliteTag(ELITE.aura[paletteFor(ch)],V);c.drawImage(t,sx-(t.width>>1),top-2*V.s-t.height);}
   if(e.hp<e.max&&!e.boss&&!e.champ){const w=Math.round(e.r*2.2*V.k/V.s),x=sx-(w>>1)*V.s;c.fillStyle='#000a';c.fillRect(x-V.s,top-V.s,(w+2)*V.s,5*V.s);c.fillStyle=FX_COL.taken;c.fillRect(x,top,Math.round(w*Math.max(0,e.hp/e.max))*V.s,3*V.s);}
   if(e.stun>0){c.fillStyle=FX_COL.crit;for(let k=0;k<3;k++){const a=now/200+k*2.1;c.fillRect(sx+Math.round(Math.cos(a)*e.r*V.k/V.s)*V.s,top+(Math.round(Math.sin(a)*3)+4)*V.s,3*V.s,3*V.s);}}

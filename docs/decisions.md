@@ -4,6 +4,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Boss twists: bosses return from Depth 5; Split and Grows first (v0.5.25), Binary and the skill-only shield next (v0.5.26). No extra reward for the boss.
 - Dazzle III is "hits on dazzled enemies always crit", not the safer "stun jumps to 2 more".
 - Imprint ranks are split: rank II in v0.5.23, rank III in v0.5.24, boss twists move to v0.5.25. Each rank adds one new effect, not a bigger number.
 - Anomaly results show stars, time and damage bars, no score: a third number is clutter.

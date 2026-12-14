@@ -388,7 +388,7 @@ function updateHud(){const st=stats(),h=R.hero;skillHud();const now=performance.
  const A=R.anom;// an anomaly run shows its twist, Depth, wave and time in the stage header
  $('stagelbl').textContent=A?`${ANOMALY.twists[A.tw].n} · Depth ${A.depth}`:chapterLong(S.chapter);$('stnum').textContent=A?`Wave ${A.wave}/${ANOMALY.waves}`:`${bs?'Boss':'Stage'} ${S.stage}/${STAGES_PER_CHAPTER}`;$('bossui').hidden=!(bs||cs)||!!R.intro;$('bossui').classList.toggle('champ',cs);$('stwrap').hidden=bs;
  if(bs||cs){const hp=big?Math.max(0,big.hp):0,left=fightLeft(),t=Math.ceil(left);
-  $('bossname').textContent=cs?'Champion':SPRITES.bosses[bossSlug(S.chapter)].name;
+  $('bossname').textContent=cs?ce.bossCh?anomBossName(ce.bossCh):'Champion':SPRITES.bosses[bossSlug(S.chapter)].name;
   $('bossbar').style.width=(big?hp/big.max*100:R.bossSpawned?0:100)+'%';$('bosshp').textContent=big?`${fmt(hp)} / ${fmt(big.max)}`:'';
   const en=enrageOf(bs?R.bossEnr:R.champEnr);$('bosstime').textContent=en?`Rage ×${trim1(1+ENRAGE.step*en)}`:`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;$('bosstime').classList.toggle('urgent',left<urgentAt());}
  if(bs)$('sttxt').textContent=i>S.best?`First kill: ${worldBossAt(S.chapter)?DARK_MATTER.world:DARK_MATTER.boss} Dark Matter`:dmCounts()?`Dark Matter ${S.dmMeter} / ${DARK_MATTER.meter}`:'';

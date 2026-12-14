@@ -45,7 +45,7 @@ const darkOf={},darker=c=>darkOf[c]||(darkOf[c]='#'+[1,3,5].map(i=>(parseInt(c.s
 const fewer=n=>calmFx()?Math.max(1,Math.round(n/3)):n;
 function sparks(x,y,ang,n,c){const P=GF.spark;for(let k=fewer(n);k>0;k--)particle(x,y,ang+(fxRnd()-0.5)*P.cone*TAU/360,fxSpan(P.v),P.life,P.g,2,c,darker(c));}
 // Pixel shards in the sprite's two main colours, thrown up and outward
-function shards(e,n){const P=GF.shard,d=enemyArt(e,S.chapter),cols=d.burst[paletteFor(S.chapter)],y=feetY(e)-d.size[1]/2*VIEW.s/VIEW.k;
+function shards(e,n){const P=GF.shard,d=enemyArt(e,S.chapter),cols=d.burst[paletteFor(e.bossCh||S.chapter)],y=feetY(e)-d.size[1]/2*VIEW.s/VIEW.k;
  for(let k=fewer(n);k>0;k--)particle(e.x+(fxRnd()-0.5)*e.r,y,-TAU/4+(fxRnd()-0.5)*P.spread*TAU/360,fxSpan(P.v),fxSpan(P.life),P.g,P.size[k%2],cols[(k>>1)%2],'');
  return{y,c:cols[0],w:d.size[0]*VIEW.s/VIEW.k};}
 
@@ -110,7 +110,7 @@ function stepBanner(dt){
 function endBanner(){if(!banner)return;banner=null;$('chin').hidden=true;}
 // ---- the champion banner: shows while the champion is on its way (CHAMPION.banner s, on game time in combat.js); the fight goes on ----
 let champBanner=null;
-function championBanner(){const calm=calmFx(),b=$('champin');endBanner();champBanner={t:CHAMPION.banner};$('champsub').textContent=R.anom?'Final wave':'Guardian of stage 5';b.style.animationDuration=CHAMPION.banner+'s';b.classList.toggle('calm',calm);
+function championBanner(){const calm=calmFx(),b=$('champin');endBanner();champBanner={t:CHAMPION.banner};const ab=R.anom?.boss;$('champsub').textContent=ab?'Final wave · '+ANOMALY.boss.twists[ab.tw].n:R.anom?'Final wave':'Guardian of stage 5';$('champname').textContent=ab?anomBossName(ab.ch):'Champion';b.style.animationDuration=CHAMPION.banner+'s';b.classList.toggle('calm',calm);
  b.hidden=true;void b.offsetWidth;b.hidden=false;}
 function endChampBanner(){champBanner=null;$('champin').hidden=true;}
 // How far the boss still is above its spot (0 = landed, 1 = above the arena), and how much of its aura and of the dimming shows

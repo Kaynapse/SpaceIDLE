@@ -4,6 +4,13 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.25 (2026-12-14)
+
+- **Build:** Boss twists. From Depth 5 the final wave of a run is a boss you have beaten, picked at random, in place of the champion (below Depth 5, or with no boss beaten, it stays the champion). It has a boss's HP, damage, speed and size at the run's stage and 60 s before it rages.
+- **Build:** The boss has one boss twist, picked at random on entering. Split: at 50% HP it becomes two smaller bosses, each with half of the HP left; both must die. Grows: every 10 s it hits 20% harder and gets 10% bigger, up to 5 times.
+- **Build:** The final-wave banner reads "Final wave · Split" with the boss's name; the boss bar shows its name; the result's header adds it after the Depth. The run's twist hits it by the boss rules, and it is not dragged or pulled.
+- **Code:** No save change. The boss rides in the champion's slot (`e.champ` with `e.bossCh`), so the champion's bar, timer and rage code is reused.
+
 ## v0.5.24 (2026-12-14)
 
 - **Build:** Imprint rank III. A 2-star clear at your own Depth, at Depth 25 or deeper, raises that twist's Imprint from II to III. One rank per clear.

@@ -178,7 +178,10 @@ def render(d):
         f'{Z["n"]} II: the stun jumps to one more enemy within {Z["r2"]["r"]} px.')
     add(f'- Rank III: the same at Depth {A["rank3"]} or deeper, from II. {I["drag"]["n"]} III: {num(I["drag"]["r3"]["mult"] * 100)}% damage when the pull ends. '
         f'{I["impact"]["n"]} III: craters slow enemies by {num(I["impact"]["r3"]["slow"] * 100)}% for {I["impact"]["r3"]["dur"]}s. '
-        f'{G["n"]} III: the dying enemy explodes for {num(G["r3"]["mult"] * 100)}% within {G["r2"]["r"]} px. {Z["n"]} III: hits on enemies stunned by it always crit.\n')
+        f'{G["n"]} III: the dying enemy explodes for {num(G["r3"]["mult"] * 100)}% within {G["r2"]["r"]} px. {Z["n"]} III: hits on enemies stunned by it always crit.')
+    BO = A['boss']; SP = BO['twists']['split']; GR = BO['twists']['grows']
+    add(f'- Boss (from Depth {BO["depth"]}): the final wave is a beaten boss with one boss twist. {SP["n"]}: at {num(SP["at"] * 100)}% HP it becomes two, each with half of what is left. '
+        f'{GR["n"]}: every {GR["every"]}s it hits {num(GR["dmg"] * 100)}% harder and gets {num(GR["size"] * 100)}% bigger, up to {GR["max"]} times.\n')
     rows = [[stage_name(b['i'], per), num(b['hp'] * B['hp']), num(b['dmg'] * B['dmg']), num(b['gold'] * B['gold']), num(b['xp'] * B['xp'])]
             for _, b in d['stages']]
     add(table(['Boss', 'HP', 'Hit', 'Gold', 'XP'], rows))

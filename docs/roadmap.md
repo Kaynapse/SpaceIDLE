@@ -1,14 +1,14 @@
 # Roadmap
 
-## Live now: v0.5.24 (14 Dec 2026)
+## Live now: v0.5.25 (14 Dec 2026)
 
-Warrior only (Greatsword, Hammer + Shield). 8 worlds × 5 chapters × 10 stages (Earth and Mars have art). Systems: auto-combat with director, elites, champions, bosses with Enrage; 6 gear slots with lines and tiers; Forge (Upgrade, Evolve, Recalibrate); Training; Talents; Mastery star chart; Collection; first skills, the Hero › Skills page and the hold tip; Dark Matter; anomaly runs (4 twists, Depth, Imprints with ranks II and III); map; Home screen with spend rows; offline progress; save codes and cloud save.
+Warrior only (Greatsword, Hammer + Shield). 8 worlds × 5 chapters × 10 stages (Earth and Mars have art). Systems: auto-combat with director, elites, champions, bosses with Enrage; 6 gear slots with lines and tiers; Forge (Upgrade, Evolve, Recalibrate); Training; Talents; Mastery star chart; Collection; first skills, the Hero › Skills page and the hold tip; Dark Matter; anomaly runs (4 twists, Depth, Imprints with ranks II and III, a boss with a boss twist from Depth 5); map; Home screen with spend rows; offline progress; save codes and cloud save.
 
 ## Next, in order
 
 Version numbers are a plan, not a promise.
 
-1. **v0.5.25 Boss twists.** Beaten bosses return inside anomalies with a twist.
+1. **v0.5.26 Two more boss twists.** Binary (two bosses) and the skill-only shield.
 2. **Big balance pass.** One pass over everything in `balance.md`.
 
 ## Later (not ordered)

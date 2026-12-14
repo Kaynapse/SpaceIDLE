@@ -23,7 +23,7 @@ SPRITE_FILES.forEach(loadSprite);
 const bySet=(pair,ch)=>pair[ch<=2*CHAPTERS_PER_WORLD?+(ch>CHAPTERS_PER_WORLD):(ch+1)%2];
 const paletteFor=ch=>ENEMY_PALETTE_ACTS.reduce((p,[from,n])=>ch>=from?n:p,ENEMY_PALETTE_ACTS[0][1]);
 const enemySlug=(role,ch)=>bySet(ENEMY_SPRITES[role]||ENEMY_SPRITES.grunt,ch),bossSlug=ch=>bySet(BOSS_SPRITES,ch);
-const enemyArt=(e,ch)=>e.boss?SPRITES.bosses[bossSlug(ch)]:SPRITES.enemies[enemySlug(e.role,ch)];
+const enemyArt=(e,ch)=>e.boss||e.bossCh?SPRITES.bosses[bossSlug(e.bossCh||ch)]:SPRITES.enemies[enemySlug(e.role,ch)];// bossCh: a boss back in an anomaly run, from its own chapter
 const heroSheet=kind=>WEP[kind].twoHand?'leo_greatsword':'leo_hammer';
 const ICON_SPRITE={greatsword:'greatsword',blunt:'hammer',shield:'shield',armour:'armour',helmet:'helmet',boots:'boots',ring:'ring'};// item kind → SPRITES.icons name
 const iconFile=kind=>{const f=SPRITES.icons[ICON_SPRITE[kind]]?.file;return f&&!SPR[f].bad?f:null;};

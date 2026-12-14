@@ -9,14 +9,26 @@
 function anomScan(){if(!S.anom.scan){const a=Object.keys(ANOMALY.twists);
   for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]];}S.anom.scan=a.slice(0,ANOMALY.cards);}
  return S.anom.scan;}
+// The final wave's boss: from Depth ANOMALY.boss.depth a boss you have beaten (ch = its chapter, for its sprite and name) with a random boss twist; else null (a champion)
+function anomBossPick(){const B=ANOMALY.boss,n=Math.min(WORLDS.length*CHAPTERS_PER_WORLD,Math.floor((S.best+1)/STAGES_PER_CHAPTER)),ks=Object.keys(B.twists);
+ return S.anom.depth>=B.depth&&n>0?{ch:1+(Math.random()*n|0),tw:ks[Math.random()*ks.length|0],grown:0,t:0}:null;}
+const anomBossName=ch=>SPRITES.bosses[bossSlug(ch)].name;
+// Called by spawnChampion() in combat.js: in a run with a boss, the champion that walks in is that boss (still e.champ, so the champion's bar, timer and rage apply)
+function anomBossify(e){const b=R.anom?.boss,i=stageIdx();if(!b)return;e.bossCh=b.ch;e.r=BOSS.r;e.hp=e.max=enemyHp(i)*BOSS.hp;e.dmg=b.dmg=enemyDmg(i)*BOSS.dmg;e.spd=BOSS.spd;R.champT=BOSS_TIME_S;}
+function anomBossStep(dt){const b=R.anom.boss,e=R.champ?.e;if(!b||!e||e.dead||R.clear)return;const T=ANOMALY.boss.twists[b.tw],col=ANOMALY.twists[R.anom.tw].col;
+ if(b.tw==='split'&&!b.split&&e.hp<=e.max*T.at){b.split=true;e.hp=e.max=e.hp/2;e.r*=T.size;e.z=T.art;
+  const o={...e,bleeds:[],burn:e.burn&&{...e.burn},drag:null,x:clampX(e.x+T.off,e.r)};e.x=clampX(e.x-T.off,e.r);R.enemies.push(o);
+  fxRing(e.x+T.off,e.y,BOSS.r*2.5,col);shake('heavy');if(R.live){play('bossLand');fxText(e.x+T.off,e.y-BOSS.r*2,T.n,col,true);if(!calmFx())R.flash=Math.max(R.flash,LOOT_FX.flash);}}
+ if(b.tw==='grows'&&b.grown<T.max&&(b.t+=dt)>=T.every){b.t-=T.every;b.grown++;e.dmg=b.dmg*(1+T.dmg*b.grown);e.r=BOSS.r*(1+T.size*b.grown);e.z=1+T.size*b.grown;
+  fxRing(e.x,e.y,e.r*2.5,col);if(R.live){play('bossHit');fxText(e.x,e.y-e.r*2,T.n,col,true);}}}
 function anomEnter(k){const tw=anomScan()[k],T=ANOMALY.twists[tw];if(R.anom||S.dm<1||!T)return false;S.dm--;
- R.anom={tw,wave:1,t:0,depth:S.anom.depth,i:Math.min(ALL_STAGES-1,Math.max(0,S.best)+S.anom.depth-1),next:T.every,warnT:0,dark:0,ban:ANOMALY.banner,dmg0:{...R.dmgBy}};
+ R.anom={tw,wave:1,t:0,depth:S.anom.depth,i:Math.min(ALL_STAGES-1,Math.max(0,S.best)+S.anom.depth-1),next:T.every,warnT:0,dark:0,ban:ANOMALY.banner,dmg0:{...R.dmgBy},boss:anomBossPick()};
  resetStage();if(tw==='well')R.pulls.push({x:ARENA_W/2,y:GROUND_MID,r:T.r,pull:T.pull,t:Infinity,well:true});
  S.anom.run=true;anomBanner();play('bossLand');saveGame();dirty();return true;}
 // A save loaded with a run still open: the game was closed during it. The run is lost and a new scan comes up.
 function anomLostToast(){if(!S.anom.run)return;S.anom.run=false;S.anom.scan=null;toast('Anomaly run lost: the game was closed during it.');}
-// Kills inside a run: each wave is one stage's worth of threat; the last one calls a champion, and its death clears the run
-function anomKill(e){const A=R.anom;if(e.champ){R.clear=true;return;}
+// Kills inside a run: each wave is one stage's worth of threat; the last one calls a champion (or a boss, anomBossify), and its death clears the run
+function anomKill(e){const A=R.anom;if(e.champ){const o=R.enemies.find(o=>o.champ&&!o.dead);if(o)R.champ.e=o;else R.clear=true;return;}// a split boss: both halves must fall
  if((R.threat+=threatOf(e))<STAGE_THREAT-1e-9||R.champ)return;
  if(A.wave<ANOMALY.waves){A.wave++;R.threat=0;if(R.live){const h=R.hero,c=ANOMALY.twists[A.tw].col;fxText(h.x,h.y-HERO_TXT_Y-14,'Wave '+A.wave,c,true);fxRing(h.x,h.y,ANOMALY.waveR,c);play('swoosh');}}
  else callChampion();}
@@ -32,7 +44,7 @@ function anomEnd(win){const A=R.anom,T=ANOMALY.twists[A.tw],stars=win?anomStars(
  if(deep){S.anom.depth++;S.dm++;
   if(!S.anom.imp[T.imp]){S.anom.imp[T.imp]=1;got=T.imp;const s=S.anom.slots.indexOf(null);if(s>=0&&s<skillSlotsOpen())S.anom.slots[s]=got;}
   else{const rk=S.anom.imp[T.imp],need=ANOMALY['rank'+(rk+1)];if(need&&A.depth>=need){S.anom.imp[T.imp]=rk+1;got=T.imp;}}}
- R.anomRes={win,stars,t:A.t,tw:A.tw,depth:A.depth,got,rank:got&&S.anom.imp[got],deep,bars:anomBars(A.dmg0)};R.anom=null;R.anomFade=ANOMALY.fade;S.anom.run=false;S.anom.scan=null;R.death=R.clear=R.hold=false;$('anin').hidden=true;
+ R.anomRes={win,stars,t:A.t,tw:A.tw,depth:A.depth,boss:A.boss&&R.champ?.e?anomBossName(A.boss.ch):null,got,rank:got&&S.anom.imp[got],deep,bars:anomBars(A.dmg0)};R.anom=null;R.anomFade=ANOMALY.fade;S.anom.run=false;S.anom.scan=null;R.death=R.clear=R.hold=false;$('anin').hidden=true;
  resetStage();play(win?'clear':'fall');anomResult();saveGame();dirty();}
 
 // ================= TWISTS AND IMPRINTS =================
@@ -55,12 +67,12 @@ function anomDark(){const A=R.anom,T=ANOMALY.twists.eclipse;if(!A||A.tw!=='eclip
 function anomStep(dt){const A=R.anom;if(R.anomFade>0)R.anomFade-=dt;
  if(R.scorch.length){for(const s of R.scorch)s.t-=dt;R.scorch=R.scorch.filter(s=>s.t>0);}
  if(A){A.t+=dt;if(A.t>=ANOMALY.limit&&!R.clear)R.death=true;if(A.ban>0&&(A.ban-=dt)<=0)$('anin').hidden=true;
-  if(A.flash>0)A.flash-=dt;if(A.lift>0)A.lift-=dt;
+  if(A.flash>0)A.flash-=dt;if(A.lift>0)A.lift-=dt;anomBossStep(dt);
   if(A.tw==='flare'){const T=ANOMALY.twists.flare;if(A.warnT>0){if((A.warnT-=dt)<=0)flareHit();}else if((A.next-=dt)<=0){A.next+=T.every;A.warnT=T.warn;}}
   if(A.tw==='eclipse'){const T=ANOMALY.twists.eclipse;if(A.dark>0){if((A.dark-=dt)<=0){A.dark=0;eclipseEnd();}}else if((A.next-=dt)<=0){A.next+=T.every;A.dark=T.dur;if(R.live)play('swoosh');}}
   if(A.tw==='meteor'&&(A.next-=dt)<=0){const T=ANOMALY.twists.meteor,h=R.hero;A.next+=T.every;
    R.meteors.push({x:clampX(h.x+(Math.random()*2-1)*T.spread,10),y:clampY(h.y+(Math.random()*2-1)*T.spread,10),t:T.warn,warn:T.warn,r:T.r,tw:true});}}
- for(const p of R.pulls){p.t-=dt;for(const e of R.enemies){if(e.dead||e.boss)continue;const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
+ for(const p of R.pulls){p.t-=dt;for(const e of R.enemies){if(e.dead||e.boss||e.bossCh)continue;const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
   if(d<p.r&&d>e.r){const mv=Math.min(p.pull*dt,d-e.r);e.x+=dx/d*mv;e.y+=dy/d*mv;}}}
  for(const p of R.pulls)if(p.t<=0&&p.stun){fxRing(p.x,p.y,p.r*.5,ANOMALY.twists.well.col);for(const e of R.enemies)if(!e.dead&&Math.hypot(e.x-p.x,e.y-p.y)<p.r){stunEnemy(e,p.stun);if(p.slam)hit(e,p.slam,{src:'imprint'});}}// Drag II, III
  if(R.pulls.length)R.pulls=R.pulls.filter(p=>p.t>0);
@@ -89,7 +101,7 @@ function igniteJump(e){const G=ANOMALY.imprints.ignite,b=e.burn?.jump?e.burn:R.z
  fxRing(e.x,e.y,G.r2.r,ANOMALY.twists.flare.col);if(b.boom&&R.live){sparks(e.x,e.y,-Math.PI/2,10,ANOMALY.twists.flare.col);shake('light');}
  for(const o of R.enemies)if(!o.dead&&o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<G.r2.r+o.r){o.burn={dps:b.dps,t:G.slash.dur,src:'imprint',jump:true,boom:b.boom};if(b.boom)hit(o,b.boom,{src:'imprint'});}}
 function imprintSlashHit(f,e){if(e.dead)return;const K=SKILLS.greatsword,of=imprintOf(K),D=of('drag'),G=of('ignite'),Z=of('dazzle');
- if(D&&!e.boss)e.drag={vx:f.vx,vy:f.vy,t:D.px/K.speed,stun:rank2('drag')?.stun,slam:rank3('drag')&&f.d/K.mult*ANOMALY.imprints.drag.r3.mult};
+ if(D&&!e.boss&&!e.bossCh)e.drag={vx:f.vx,vy:f.vy,t:D.px/K.speed,stun:rank2('drag')?.stun,slam:rank3('drag')&&f.d/K.mult*ANOMALY.imprints.drag.r3.mult};
  if(G)e.burn={dps:f.d/K.mult*G.mult/G.dur,t:G.dur,src:'imprint',jump:!!rank2('ignite'),boom:(rank3('ignite')?.mult||0)*f.d/K.mult};
  if(Z){const J=rank2('dazzle');dazzle(e,Z.stun);if(J)dazzleJump(e.x,e.y,Z.stun,J.r+e.r);}}// stunned first, so the jump goes to another enemy
 function imprintSlashEnd(f){const I=imprintOf(SKILLS.greatsword)('impact'),J=rank2('impact');if(!I)return;const d=f.d/SKILLS.greatsword.mult*I.mult;
@@ -167,7 +179,7 @@ function anomResult(){const r=R.anomRes,T=ANOMALY.twists[r.tw],I=r.got&&ANOMALY.
  const hint=r.win&&r.stars<3?`${Math.ceil(r.t-ANOMALY.stars[r.stars-1])} s faster for ${r.stars+1} stars`:'';
  const note=!r.win?'The anomaly collapsed. Depth stays where it was.':r.deep?`Dark Matter refunded · Depth ${r.depth+1} is open`:'2 stars or more open the next Depth';
  const bars=r.bars.map(([n,p])=>`<span>${n}</span><i><b style="width:${Math.max(2,Math.round(p*100))}%"></b></i><span>${Math.round(p*100)}%</span>`).join('');
- showModal(`<div class="shead"><h2>${T.n}</h2><span class="small">Depth ${r.depth}</span></div>
+ showModal(`<div class="shead"><h2>${T.n}</h2><span class="small">Depth ${r.depth}${r.boss?' · '+r.boss:''}</span></div>
   <div class="anstars${calm?' calm':''}" style="--gap:${ANOMALY.starGap}s" role="img" aria-label="${r.stars} of 3 stars">${stars}</div>
   <p class="antime" id="antime">${r.win?'Cleared in '+mss(r.t):'Run lost'}</p>${hint?`<p class="small anhint2">${hint}</p>`:''}
   ${I?`<div class="tcard feat anwon"><span class="anico">${lineIcon(AN_ICON.imprint,22)}</span><div class="tinfo"><span class="tk">${r.rank>1?'Imprint upgraded':'New Imprint'}</span><b>${imprintName(r.got)}</b><span class="small">${r.rank>1?I['r'+r.rank].d:I[skillOf().id].d}</span></div></div>`:''}

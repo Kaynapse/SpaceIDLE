@@ -4605,7 +4605,40 @@ async def test_imprint_rank3(browser):
     await page.context.close()
 
 
-TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_flare_eclipse, test_imprint_rank2, test_imprint_rank3, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
+async def test_anomaly_boss(browser):
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""()=>{update=()=>{};const o={},A=ANOMALY,B=A.boss,near=(a,b)=>Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(b));
+      const enter=(d,best,tw)=>{S.best=best;S.dm=9;S.anom.depth=d;S.anom.scan=['well','meteor','flare'];anomEnter(1);if(tw&&R.anom.boss)R.anom.boss.tw=tw;return R.anom.boss;};
+      const out=()=>{R.death=true;endStage();document.getElementById('modal').classList.remove('show');};
+      // who gets a boss: Depth 5 or deeper, and a boss beaten
+      o.shallow=enter(B.depth-1,33);out();o.none=enter(B.depth,5);out();
+      const chs=new Set(),tws=new Set();for(let k=0;k<60;k++){const b=enter(B.depth,33);chs.add(b.ch);tws.add(b.tw);out();}o.pick=[[...chs].sort(),[...tws].sort()];
+      // Split: the champion slot holds the boss; at half HP it becomes two, and both must die
+      enter(B.depth,33,'split');R.anom.boss.ch=2;R.champ={t:0,e:null};R.live=true;championBanner();o.banner=[document.getElementById('champsub').textContent,document.getElementById('champname').textContent];R.live=false;
+      spawnChampion();let e=R.champ.e;const i=stageIdx();o.stats=[e.champ,e.boss,e.bossCh,near(e.max,enemyHp(i)*BOSS.hp),near(e.dmg,enemyDmg(i)*BOSS.dmg),e.r===BOSS.r,R.champT===BOSS_TIME_S,enemyArt(e,1)===SPRITES.bosses[bossSlug(2)],bossLike(e)];
+      updateHud&&dirty();e.hp=e.max*0.6;anomStep(0.05);o.noSplit=R.enemies.filter(x=>x.champ).length;e.hp=e.max*0.4;const left=e.hp;anomStep(0.05);
+      const two=R.enemies.filter(x=>x.champ);o.split=[two.length,two.every(x=>near(x.hp,left/2)&&near(x.max,left/2)&&near(x.r,BOSS.r*B.twists.split.size)&&x.z===B.twists.split.art),two[0].x<two[1].x,two[0].bleeds!==two[1].bleeds];
+      two[0].hp=two[0].max*0.1;anomStep(0.05);o.once=R.enemies.filter(x=>x.champ).length;
+      kill(two[0],{});o.half=[R.clear,R.champ.e===two[1]];R.anom.t=60;kill(two[1],{});o.done=R.clear;endStage();o.res=[R.anomRes.boss,document.querySelector('#mcard .shead .small').textContent];document.getElementById('modal').classList.remove('show');
+      // Grows: every s, harder and bigger, up to max times
+      enter(B.depth,33,'grows');R.champ={t:0,e:null};spawnChampion();e=R.champ.e;const G=B.twists.grows,d0=e.dmg;anomStep(G.every-0.1);o.g0=[R.anom.boss.grown,e.dmg===d0];anomStep(0.2);
+      o.g1=[R.anom.boss.grown,near(e.dmg,d0*(1+G.dmg)),near(e.r,BOSS.r*(1+G.size)),near(e.z,1+G.size)];for(let k=0;k<G.max+3;k++)anomStep(G.every);o.gmax=[R.anom.boss.grown,near(e.dmg,d0*(1+G.dmg*G.max))];
+      VIEW.s=2;o.art=[artS({bossCh:1}),artS({bossCh:1,z:0.5}),artS({bossCh:1,z:1.1}),artS({bossCh:1,z:1.5}),artS({champ:true})];
+      // the boss is not dragged or pulled
+      S.anom.imp={drag:1};S.anom.slots=['drag',null,null];S.mastery.greatsword.lvl=30;imprintSlashHit({vx:1,vy:0,d:1},e);o.drag=e.drag||null;out();
+      // depth 1 still gets the plain champion
+      enter(1,33);R.champ={t:0,e:null};R.live=true;championBanner();R.live=false;spawnChampion();o.plain=[R.champ.e.bossCh||null,document.getElementById('champsub').textContent,document.getElementById('champname').textContent,R.champT===CHAMPION.time];out();return o;}""")
+    want = dict(shallow=None, none=None, pick=[[1, 2, 3], ['grows', 'split']], banner=['Final wave · Split', 'The Overseer'],
+                stats=[True, False, 2, True, True, True, True, True, True], noSplit=1, split=[2, True, True, True], once=2, half=[False, True], done=True,
+                res=['The Overseer', 'Depth 5 · The Overseer'], g0=[0, True], g1=[1, True, True, True], gmax=[5, True], art=[2, 1, 3, 3, 3], drag=None,
+                plain=[None, 'Final wave', 'Champion', True])
+    check('anomaly boss: from Depth 5 the final wave is a beaten boss (its sprite, name, boss numbers and timer) with a random boss twist; Split makes two halves at 50% HP '
+          'that must both die; Grows makes it hit harder and get bigger up to 5 times; whole-pixel sizes; not dragged; Depth 1 keeps the champion',
+          r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
+    await page.context.close()
+
+
+TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_flare_eclipse, test_imprint_rank2, test_imprint_rank3, test_anomaly_boss, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,

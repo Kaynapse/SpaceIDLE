@@ -93,7 +93,7 @@ function spawnEnemy(boss,sx,sy,role='grunt',elite=false){const i=stageIdx(),[ex,
 function spawnChampion(){const i=stageIdx(),C=CHAMPION,h=R.hero,r=ENEMY_ROLES[C.sprite].r*C.size,hp=enemyHp(i)*C.hp;
  const far=[[h.x,GROUND_TOP+r],[ARENA_W-r,h.y],[h.x,ARENA_H-r],[r,h.y]].reduce((a,p)=>Math.hypot(p[0]-h.x,p[1]-h.y)>Math.hypot(a[0]-h.x,a[1]-h.y)?p:a);
  const e={x:far[0],y:far[1],r,hp,max:hp,dmg:enemyDmg(i)*C.dmg,spd:C.spd,boss:false,champ:true,role:C.sprite,atkCd:1,stun:0,sunder:0,bashT:0,bleeds:[],hue:0,dead:false};
- R.enemies.push(e);R.champ.e=e;R.champT=C.time;R.tally.champ++;}
+ R.enemies.push(e);R.champ.e=e;R.champT=C.time;R.tally.champ++;anomBossify(e);}
 // Enrage: once the boss's or the champion's timer runs out it fights on, its damage ×(1 + ENRAGE.step × n), n = 1 at once and +1 every ENRAGE.every seconds.
 // Unbreakable caps that at TALENT_FX.unbreak.cap for the hero (enrageMult(e,true)) and gives him +dmg per step against it.
 const enrageOf=t=>t==null?0:Math.floor(t/ENRAGE.every)+1, enrageN=e=>enrageOf(e.boss?R.bossEnr:R.champ?.e===e?R.champEnr:null);

@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.24';
+const GAME_NAME='Space IDLE', VERSION='0.5.25';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -45,6 +45,10 @@ const ANOMALY={waves:3,stars:[150,105],limit:240,cards:3,banner:1.6,tint:'#1a0b3
   ignite:{n:'Ignite',slash:{d:'Flying Slash sets enemies on fire: 100% damage over 3 s.',mult:1,dur:3},hammer:{d:'The crater burns for 3 s: 50% damage a second.',mult:0.5,dur:3},r2:{d:'When a burning enemy dies, the fire jumps to enemies nearby.',r:50},r3:{d:'A burning enemy that dies explodes: 150% damage nearby.',mult:1.5}},
   dazzle:{n:'Dazzle',slash:{d:'Flying Slash stuns the enemies it hits for 0.8 s.',stun:0.8},hammer:{d:'The crater flashes and stuns for 1.2 s.',stun:1.2},r2:{d:'The stun jumps to one more enemy nearby.',r:60},r3:{d:'Your hits on dazzled enemies always crit.'}}},
  rank2:10,rank3:25,// ranks II (v0.5.23) and III (v0.5.24): a 2-star clear at this Depth or deeper raises an owned Imprint by one rank, which adds its r2 / r3 effect to both skills
+ // boss (v0.5.25): from Depth `depth` the final wave is a boss you have beaten (BOSS's HP, damage, speed and size at the run's stage, BOSS_TIME_S before it rages)
+ // with one boss twist. split: at `at` of its HP it becomes two, each with half of what is left (size × its radius, art × its sprite, off px apart).
+ // grows: every s it hits dmg harder and gets size bigger, up to max times.
+ boss:{depth:5,twists:{split:{n:'Split',at:0.5,size:0.7,art:0.5,off:26},grows:{n:'Grows',every:10,max:5,dmg:0.2,size:0.1}}},
  burnTick:0.5,flames:4,flameS:0.5,hot:'#ffd9a0'};// burn damage shows as one small number every burnTick s; flames rise from a burning unit, each over flameS s (hot = their tips)
 const LOOT_FX={max:8,fly:0.45,hold:0.5,flash:0.15,flashA:0.25,arc:18,orbR:3.5,stagger:0.12,offset:10,burstR:16,salvC:'#8a8f99',goldC:'#ffd257'};
 // Big-number suffixes, one per ×1000 (K = 10^3 … Vg = 10^63); past the last one numbers show as 1.23e66
@@ -465,6 +469,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.25',["From Depth 5, the final wave of an anomaly is a boss you have already beaten","The boss comes with a twist of its own, shown on its banner","Split: at half health it becomes two smaller bosses","Grows: every 10 s it gets bigger and hits harder"]],
  ['0.5.24',["Imprints can reach rank III: clear their anomaly with 2 stars at Depth 25 or deeper","Drag III: enemies take damage when the pull ends","Impact III: meteor craters slow enemies","Ignite III: a burning enemy that dies explodes","Dazzle III: your hits on dazzled enemies always crit"]],
  ['0.5.23',["Imprints can reach rank II: clear their anomaly with 2 stars at Depth 10 or deeper","Drag II stuns enemies when the pull ends","Impact II drops one more meteor","Ignite II: a burning enemy that dies sets its neighbours on fire","Dazzle II: the stun jumps to one more enemy"]],
  ['0.5.22',["Two new anomalies: Solar Flare and Eclipse","Solar Flare: flares burn everyone, and your skill recharges twice as fast while you burn","Eclipse: enemies rush you in the dark, then the returning light stuns them","Two new Imprints: Ignite sets enemies on fire, Dazzle stuns them","The scan now offers 3 of the 4 anomalies, and you have 4 Imprints for 3 slots"]],
