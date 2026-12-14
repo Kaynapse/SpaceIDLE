@@ -4563,14 +4563,49 @@ async def test_imprint_rank2(browser):
     eff = lambda on: dict(met=2 if on else 1, jumpStun=on, farStun=False, flag=on, dead=True, spread=on, farBurn=False, drag=[0, None, True], hmet=3 if on else 2, hpull=True,
                           hjump=[True, on, False], hspread=[True, on])
     want = dict(first=['ignite', 1], card1='II at Depth 10', low=[None, None], depth=10, card2=['Ignite II', False], up=['ignite', 2, 2, 'Imprint upgraded', 'Ignite II', True],
-                card3='Owned', after=[None, None], r1=eff(False), r2=eff(True), name=['Ignite II', True, 'Drag'], off=None)
+                card3='III at Depth 25', after=[None, None], r1=eff(False), r2=eff(True), name=['Ignite II', True, 'Drag'], off=None)
     check('Imprint rank II: earned by a 2-star clear at Depth 10 or deeper for an owned Imprint (scan card, result card); Drag II stuns when the pull ends, '
           'Impact II adds a meteor, Ignite II spreads fire from a burning enemy that dies, Dazzle II stuns one more enemy; rank I has none of them',
           r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
     await page.context.close()
 
 
-TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_flare_eclipse, test_imprint_rank2, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
+async def test_imprint_rank3(browser):
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""()=>{update=()=>{};const o={},A=ANOMALY,I=A.imprints,near=(a,b)=>Math.abs(a-b)<=1e-4*Math.max(1,Math.abs(b));
+      const foe=(x,y)=>{spawnEnemy(false,x,y,'grunt');const e=R.enemies.at(-1);e.hp=e.max=1e9;return e;};
+      S.best=33;setIdx(20);S.dm=9;S.mastery.greatsword.lvl=30;S.mastery.blunt.lvl=30;
+      // earning it: from II, at Depth rank3 or deeper only; the scan card and the result say so
+      const card=()=>{S.anom.scan=['flare','well','meteor'];anomAction({dataset:{a:'anomScan'}});return document.querySelector('#mcard .ancard small').textContent;};
+      const win=()=>{anomEnter(0);R.anom.t=60;R.clear=true;endStage();const g=[R.anomRes.got,R.anomRes.rank,document.querySelector('#mcard .anwon b')?.textContent||null];document.getElementById('modal').classList.remove('show');return g;};
+      S.anom.imp={ignite:2};S.anom.depth=A.rank3-1;o.c1=card();o.low=win();o.c2=card();o.up=win();o.c3=card();o.after=win();
+      S.anom.imp={ignite:1};S.anom.scan=['flare','well','meteor'];o.step=win();// far below: one rank per clear
+      const base=stats().dmg,slash=()=>{R.skillCd=0;S.autoSkill=false;R.meteors=[];castSkill();for(let k=0;k<40&&R.skills.length;k++)stepSkills(0.05);};
+      const run=rk=>{const q={};S.anom.imp={drag:rk,impact:rk,ignite:rk,dazzle:rk};
+        // Drag III: the dragged enemy takes the slam when the drag ends; so does everything in the Hammer's pull
+        S.anom.slots=['drag',null,null];setIdx(20);R.enemies=[];let e=foe(R.hero.x+40,R.hero.y),h0;slash();h0=e.hp;for(let k=0;k<10;k++)anomStep(0.05);q.slam=near(h0-e.hp,rk>2?base*I.drag.r3.mult:0);
+        setIdx(20);R.enemies=[];e=foe(100,200);const wk=S.equip.weapon.kind;S.equip.weapon.kind='blunt';imprintHammer({x:100,y:200,d:base*SKILLS.blunt.mult});h0=e.hp;anomStep(I.drag.hammer.dur+0.01);q.hslam=near(h0-e.hp,rk>2?base*I.drag.r3.mult:0);
+        // Impact III: the crater slows what stands in it, for r3.dur s
+        S.anom.slots=['impact',null,null];setIdx(20);R.enemies=[];e=foe(100,200);const far=foe(300,300);R.meteors=[];imprintHammer({x:100,y:200,d:600});S.equip.weapon.kind=wk;
+        R.meteors.forEach(m=>{m.x=100;m.y=200;});anomStep(2);q.slow=[near(anomSpd(e),rk>2?1-I.impact.r3.slow:1),anomSpd(far),anomSpd()];anomStep(I.impact.r3.dur);q.slowEnd=[anomSpd(e),R.scorch.length];
+        // Ignite III: the dying enemy explodes, and the fire it spreads explodes on
+        S.anom.slots=['ignite',null,null];setIdx(20);R.enemies=[];e=foe(R.hero.x+40,R.hero.y);const n=foe(R.hero.x+40,R.hero.y+50),n2=foe(R.hero.x+40,R.hero.y+100);slash();n.burn=null;
+        e.hp=1e-9;h0=n.hp;const h2=n2.hp;anomStep(1e-6);q.boom=[e.dead,near(h0-n.hp,rk>2?base*I.ignite.r3.mult:0),h2-n2.hp<1,rk>1?near(n.burn.boom||0,rk>2?base*I.ignite.r3.mult:0):!n.burn];
+        // Dazzle III: a hit on a dazzled enemy always crits, and only while the stun lasts
+        S.anom.slots=['dazzle',null,null];setIdx(20);R.enemies=[];e=foe(R.hero.x+40,R.hero.y);slash();const rnd=Math.random;Math.random=()=>0.999;const st=stats();
+        h0=e.hp;attack(e,st);const d1=h0-e.hp;e.stun=0;h0=e.hp;attack(e,st);const d2=h0-e.hp;Math.random=rnd;q.crit=near(d1/d2,rk>2?st.critMult:1);
+        e.stun=0;e.daz=true;q.stale=dazzleCrit(e);return q;};
+      o.r2=run(2);o.r3=run(3);S.anom.imp={ignite:3};S.anom.slots=['ignite',null,null];S.tab='hero';S.heroTab='skills';dirty();o.name=imprintName('ignite');return o;}""")
+    eff = lambda on: dict(slam=True, hslam=True, slow=[True, 1, 1], slowEnd=[1, 0], boom=[True, True, True, True], crit=True, stale=False)
+    want = dict(c1='III at Depth 25', low=[None, None, None], c2='Ignite III', up=['ignite', 3, 'Ignite III'], c3='Owned', after=[None, None, None], step=['ignite', 2, 'Ignite II'],
+                r2=eff(False), r3=eff(True), name='Ignite III')
+    check('Imprint rank III: earned from rank II by a 2-star clear at Depth 25 or deeper, one rank per clear; Drag III hurts when the pull ends, '
+          'Impact III craters slow, Ignite III explodes on death, Dazzle III makes hits on dazzled enemies crit; rank II has none of them',
+          r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
+    await page.context.close()
+
+
+TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_anomaly_flare_eclipse, test_imprint_rank2, test_imprint_rank3, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,

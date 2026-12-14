@@ -4,6 +4,13 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.24 (2026-12-14)
+
+- **Build:** Imprint rank III. A 2-star clear at your own Depth, at Depth 25 or deeper, raises that twist's Imprint from II to III. One rank per clear.
+- **Build:** Drag III: enemies take 100% damage when the pull ends. Impact III: meteor craters stay 3 s and slow enemies in them by 40%. Ignite III: the dying burning enemy also explodes for 150% within 50 px, and the fire it spreads carries the explosion on. Dazzle III: the hero's hits on an enemy stunned by Dazzle always crit.
+- **Build:** The scan card shows "Ignite III" or "III at Depth 25"; Hero › Skills shows the rank and one gold line per rank effect.
+- **Code:** No save change. The hero's attack asks `dazzleCrit()` after its own crit roll, so the random rolls of a fight are unchanged.
+
 ## v0.5.23 (2026-12-14)
 
 - **Build:** Imprint rank II. A 2-star clear at your own Depth, at Depth 10 or deeper, raises that twist's Imprint from I to II (you must own rank I first). Each rank II adds one effect, for both skills.

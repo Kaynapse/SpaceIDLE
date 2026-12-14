@@ -159,7 +159,7 @@ function aoe(x,y,rad,dmg,o){fxRing(x,y,rad,shieldHit(o)?'#6fb2ff':'#d8b25a');for
 const nearTarget=(t,x,y)=>R.enemies.filter(e=>e!==t&&!e.dead&&Math.hypot(e.x-x,e.y-y)<CLEAVE_R);
 function attack(t,st){const h=R.hero,P=PICK;h.swing=SWING_S;h.attacks++;const wk=S.equip.weapon.kind;
  if(h.focusOn!==t){h.focusOn=t;h.focusT=0;}// Focus: time on this target counts from the first attack on it
- let dmg=st.dmg*(act('greatsword','frenzy')?1+P.frenzy.dmg*R.frenzy:1)*(1+TROPHY.shield.dmg*(R.reb||0));const crit=Math.random()<st.crit||!t.seen&&trophy('helmet');t.seen=true;if(crit)dmg*=st.critMult;
+ let dmg=st.dmg*(act('greatsword','frenzy')?1+P.frenzy.dmg*R.frenzy:1)*(1+TROPHY.shield.dmg*(R.reb||0));const crit=Math.random()<st.crit||!t.seen&&trophy('helmet')||dazzleCrit(t);t.seen=true;if(crit)dmg*=st.critMult;
  if(act('greatsword','focus')&&h.focusT>=P.focus.after-1e-9)dmg*=1+P.focus.dmg;
  if(act('greatsword','guardbreak')&&h.attacks%P.guardbreak.every===0){dmg*=P.guardbreak.mult;stunEnemy(t,P.guardbreak.stun);}
  if(wk==='blunt'){h.hits++;if(act('blunt','crusher')&&h.hits%P.crusher.every===0)dmg*=P.crusher.mult;}
@@ -281,9 +281,9 @@ function update(dt){S.runStats.playT+=dt;sampleGold();if(R.hold){R.hold=false;en
   if(e.flash>0)e.flash-=dt;
   if(e.bleeds.length){let d=0;for(const b of e.bleeds){d+=b.dps*Math.min(dt,b.t);b.t-=dt;}e.bleeds=e.bleeds.filter(b=>b.t>0);
    e.bleedSum=(e.bleedSum||0)+d;e.bleedT=(e.bleedT||0)+dt;hit(e,d,{quiet:true,src:'bleed'});bleedTick(e);if(e.dead)continue;}
-  e.moving=false;if(e.stun>0){e.stun-=dt;continue;}
+  e.moving=false;if(e.stun>0){e.stun-=dt;continue;}e.daz=false;
   const dx=h.x-e.x,dy=h.y-e.y,d=Math.hypot(dx,dy)||1,md=e.r+HERO_R;
-  if(d>md){const v=e.spd*anomSpd()*dt;e.x+=dx/d*v;e.y+=dy/d*v;e.moving=true;}
+  if(d>md){const v=e.spd*anomSpd(e)*dt;e.x+=dx/d*v;e.y+=dy/d*v;e.moving=true;}
   if((e.atkCd-=dt)<=0&&d<=md+3){e.atkCd=atkOf(e);damageHero(e);}}
  const L=R.enemies;// keep enemies from stacking
  for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){const p=L[a],q=L[b],dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1,o=p.r+q.r-d;

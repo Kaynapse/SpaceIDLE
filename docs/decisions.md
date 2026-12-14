@@ -4,6 +4,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Dazzle III is "hits on dazzled enemies always crit", not the safer "stun jumps to 2 more".
 - Imprint ranks are split: rank II in v0.5.23, rank III in v0.5.24, boss twists move to v0.5.25. Each rank adds one new effect, not a bigger number.
 - Anomaly results show stars, time and damage bars, no score: a third number is clutter.
 - The rift on the Map gets its own patch (v0.5.21.1), apart from the result-screen polish.
