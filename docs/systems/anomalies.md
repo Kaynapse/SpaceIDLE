@@ -15,9 +15,10 @@ The end-game side content. A run plays out from your build and ends with a reada
 - **Result (v0.5.21):** stars pop in, the time counts up, a hint says how much faster the next star needs, and bars show the run's top 4 damage sources. No score.
 - **Run cues:** the clock turns amber 10 s before a star is lost; a ring and a sound mark a new wave; wells pull in specks, meteors leave a mark, Drag leaves a trail.
 
+- **Rift on the Map (v0.5.21.1):** a marker beside the chapter of your best stage (and a dot on its world in the Solar System view) while a run can be started; tapping it opens the scan.
+
 ## Next
 
-- A rift on the Map that opens the scan.
 - Twists: Solar Flare, Eclipse, then Low Gravity, Pulsar, Alien Hive, Event Horizon. Boss twists: split, binary, skill-only shield, grows.
 - Imprint ranks II (Depth 10) and III (Depth 25); 2 twists per run from Depth 10, 3 from Depth 25.
 - Danger levels, entering below your Depth, gear rewards: not decided.

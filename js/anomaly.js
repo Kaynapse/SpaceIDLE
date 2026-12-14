@@ -23,6 +23,8 @@ function anomKill(e){const A=R.anom;if(e.champ){R.clear=true;return;}
 // The run's damage by group (ANOMALY.src), biggest first, as shares of the whole: [[name, 0-1], ...]
 function anomBars(d0){const g=Object.entries(ANOMALY.src).map(([n,ks])=>[n,ks.reduce((a,k)=>a+(R.dmgBy[k]||0)-(d0[k]||0),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),all=g.reduce((a,x)=>a+x[1],0);
  return g.slice(0,ANOMALY.bars).map(([n,d])=>[n,d/all]);}
+// The rift: runs are fought where your best stage is, so that chapter (0-based) carries the Map's marker while a run can be started
+const riftCh0=()=>Math.floor(Math.max(0,S.best)/STAGES_PER_CHAPTER), riftShown=()=>S.dm>=1&&!R.anom;
 const anomStars=t=>t<=ANOMALY.stars[1]?3:t<=ANOMALY.stars[0]?2:1;
 // How a run ends. 2 or 3 stars at your own Depth: one Depth deeper, the Dark Matter back, and the twist's Imprint if you don't own it
 // (it goes straight into a free open slot). Anything else pays nothing; Depth never drops.
@@ -81,6 +83,7 @@ function drawAnomAir(c){const T=ANOMALY.twists.meteor;
 const AN_ICON={well:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5"/>',
  meteor:'<circle cx="8" cy="16" r="4.5"/><path d="M12.5 11.5l8-8M15 15.5l5-5M8.5 9l5-5"/>',
  imprint:'<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><circle cx="12" cy="12" r="3"/>',
+ rift:'<path d="M12 3a9 9 0 0 1 8 5M21 12a9 9 0 0 1-5 8M12 21a9 9 0 0 1-8-5M3 12a9 9 0 0 1 5-8"/><path d="M12 7.5l2.5 4.5-2.5 4.5-2.5-4.5z"/>',
  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
  star:'<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z"/>'};
 const mss=t=>{t=Math.max(0,Math.floor(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
@@ -95,7 +98,7 @@ function anomOpen(){const sc=anomScan(),pick=Math.min(R.anomPick||0,sc.length-1)
   return `<button class="tcard feat ancard tw-${tw}${k===pick?' on':''}" data-a="anomPick" data-k="${k}" aria-pressed="${k===pick}"><span class="anico">${lineIcon(AN_ICON[tw],22)}</span>
    <div class="tinfo"><b>${T.n}</b><span class="small">${T.d}</span></div><span class="anrew${own?' own':''}">${own?lineIcon(AN_ICON.check,20):lineIcon(AN_ICON.imprint,20)}<small>${own?'Owned':I[T.imp].n}</small></span></button>`;}).join('');
  showModal(`<div class="shead"><h2>Anomaly scan</h2>${closeX()}</div>
-  <p class="small anhint">Depth ${S.anom.depth} · clear in ${mss(ANOMALY.stars[0])} for 2 stars</p><div class="anlist">${cards}</div>
+  <p class="small anhint">${WORLDS[Math.floor(riftCh0()/CHAPTERS_PER_WORLD)].places[riftCh0()%CHAPTERS_PER_WORLD]} · Depth ${S.anom.depth} · clear in ${mss(ANOMALY.stars[0])} for 2 stars</p><div class="anlist">${cards}</div>
   <button class="btn gold cost anenter" data-a="anomEnter"${S.dm<1?' disabled':''}>${costIn('Enter','1 Dark Matter')}</button>`,'scard anomc');}
 // The result: stars pop in one by one (a tick each) while the time counts up, then what it means, the run's damage by source, and what you got.
 // With Screen effects off (or less motion asked for) everything is simply there.

@@ -71,6 +71,11 @@ function planetHTML(w,A){const m=MAP[WORLDS[w].key],sp=SPRITES.map[m.surface],[W
    +`${state==='done'?lineIcon(CHECK_ICON):`<b>${n}</b>`}</button>`
    +`<div class="mlab" style="left:${Math.max(4,Math.min(A.w-124,x-60))}px;top:${y+25}px"><span>${n} · ${esc(place)}</span>`
    +`<i>${done}/${STAGES_PER_CHAPTER}${state==='here'?' · you':''}</i></div>`;});
+ // The anomaly rift beside its chapter's node: the first spot that stays on the map and clear of the other nodes and of every label
+ const rc=riftCh0()-w*CHAPTERS_PER_WORLD;
+ if(riftShown()&&pts[rc]){const [px,py]=pts[rc],ok=([dx,dy])=>{const x=px+dx,y=py+dy;return x>=26&&x<=A.w-26&&y>=A.t+22&&y<=A.b-22
+    &&pts.every(([qx,qy],c)=>(c===rc||Math.hypot(qx-x,qy-y)>=48)&&!(x>qx-84&&x<qx+134&&y>qy&&y<qy+90));},[dx,dy]=MAP_RIFT.spots.find(ok)||MAP_RIFT.spots[0];
+  h+=`<button class="mrift" data-a="mapRift" style="left:${px+dx-22}px;top:${py+dy-22}px;--pulse:${MAP_RIFT.pulse}s" aria-label="Anomaly rift: open the scan">${lineIcon(AN_ICON.rift,24)}</button>`;}
  return h;}
 
 function systemHTML(A){const cx=A.w/2,cy=A.t+(A.b-A.t)/2,cur=worldIdx(stageIdx()),reach=reachedW(),k=Math.ceil(devicePixelRatio||1)/(devicePixelRatio||1);
@@ -83,10 +88,11 @@ function systemHTML(A){const cx=A.w/2,cy=A.t+(A.b-A.t)/2,cur=worldIdx(stageIdx()
  WORLDS.forEach((wd,w)=>{const o=MAP[wd.key].orbit,a=o.a*Math.PI/180,x=cx+o.r*Math.cos(a),y=cy+o.r*MAP_ORBIT_Y*Math.sin(a);
   const [sw,sh]=SPRITES.map['planet_'+wd.key].size.map(v=>v*k),gap=sw/2+(w===cur?18:6),est=(wd.name.length+(w===cur?6:0))*7.5;
   const right=Math.cos(a)>=0?x+gap+est<=A.w-4:x-gap-est<4;// beside the planet, away from the sun, unless that runs off the screen
-  if(w===M.world)M.origin=[x,y];
+  if(w===M.world)M.origin=[x,y];const rift=riftShown()&&w===Math.floor(riftCh0()/CHAPTERS_PER_WORLD);
   h+=`<button class="mwld${w>reach&&!S.test?' far':''}${w===M.sel?' sel':''}" data-a="mapWorld" data-w="${w}" style="left:${x-22}px;top:${y-22}px"`
-   +` aria-label="${esc(wd.name)}, ${worldStatus(w).toLowerCase()}"><img src="${mapSprite('planet_'+wd.key)}" alt="" style="width:${sw}px;height:${sh}px"></button>`
+   +` aria-label="${esc(wd.name)}, ${worldStatus(w).toLowerCase()}${rift?', anomaly rift':''}"><img src="${mapSprite('planet_'+wd.key)}" alt="" style="width:${sw}px;height:${sh}px"></button>`
    +(w===cur?`<i class="mring" style="left:${x}px;top:${y}px;--r:${Math.max(sw,sh)/2+5}px"></i><i class="mring two" style="left:${x}px;top:${y}px;--r:${Math.max(sw,sh)/2+11}px"></i>`:'')
+   +(rift?`<i class="mriftdot" style="left:${x+sw/2-2}px;top:${y-sh/2-6}px"></i>`:'')
    +`<span class="mwlab${w===cur?' cur':''}" style="${right?'left':'right'}:${right?x+gap:A.w-x+gap}px;top:${y-9}px">${esc(wd.name)}${w===cur?' · you':''}</span>`;});
  return h;}
 
@@ -119,6 +125,7 @@ function mapAction(el){const a=el.dataset.a;
  else if(a==='mapClose')closeMap();
  else if(a==='mapSystem'||a==='mapOut')mapZoomOut();
  else if(a==='mapIn')mapZoomIn();
+ else if(a==='mapRift'){closeMap();R.anomPick=0;anomOpen();}
  else if(a==='mapChapter'){M.sheet=+el.dataset.c;renderSheet();}
  else if(a==='mapSheetClose'){M.sheet=null;renderSheet();}
  else if(a==='mapNext')mapZoom('system',+el.dataset.w);

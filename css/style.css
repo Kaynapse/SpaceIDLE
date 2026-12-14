@@ -668,3 +668,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .anbars{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;align-items:center;gap:6px 10px;margin-top:12px;font-size:13px;font-weight:600;color:var(--dim)}
 .anbars i{height:6px;background:var(--hair)}.anbars b{display:block;height:100%;background:var(--accent)}.anbars span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
 .sttxt.warn{color:var(--amber)}
+/* v0.5.21.1: the anomaly rift on the Map (planet view) and its dot on the Solar System view */
+.mrift{position:absolute;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:2px solid var(--boss);background:var(--panel-solid);color:var(--boss-hi);animation:riftpulse var(--pulse) ease-in-out infinite alternate}
+@keyframes riftpulse{from{filter:drop-shadow(0 0 2px var(--boss-glow))}to{filter:drop-shadow(0 0 10px var(--boss-hi))}}
+.map.calm .mrift{animation:none;filter:drop-shadow(0 0 6px var(--boss-glow))}
+.mriftdot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--boss-hi);filter:drop-shadow(0 0 4px var(--boss));pointer-events:none}

@@ -4469,7 +4469,40 @@ async def test_anomaly_result(browser):
     await page.context.close()
 
 
-TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
+async def test_map_rift(browser):
+    # Every chapter of the two worlds with art, at a phone and a desktop size: the rift stays on the map, clear of nodes and labels
+    FIT = """()=>{const out=[],box=r=>{const b=r.getBoundingClientRect();return [b.left,b.top,b.right,b.bottom];},hit=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
+      for(let c=0;c<10;c++){S.best=c*10+3;setIdx(S.best);S.dm=1;openMap();const el=document.querySelector('#mplanet .mrift');if(!el){out.push([c,'none']);closeMap();continue;}
+       const r=box(el),area=box(document.getElementById('mapin')),all=[...document.querySelectorAll('#mplanet .mlab')].map(box),mid=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2],m=mid(r);
+       if([...document.querySelectorAll('#mplanet .mnod')].map(box).map(mid).some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<46))out.push([c,'on a node']);
+       if(r[0]<area[0]||r[2]>area[2]||r[1]<area[1]||r[3]>area[3])out.push([c,'off']);if(all.some(b=>hit(r,b)))out.push([c,'overlap']);
+       if(r[2]-r[0]<44||r[3]-r[1]<44)out.push([c,'small']);closeMap();}
+      return out;}"""
+    bad = {}
+    for w, h in ((375, 812), (1280, 800)):
+        ctx = await browser.new_context(viewport={'width': w, 'height': h})
+        page = await ctx.new_page()
+        await page.add_init_script(STILL)
+        await page.goto(GAME)
+        await page.wait_for_function("typeof R==='object'")
+        bad[w] = await page.evaluate(FIT)
+        await ctx.close()
+    page, errors = await open_game(browser, STILL)
+    r = await page.evaluate("""()=>{const o={},n=s=>document.querySelectorAll(s).length;
+      S.best=33;setIdx(33);S.dm=0;openMap();o.none=n('#mplanet .mrift');closeMap();S.dm=2;openMap();o.one=[n('#mplanet .mrift'),document.querySelector('.mrift').getAttribute('aria-label')];
+      mapZoomOut();o.dot=[n('#msystem .mriftdot'),document.querySelector('.mwld[data-w="0"]').getAttribute('aria-label').includes('anomaly rift'),document.querySelector('.mwld[data-w="1"]').getAttribute('aria-label').includes('rift')];
+      closeMap();S.best=63;setIdx(63);S.test=true;openMap();mapZoom('planet',0);o.otherWorld=n('#mplanet .mrift');mapZoom('planet',1);o.mars=n('#mplanet .mrift');S.test=false;closeMap();
+      S.best=33;setIdx(33);openMap();document.querySelector('.mrift').click();o.tap=[document.getElementById('map').hidden,document.getElementById('modal').classList.contains('show'),n('#mcard .ancard'),document.querySelector('#mcard .anhint').textContent];
+      anomEnter(0);openMap();o.inRun=n('#mplanet .mrift');return o;}""")
+    place = await page.evaluate("WORLDS[0].places[3]")
+    want = dict(none=0, one=[1, 'Anomaly rift: open the scan'], dot=[1, True, False], otherWorld=0, mars=1, tap=[True, True, 2, f'{place} · Depth 1 · clear in 2:30 for 2 stars'], inRun=0)
+    check('map rift: a marker beside the chapter of your best stage while you own Dark Matter and no run is on; it opens the scan; its world has a dot on the '
+          'Solar System view; it stays on the map and clear of nodes and labels for every chapter at phone and desktop sizes',
+          r == want and not any(bad.values()) and not errors, errors or (bad, {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]}))
+    await page.context.close()
+
+
+TESTS = (test_boot_and_fight, test_anomaly, test_anomaly_result, test_map_rift, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,

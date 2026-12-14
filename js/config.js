@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.21';
+const GAME_NAME='Space IDLE', VERSION='0.5.21.1';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -284,6 +284,8 @@ const WORLDS=[
  {key:'pluto',name:'Pluto',long:'Pluto and the Kuiper Belt',places:['The heart plain','Charon','Ice mountains','Kuiper drift','The edge of sunlight']}];
 // Map: surface sprite and chapter node positions (in the surface sprite's pixels, 0-355) per world; orbit for the Solar System view
 // (r = distance from the sun in px, a = angle in degrees, clockwise from the right; orbits are drawn MAP_ORBIT_Y times as tall as wide).
+// The anomaly rift on the Map (v0.5.21.1): where it sits from its chapter's node (px; the first spot clear of other nodes and labels wins), and its glow's pulse (s)
+const MAP_RIFT={spots:[[40,-40],[-40,-40],[52,-6],[-52,-6]],pulse:2};
 const MAP={
  earth:{surface:'earth_surface',nodes:[[96,92],[240,54],[278,190],[118,244],[214,340]],orbit:{r:46,a:200}},
  mars:{surface:'mars_surface',nodes:[[70,250],[170,262],[120,118],[226,160],[320,36]],orbit:{r:66,a:320}},
@@ -452,6 +454,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.21.1',["The Map shows an anomaly rift beside the chapter of your best stage: tap it to open the scan","The Solar System view marks the world that holds the rift","The scan names the place the anomaly is in"]],
  ['0.5.21',["Anomaly results: stars pop in one by one and the time counts up","The result shows where your damage came from and how much faster the next star needs","The run clock turns amber 10 seconds before a star is lost","Gravity Wells pull in drifting specks, meteors leave a mark, Drag leaves a trail","The arena darkens smoothly when a run starts and clears when it ends"]],
  ['0.5.20',["Anomalies are open: spend 1 Dark Matter on a short run with a twist","Pick an anomaly on the scan, then fight 3 waves and a champion","Two twists: Gravity Well pulls enemies together, Meteor Shower hits everyone","Clear it fast for 2 or 3 stars: you go one Depth deeper and get the Dark Matter back","Each twist gives an Imprint that changes your skill. It goes into the slots on Hero › Skills","A run pays no gold or items, and losing one costs only the Dark Matter"]],
  ['0.5.19',["New resource: Dark Matter. It will open anomalies in the next update","The first kill of a boss gives 1 Dark Matter, a World boss 3","Beating a boss again drops no items now: every 5 kills give 1 Dark Matter instead","Champions have a small chance to drop Dark Matter","The daily boss loot limit is gone","Bosses you already beat have paid out their Dark Matter"]],

@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.21.1 (2026-12-14)
+
+- **Build:** Rift on the Map (MAP_RIFT): while you own Dark Matter and no run is on, a purple marker sits beside the chapter that holds your best stage. Tapping it closes the Map and opens the scan. It picks the first of 4 spots that stays on the map and clear of other nodes and labels.
+- **Build:** The Solar System view puts a small purple dot on the world that holds the rift.
+- **Build:** The scan's hint line names the place: "Frozen Tundra · Depth 1 · clear in 2:30 for 2 stars".
+
 ## v0.5.21 (2026-12-14)
 
 - **Build:** Anomaly result sheet: the stars pop in 0.25 s apart with a tick each, the time counts up over 0.6 s, and a line says how many seconds faster the next star needs. With Screen effects off everything is simply there.

@@ -1,6 +1,6 @@
 # Roadmap
 
-## Live now: v0.5.21 (14 Dec 2026)
+## Live now: v0.5.21.1 (14 Dec 2026)
 
 Warrior only (Greatsword, Hammer + Shield). 8 worlds × 5 chapters × 10 stages (Earth and Mars have art). Systems: auto-combat with director, elites, champions, bosses with Enrage; 6 gear slots with lines and tiers; Forge (Upgrade, Evolve, Recalibrate); Training; Talents; Mastery star chart; Collection; first skills, the Hero › Skills page and the hold tip; Dark Matter; anomaly runs (2 twists, Depth, rank I Imprints); map; Home screen with spend rows; offline progress; save codes and cloud save.
 
@@ -8,11 +8,10 @@ Warrior only (Greatsword, Hammer + Shield). 8 worlds × 5 chapters × 10 stages 
 
 Version numbers are a plan, not a promise.
 
-1. **v0.5.21.1 Rift on the Map.** A marker on the Map that opens the scan.
-2. **v0.5.22 Two more twists.** Solar Flare and Eclipse, each with its Imprint.
-3. **v0.5.23 Imprints II-III.** Higher ranks at Depth 10 and 25.
-4. **v0.5.24 Boss twists.** Beaten bosses return inside anomalies with a twist.
-5. **Big balance pass.** One pass over everything in `balance.md`.
+1. **v0.5.22 Two more twists.** Solar Flare and Eclipse, each with its Imprint.
+2. **v0.5.23 Imprints II-III.** Higher ranks at Depth 10 and 25.
+3. **v0.5.24 Boss twists.** Beaten bosses return inside anomalies with a twist.
+4. **Big balance pass.** One pass over everything in `balance.md`.
 
 ## Later (not ordered)
 
