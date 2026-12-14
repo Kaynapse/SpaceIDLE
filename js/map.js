@@ -127,7 +127,7 @@ function mapAction(el){const a=el.dataset.a;
   if(canView(w)){mapZoom('planet',w);return;}// one tap dives into the world, centred on it
   M.sel=w;renderMap();// the card says how to get there
   if(w>reachedW()&&!S.test){document.querySelector(`.mwld[data-w="${w}"]`).classList.add('shake');toast(`Reach ${WORLDS[w].name} first`);}}
- else if(a==='mapGo'){const i=+el.dataset.i;if(i>reachIdx())return;setIdx(i);closeMap();toast(`Moved to ${stageLabel(i)}`);saveGame();dirty();}}
+ else if(a==='mapGo'){const i=+el.dataset.i;if(i>reachIdx())return;if(R.anom){toast('Leave the anomaly first.');return;}setIdx(i);closeMap();toast(`Moved to ${stageLabel(i)}`);saveGame();dirty();}}
 
 // Pinch (two pointers), mouse wheel or trackpad switch zoom levels; the page itself never zooms (touch-action:none on the map)
 {const el=$('map'),P=new Map();let d0=0,fired=false,wheel=0,wheelT=0,lastW=0;

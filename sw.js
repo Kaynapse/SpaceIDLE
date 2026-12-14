@@ -4,7 +4,7 @@ importScripts('js/config.js');// for VERSION
 const CACHE='space-idle-'+VERSION;
 // Every file the game needs; a test checks this list against the files on disk.
 const PRECACHE=['./','index.html',
- 'manifest.webmanifest','css/style.css','js/arena.js','js/audio.js','js/combat.js','js/config.js','js/feel.js','js/help.js',
+ 'manifest.webmanifest','css/style.css','js/anomaly.js','js/arena.js','js/audio.js','js/combat.js','js/config.js','js/feel.js','js/help.js',
  'js/input.js','js/main.js','js/map.js','js/progression.js','js/pwa.js','js/render.js','js/save.js','js/spriteload.js','js/sprites.js',
  'js/state.js','js/ui.js','assets/sprites/basalt_titan_glow.png','assets/sprites/basalt_titan_normal.png',
  'assets/sprites/basalt_titan_void.png','assets/sprites/boss_olympus_wyrm_glow.png','assets/sprites/boss_olympus_wyrm_normal.png',

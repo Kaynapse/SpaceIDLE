@@ -99,6 +99,13 @@ Weight among unlocked events. Wait = seconds before they arrive (0: at once, no 
 - Loot: the first kill gives full loot (one item, a 50% chance of a second, rarity rolled twice, best kept). Repeat kills drop no items.
 - Dark Matter: 1 for the first kill of a boss, 3 for a World boss. Every 5 repeat kills give 1. A champion has a 5% chance to drop 1. Repeat kills and champions only count in the chapter you are pushing or 1 before it. Nothing offline.
 
+## Anomalies
+
+- A run costs 1 Dark Matter: 3 waves of one stage's threat each, then a champion. Depth 1 fights at your best stage, each Depth one stage further. No gold, XP or items inside a run.
+- Stars: 1 for a clear, 2 within 150s, 3 within 105s. Lost on death or at 240s. 2 or 3 stars at your own Depth: one Depth deeper, the Dark Matter back, and the twist's Imprint if you don't own it.
+- Gravity Well: enemies within 130 px of the centre are pulled in at 45 px/s. Imprint Drag: Flying Slash carries enemies 60 px; the Hammer's crater pulls enemies within 90 px at 60 px/s for 2s.
+- Meteor Shower: every 4s one lands near the hero after a 1.5s warning, radius 40 px: the hero takes 2 enemy hits, enemies lose 20% of their HP (bosses, elites and champions 5%). Imprint Impact: a meteor for 200% where the slash ends; 2 meteors for 150% each around the Hammer's crater.
+
 | Boss | HP | Hit | Gold | XP |
 |---|---|---|---|---|
 | 1-10 | 1,166 | 3.2 | 35.37 | 23.58 |

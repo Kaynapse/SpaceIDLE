@@ -4,6 +4,17 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.20 (2026-12-14)
+
+- **Build:** Anomaly runs (ANOMALY, js/anomaly.js). A Home row "Anomaly detected" opens the scan once you own Dark Matter: one card per twist (up to three), each a twist and the Imprint it gives, fixed until a run ends. Enter costs 1 Dark Matter.
+- **Build:** A run is 3 waves of one stage's threat, then a champion, fought at your best stage plus Depth - 1. It pays no gold, XP, items, Mastery or Dark Matter while it runs. Stars by time: 1 for a clear, 2 within 2:30, 3 within 1:45; death, 4:00 or leaving loses it.
+- **Build:** 2 or 3 stars at your own Depth: one Depth deeper, the Dark Matter back, and the twist's Imprint the first time. Anything else gives nothing; Depth never drops.
+- **Build:** Twists: Gravity Well (enemies within 130 px of the centre are pulled in at 45 px/s) and Meteor Shower (every 4 s a meteor lands near the hero after a 1.5 s shadow: 2 enemy hits to the hero, which armour, Barrier and the other defences reduce but block does not, 20% of their HP to enemies, 5% to champions).
+- **Build:** Imprints, rank I, in the skill slots on Hero › Skills (tap a slot to step through the ones you own; a new one goes into a free slot). Drag: Flying Slash carries enemies 60 px, the Hammer's crater pulls enemies in for 2 s. Impact: a 200% meteor where the slash ends, two 150% meteors around the Hammer's crater. They work in every fight.
+- **Build:** During a run the stage header shows the twist, Depth, wave, and the time next to the time to beat for the next star, the arena is tinted, and a banner names the twist. The auto-push button becomes Leave (tap twice). A sheet at the end shows stars, time and what you got.
+- **Build:** If the game is closed during a run, the next start says the run was lost (the Dark Matter stays spent) and a new scan comes up.
+- **Code:** Save v26 (anom: depth, scan, run open, Imprints owned and slotted).
+
 ## v0.5.19 (2026-12-14)
 
 - **Build:** Dark Matter (DARK_MATTER), the entry resource for anomalies: 1 for the first kill of a boss, 3 for a World boss. Repeat boss kills fill a meter and every 5 give 1. A champion has a 5% chance to drop 1. Repeat kills and champions only count in the chapter you are pushing or the one before it. Nothing comes in offline. Nothing spends it yet.

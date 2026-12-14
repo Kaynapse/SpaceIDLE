@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 GAME = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 KEY = 'idleRpg_v0'
 now = lambda: int(time.time() * 1000)  # for a save's lastSave: one from over a minute ago opens the offline summary, which covers the buttons
-SAVE_V = 25  # current save format: migration tests expect old saves to end up here
+SAVE_V = 26  # current save format: migration tests expect old saves to end up here
 results = []
 _out = contextvars.ContextVar('out', default=None)  # each running test collects its own lines, printed in order
 
@@ -4374,7 +4374,71 @@ async def test_dark_matter(browser):
     await page.context.close()
 
 
-TESTS = (test_boot_and_fight, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
+async def test_anomaly(browser):
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""()=>{update=()=>{};const o={},A=ANOMALY,rnd=Math.random,near=(a,b)=>Math.abs(a-b)<1e-6;
+      const row=()=>{homeKey='';renderHome();return !!document.querySelector('#home [data-a="anomScan"]');};
+      S.best=33;setIdx(20);S.dm=0;S.gold=100;S.mastery.greatsword.lvl=12;o.row0=row();S.dm=2;o.row1=row();
+      const sc=[...anomScan()];o.scan=[sc.length,sc.includes('well'),sc.includes('meteor'),JSON.stringify(anomScan())===JSON.stringify(sc)];
+      S.anom.scan=['well','meteor','well'];anomAction({dataset:{a:'anomScan'}});o.cards=document.querySelectorAll('#mcard .ancard').length;o.cost=document.querySelector('#mcard .anenter .cc').textContent;
+      o.enter=anomEnter(0);o.open=S.anom.run;o.in=[S.dm,R.anom.tw,R.anom.i,R.anom.wave,isBoss(),stageIdx(),S.chapter,S.stage,R.pulls.length,row()];
+      updateHud();o.hud=[document.getElementById('stagelbl').textContent,document.getElementById('stnum').textContent,document.getElementById('sttxt').textContent,document.getElementById('anleave').hidden,document.getElementById('push').hidden];
+      const g0=S.gold,x0=S.xp,l0=S.level,m0=S.mastery.greatsword.xp,inv0=S.inv.length;let drops=0;const d0=dropItem;dropItem=()=>{drops++;};
+      const one=()=>{spawnEnemy(false,100,200,'grunt');const e=R.enemies.at(-1);hit(e,e.hp+1,{});};
+      let n=0;while(R.anom.wave===1&&n++<200)one();o.wave2=[R.anom.wave,R.threat];n=0;while(R.anom.wave===2&&n++<200)one();n=0;while(!R.champ&&n++<200)one();
+      o.champ=[R.anom.wave,!!R.champ,R.clear];o.noPay=[S.gold===g0,S.xp===x0&&S.level===l0,S.mastery.greatsword.xp===m0,drops,S.best];dropItem=d0;
+      spawnChampion();R.anom.t=140;kill(R.champ.e,{});o.cleared=R.clear;endStage();
+      o.shut=S.anom.run;o.win2=[R.anom,S.anom.depth,S.dm,S.anom.imp.drag,S.anom.slots[0],S.anom.scan,S.chapter,S.stage,S.best,R.anomRes.stars,R.anomRes.got];
+      o.sheet=[document.querySelectorAll('#mcard .anstars i.on').length,!!document.querySelector('#mcard .anwon'),document.getElementById('modal').classList.contains('show')];
+      o.stars=[anomStars(105),anomStars(105.1),anomStars(150),anomStars(150.1)];
+      S.anom.scan=['well','well','well'];anomEnter(0);o.depth2=R.anom.i;R.anom.t=200;R.clear=true;endStage();o.win1=[S.anom.depth,S.dm,R.anomRes.stars,R.anomRes.deep];
+      S.anom.scan=['meteor','well','well'];anomEnter(0);R.death=true;endStage();o.lost=[S.anom.depth,S.dm,R.anomRes.win,S.anom.imp.impact===undefined];
+      S.dm=1;S.anom.scan=['well','well','well'];anomEnter(0);R.anom.t=A.limit-0.01;anomStep(0.02);o.late=R.death;endStage();o.noDm=anomEnter(0);
+      // twists
+      S.dm=5;S.anom.scan=['well','meteor','well'];anomEnter(0);spawnEnemy(false,ARENA_W/2+100,GROUND_MID,'grunt');let e=R.enemies.at(-1);anomStep(1);o.well=near(ARENA_W/2+100-e.x,A.twists.well.pull);
+      spawnEnemy(false,ARENA_W/2+200,GROUND_MID,'grunt');e=R.enemies.at(-1);const x1=e.x;anomStep(1);o.wellFar=e.x===x1;R.anom.t=999;R.death=true;endStage();
+      S.anom.scan=['well','meteor','well'];anomEnter(1);const T=A.twists.meteor;anomStep(T.every-0.01);o.met0=R.meteors.length;anomStep(0.02);const m=R.meteors[0];o.met1=[R.meteors.length,m.tw,near(m.t,T.warn-0.02)];
+      m.x=R.hero.x;m.y=R.hero.y;spawnEnemy(false,m.x+10,m.y,'grunt');e=R.enemies.at(-1);const hp=R.hero.hp,eh=e.hp;R.hero.immune=0;anomStep(T.warn);
+      o.land=[R.meteors.length,near((eh-e.hp)/e.max,T.foe),near(hp-R.hero.hp,enemyDmg(stageIdx())*T.hero*(1-stats().armour))];
+      R.barrier=1e9;const hb=R.hero.hp;damageHero({dmg:5},true);o.barrier=R.hero.hp===hb;R.barrier=0;o.clock=[anomClock(106),anomClock(151)];
+      R.death=R.clear=true;endStage();o.both=R.anomRes.win;anomEnter(1);adoptState(JSON.parse(JSON.stringify(S)));o.adopt=R.anom;
+      // Imprints: only in a slot the weapon's Mastery has opened; they work in story fights
+      S.anom.imp={drag:1,impact:1};S.anom.slots=['drag','impact',null];S.mastery.greatsword.lvl=20;setIdx(20);const K=SKILLS.greatsword;
+      spawnEnemy(false,R.hero.x+40,R.hero.y,'grunt');e=R.enemies.at(-1);e.hp=e.max=1e12;R.skillCd=0;S.autoSkill=false;castSkill();const f=R.skills[0],ex=e.x;for(let k=0;k<40;k++)stepSkills(0.05);
+      o.slashDrag=[!!e.drag,near(e.drag.t,A.imprints.drag.slash.px/K.speed)];o.slashImpact=[R.meteors.length,near(R.meteors[0]?.d,stats().dmg*A.imprints.impact.slash.mult)];
+      anomStep(1);o.dragMove=near(e.x-ex,A.imprints.drag.slash.px);
+      setIdx(20);S.mastery.greatsword.lvl=5;spawnEnemy(false,R.hero.x+40,R.hero.y,'grunt');e=R.enemies.at(-1);e.hp=e.max=1e12;R.skillCd=0;castSkill();for(let k=0;k<40;k++)stepSkills(0.05);o.locked=[!e.drag,R.meteors.length,imprintOn('drag')];
+      setIdx(20);R.enemies=[];R.meteors=[];R.pulls=[];S.mastery.blunt.lvl=20;const ham={x:100,y:200,d:600};const wk=S.equip.weapon.kind;S.equip.weapon.kind='blunt';imprintHammer(ham);S.equip.weapon.kind=wk;
+      o.hammer=[R.pulls.length,R.pulls[0]?.t,R.meteors.length,near(R.meteors[0]?.d,600/SKILLS.blunt.mult*A.imprints.impact.hammer.mult)];
+      S.mastery.greatsword.lvl=12;S.anom.slots=[null,null,null];const cyc=[];for(let k=0;k<3;k++){imprintCycle(0);cyc.push(S.anom.slots[0]);}S.anom.slots=[null,'drag',null];imprintCycle(0);cyc.push(S.anom.slots[0]);o.cycle=cyc;
+      return o;}""")
+    want = dict(row0=False, row1=True, scan=[2, True, True, True], cards=3, cost='1 Dark Matter', enter=True, open=True, **{'in': [1, 'well', 33, 1, False, 33, 3, 1, 1, False]},
+                hud=['Gravity Well · Depth 1', 'Wave 1/3', '0:00 / 1:45', False, True], wave2=[2, 0], champ=[3, True, False], noPay=[True, True, True, 0, 33], cleared=True, shut=False,
+                win2=[None, 2, 2, 1, 'drag', None, 3, 1, 33, 2, 'drag'], sheet=[2, True, True], stars=[3, 2, 2, 1], depth2=34, win1=[2, 1, 1, False],
+                lost=[2, 0, False, True], late=True, noDm=False, well=True, wellFar=True, met0=0, met1=[1, True, True], land=[0, True, True], barrier=True, clock=['1:46 / 2:30', '2:31 / 4:00'], both=True, adopt=None,
+                slashDrag=[True, True], dragMove=True, slashImpact=[1, True], locked=[True, 0, False], hammer=[1, 2, 2, True], cycle=['drag', 'impact', None, 'impact'])
+    check('anomaly: the Home row and scan (one card per twist, 1 Dark Matter); a run fights at best stage + Depth, pays nothing while it runs, has 3 waves then a champion; '
+          'stars by time; 2 stars go one Depth deeper, refund and give the Imprint; 1 star, a loss, the time limit give nothing; Gravity Well pulls, meteors hit both sides; '
+          'Imprints change the skill only in an open slot',
+          r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
+    await page.context.close()
+    old = {'v': 25, 'build': '0.5.19', 'gold': 100, 'dust': 5, 'dm': 4, 'dmMeter': 2, 'level': 30, 'xp': 0, 'chapter': 1, 'stage': 1, 'best': 12, 'autoPush': True, 'autoSkill': True,
+           'training': {'str': 4, 'vit': 2}, 'talents': {}, 'respecs': 0, 'codex': {}, 'buyMax': False, 'lastSave': now(), 'inv': []}
+    page, errors = await open_game(browser, seed(old))
+    m = await page.evaluate("({v:S.v,anom:S.anom,dm:S.dm,meter:S.dmMeter,gold:S.gold,run:R.anom})")
+    check('v25 -> v26: anomalies start at Depth 1 with no Imprints; Dark Matter and everything else is kept',
+          m == {'v': SAVE_V, 'anom': {'depth': 1, 'scan': None, 'run': False, 'imp': {}, 'slots': [None, None, None]}, 'dm': 4, 'meter': 2, 'gold': 100, 'run': None} and not errors, (m, errors))
+    await page.context.close()
+    open_run = dict(old, v=SAVE_V, build='0.5.20', anom={'depth': 3, 'scan': ['well', 'meteor'], 'run': True, 'imp': {'drag': 1}, 'slots': ['drag', None, None]})
+    page, errors = await open_game(browser, seed(open_run))
+    m = await page.evaluate("({anom:S.anom,dm:S.dm,run:R.anom,toast:document.getElementById('toasts').innerText,saved:(saveGame(),JSON.parse(JSON.stringify(S)).anom.run)})")
+    check('a save with a run still open (the game was closed during it): the run is lost with a message, a new scan comes up, Depth, Imprints and Dark Matter stay',
+          m['anom'] == {'depth': 3, 'scan': None, 'run': False, 'imp': {'drag': 1}, 'slots': ['drag', None, None]} and m['dm'] == 4 and m['run'] is None
+          and 'run lost' in m['toast'] and m['saved'] is False and not errors, (m, errors))
+    await page.context.close()
+
+
+TESTS = (test_boot_and_fight, test_anomaly, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,

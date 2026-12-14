@@ -8,6 +8,7 @@ function buyTrain(k){const l=S.training[k],c=trainCost(k,l);if(S.gold<c)return f
 let wipeArmed=0;
 function onAction(el){const a=el.dataset.a;
  if(a.startsWith('map')){mapAction(el);return;}// map.js
+ if(a.startsWith('anom')||a==='imprint'){anomAction(el);return;}// anomaly.js
  if(a==='test'){toggleTest();saveGame();return;}
  if(a==='train'){let n=0;while(n<(S.buyMax?1000:1)&&buyTrain(el.dataset.k))n++;if(n)play('buy');}// ×1 or Max (the switch on top)
  else if(a==='cast'){if(R.skHeld){R.skHeld=false;return;}castSkill();return;}// a hold showed the tip instead
@@ -62,7 +63,7 @@ function onAction(el){const a=el.dataset.a;
   else{const g=salvGroup(k),on=salvChipOn(k);for(const it of g)on?R.salv.delete(it.id):R.salv.add(it.id);}dirty();return;}
  else if(a==='salvDo'){if(!R.salv)return;const {list,gold,dust}=salvPicked();if(!list.length)return;const ids=new Set(list.map(it=>it.id));
   list.forEach(salvage);S.inv=S.inv.filter(it=>!ids.has(it.id));R.salv=null;showTabs();toast(`Salvaged ${list.length} item${list.length>1?'s':''} for ${fmt(gold)} g · ${fmt(dust)} ✦`);}
- else if(a==='wipe'){if(Date.now()-wipeArmed<3000){wipeGame();S=newState();R.hero.hp=stats().hp;resetStage();saveGame();cloudSave(true);toast('Save reset');}
+ else if(a==='wipe'){if(Date.now()-wipeArmed<3000){wipeGame();S=newState();R.anom=null;R.hero.hp=stats().hp;resetStage();saveGame();cloudSave(true);toast('Save reset');}
   else{wipeArmed=Date.now();toast('Tap Reset save again within 3s to confirm');return;}}
  else if(a==='closeSheet'){closeSheet();return;}
  else if(a==='help'){$('settings').classList.remove('show');showModal(HELP_HTML,'scard help');return;}

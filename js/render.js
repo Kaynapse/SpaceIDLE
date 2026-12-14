@@ -112,13 +112,14 @@ function draw(){const c=cx,h=R.hero,V=VIEW,now=performance.now(),ch=S.chapter;
  if(nx){const x=ax>0?0:bw-nx;c.drawImage(bg,x,0,nx,bh,x*s,0,nx*s,bh*s);}
  if(ny){const y=ay>0?0:bh-ny;c.drawImage(bg,0,y,bw,ny,0,y*s,bw*s,ny*s);}
  const dim=introDim();if(dim>0){c.fillStyle='#000';c.globalAlpha=dim;c.fillRect(0,0,cv.width,cv.height);c.globalAlpha=1;}
- worldView();
+ if(R.anom){c.fillStyle=ANOMALY.tint;c.globalAlpha=ANOMALY.tintA;c.fillRect(0,0,cv.width,cv.height);c.globalAlpha=1;}// an anomaly darkens the place it happens in
+ worldView();drawAnomGround(c,now);
  const E=R.enemies.filter(e=>!e.dead),all=[...E.map(e=>({e,ch})),...R.dying].sort((p,q)=>feetY(p.e)-feetY(q.e));
  for(const e of E)if(bossLike(e))drawAura(c,e,auraCol(e,ch),e.boss?introAura():1);
  c.fillStyle='#0006';for(const e of E){if(introLift(e)>0)continue;c.beginPath();c.ellipse(e.x,feetY(e)-e.r*.1,e.r,e.r*.4,0,0,7);c.fill();}
  c.beginPath();c.ellipse(h.x,h.y+HERO_R-1,11,4,0,0,7);c.fill();
  for(const q of all){const k=q.t===undefined?1:q.t/SPRITE_FX.fade;drawEnemy(q.e,q.ch,now,k>.67?1:k>.34?.66:.33);}
- drawHero(now);drawSkills();
+ drawHero(now);drawSkills();worldView();drawAnomAir(c);
  // Marks on enemies, in whole art pixels above the sprite: HP bar, stun stars, bleeding drips
  screenView();
  for(const e of E){const d=enemyArt(e,ch),sx=Math.round(e.x*V.k+V.ox),fy=Math.round(feetY(e)*V.k+V.oy),top=fy-d.anchor[1]*artS(e);

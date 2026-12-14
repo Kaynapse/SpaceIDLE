@@ -20,7 +20,7 @@ READ = r"""(()=>{
  const out={
   formulas:{enemyHp:enemyHp.toString(),enemyDmg:enemyDmg.toString(),goldFor:goldFor.toString(),xpFor:xpFor.toString(),
    itemGrowth:itemGrowth.toString(),salvageGold:salvageGold.toString(),xpNeed:xpNeed.toString(),mNeed:mNeed.toString(),trainCost:trainCost.toString()},
-  consts:{STAGES_PER_CHAPTER,STAGE_THREAT,BOSS_TIME_S,ENRAGE,DROP_CHANCE,CLEAVE_R,DARK_MATTER,
+  consts:{STAGES_PER_CHAPTER,STAGE_THREAT,BOSS_TIME_S,ENRAGE,DROP_CHANCE,CLEAVE_R,DARK_MATTER,ANOMALY,
    OFFLINE_CAP_S,OFFLINE_EFF,OFFLINE_MAX_TPS,HERO_HP_PER_LVL,SALVAGE_RAR,UPGRADE_MIN},
   stages:[...Array(10)].map((_,c)=>[c*10,c*10+9].map(i=>({i,hp:enemyHp(i),dmg:enemyDmg(i),gold:goldFor(i),xp:xpFor(i)}))),
   worlds:WORLDS.map((w,i)=>({n:w.long||w.name,label:w.name,from:i*CHAPTERS_PER_WORLD+1,places:w.places,scenes:!!w.scenes})),acts:ENEMY_PALETTE_ACTS,
@@ -157,6 +157,16 @@ def render(d):
     add(f'- Dark Matter: {D["boss"]} for the first kill of a boss, {D["world"]} for a World boss. Every {D["meter"]} repeat kills give 1. '
         f'A champion has a {num(D["champ"] * 100)}% chance to drop 1. Repeat kills and champions only count in the chapter you are pushing '
         f'or {D["back"]} before it. Nothing offline.\n')
+    A = c['ANOMALY']; W = A['twists']['well']; M = A['twists']['meteor']; I = A['imprints']
+    add('## Anomalies\n')
+    add(f'- A run costs 1 Dark Matter: {A["waves"]} waves of one stage\'s threat each, then a champion. Depth 1 fights at your best stage, each Depth one stage further. No gold, XP or items inside a run.')
+    add(f'- Stars: 1 for a clear, 2 within {A["stars"][0]}s, 3 within {A["stars"][1]}s. Lost on death or at {A["limit"]}s. '
+        f'2 or 3 stars at your own Depth: one Depth deeper, the Dark Matter back, and the twist\'s Imprint if you don\'t own it.')
+    add(f'- {W["n"]}: enemies within {W["r"]} px of the centre are pulled in at {W["pull"]} px/s. Imprint {I["drag"]["n"]}: Flying Slash carries enemies '
+        f'{I["drag"]["slash"]["px"]} px; the Hammer\'s crater pulls enemies within {I["drag"]["hammer"]["r"]} px at {I["drag"]["hammer"]["pull"]} px/s for {I["drag"]["hammer"]["dur"]}s.')
+    add(f'- {M["n"]}: every {M["every"]}s one lands near the hero after a {M["warn"]}s warning, radius {M["r"]} px: the hero takes {M["hero"]} enemy hits, '
+        f'enemies lose {num(M["foe"] * 100)}% of their HP (bosses, elites and champions {num(M["big"] * 100)}%). Imprint {I["impact"]["n"]}: a meteor for '
+        f'{num(I["impact"]["slash"]["mult"] * 100)}% where the slash ends; {I["impact"]["hammer"]["n"]} meteors for {num(I["impact"]["hammer"]["mult"] * 100)}% each around the Hammer\'s crater.\n')
     rows = [[stage_name(b['i'], per), num(b['hp'] * B['hp']), num(b['dmg'] * B['dmg']), num(b['gold'] * B['gold']), num(b['xp'] * B['xp'])]
             for _, b in d['stages']]
     add(table(['Boss', 'HP', 'Hit', 'Gold', 'XP'], rows))

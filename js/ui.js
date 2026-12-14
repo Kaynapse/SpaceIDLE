@@ -246,8 +246,10 @@ function talentRow(x){const r=S.talents[x.id]||0,open=talentOpen(x),can=canRank(
 // opened, R.dmgBy), the Auto switch (same setting as the arena tag), then its upgrade slots, open from weapon Mastery SKILL_SLOTS.
 function skillsHtml(){const K=skillOf(),lv=S.mastery[S.equip.weapon.kind].lvl,all=Object.values(R.dmgBy).reduce((a,d)=>a+d,0);
  const tile=(v,l)=>`<div class="stile plain"><span class="sv">${v}</span><span class="sl">${l}</span></div>`;
- const slots=SKILL_SLOTS.map(m=>lv>=m?`<div class="tcard skslot open"><span class="small">Empty</span></div>`
-  :`<div class="tcard skslot">${lockSvg(true)}<span class="small">Mastery ${m}</span></div>`).join('');
+ const own=Object.keys(S.anom.imp).length,slots=SKILL_SLOTS.map((m,k)=>{const id=S.anom.slots[k],I=id&&ANOMALY.imprints[id];
+  return lv>=m?I?`<button class="tcard feat skslot open on" data-a="imprint" data-k="${k}" aria-label="Imprint ${I.n}: tap to change"><span class="anico">${lineIcon(AN_ICON.imprint,20)}</span><div class="tinfo"><b>${I.n}</b><span class="small">${I[K.id].d}</span></div></button>`
+   :own?`<button class="tcard skslot open" data-a="imprint" data-k="${k}"><span class="small">Empty · tap to add an Imprint</span></button>`:`<div class="tcard skslot open"><span class="small">Empty</span></div>`
+  :`<div class="tcard skslot">${lockSvg(true)}<span class="small">Mastery ${m}</span></div>`;}).join('');
  return `<div class="scroll"><div class="tcard skcard"><div class="tname"><span class="skico">${SKILL_ICON[K.id]}</span><b>${K.n}</b></div>
   <span class="small">${K.d}</span><div class="sgrid c3">${tile(Math.round(K.mult*100)+'%','Damage')}${tile(K.cd+' s','Cooldown')}${tile(all>0?pc((R.dmgBy.skill||0)/all):'–','Of damage')}</div></div>
   <div class="slist skauto2"><button class="srow" data-a="autoSkill" role="switch" aria-checked="${!!S.autoSkill}"><span class="sn">Auto</span><span class="sw" aria-hidden="true"><i></i></span></button></div>
@@ -319,6 +321,7 @@ function forgeHtml(){if(!['forge','evolve','recal'].includes(R.fmode))R.fmode='f
 const hrow=(title,sub,btn,cls='')=>`<div class="hrow${cls}"><span class="hn"><b>${title}</b><small>${sub}</small></span>${btn}</div>`;
 const goBtn=(k,t,sub='')=>`<button class="btn hgo" data-a="openTab" data-k="${k}"${sub?` data-sub="${sub}"`:''}>${t} ›</button>`;
 function homeRows(){const rows=[],ups=upgrades().size,pp=pendingPicks(),tf=talentFree();
+ if(S.dm>=1&&!R.anom)rows.push(hrow('Anomaly detected',`${fmt(S.dm)} Dark Matter`,`<button class="btn hgo" data-a="anomScan">Scan ›</button>`,' an'));
  if(ups)rows.push(hrow('Gear upgrade ready',`${ups} better item${ups>1?'s':''} in your bag`,goBtn('gear','Gear'),' up'));
  const fx=worn(S.equip).filter(it=>(it.forge||0)<FORGE.max&&S.dust>=FORGE.cost[it.forge||0]).sort((a,b)=>FORGE.cost[a.forge||0]-FORGE.cost[b.forge||0])[0];
  if(fx){const f=fx.forge||0;rows.push(hrow(`Upgrade ${KIND_NAME[fx.kind].toLowerCase()}`,`+${f} → +${f+1} · ${SLOT[fx.slot].n}`,
@@ -382,13 +385,15 @@ function updateHud(){const st=stats(),h=R.hero;skillHud();const now=performance.
  // Boss stages: boss banner over the arena (name, purple HP bar, timer) and loot left instead of the stage bar. A champion gets the same banner
  // (gold edge) above the full stage bar.
  const bs=isBoss(),i=stageIdx(),ce=!bs&&R.champ?.e,cs=!!ce&&!R.clear,big=bs?R.enemies.find(e=>e.boss):ce;
- $('stagelbl').textContent=chapterLong(S.chapter);$('stnum').textContent=`${bs?'Boss':'Stage'} ${S.stage}/${STAGES_PER_CHAPTER}`;$('bossui').hidden=!(bs||cs)||!!R.intro;$('bossui').classList.toggle('champ',cs);$('stwrap').hidden=bs;
+ const A=R.anom;// an anomaly run shows its twist, Depth, wave and time in the stage header
+ $('stagelbl').textContent=A?`${ANOMALY.twists[A.tw].n} · Depth ${A.depth}`:chapterLong(S.chapter);$('stnum').textContent=A?`Wave ${A.wave}/${ANOMALY.waves}`:`${bs?'Boss':'Stage'} ${S.stage}/${STAGES_PER_CHAPTER}`;$('bossui').hidden=!(bs||cs)||!!R.intro;$('bossui').classList.toggle('champ',cs);$('stwrap').hidden=bs;
  if(bs||cs){const hp=big?Math.max(0,big.hp):0,left=fightLeft(),t=Math.ceil(left);
   $('bossname').textContent=cs?'Champion':SPRITES.bosses[bossSlug(S.chapter)].name;
   $('bossbar').style.width=(big?hp/big.max*100:R.bossSpawned?0:100)+'%';$('bosshp').textContent=big?`${fmt(hp)} / ${fmt(big.max)}`:'';
   const en=enrageOf(bs?R.bossEnr:R.champEnr);$('bosstime').textContent=en?`Rage ×${trim1(1+ENRAGE.step*en)}`:`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;$('bosstime').classList.toggle('urgent',left<urgentAt());}
  if(bs)$('sttxt').textContent=i>S.best?`First kill: ${worldBossAt(S.chapter)?DARK_MATTER.world:DARK_MATTER.boss} Dark Matter`:dmCounts()?`Dark Matter ${S.dmMeter} / ${DARK_MATTER.meter}`:'';
- else{const p=Math.min(1,R.threat/STAGE_THREAT+1e-9)*100;$('stbar').style.width=p+'%';$('sttxt').textContent=Math.floor(p)+'%';}
+ else{const p=Math.min(1,R.threat/STAGE_THREAT+1e-9)*100;$('stbar').style.width=p+'%';$('sttxt').textContent=A?anomClock(A.t):Math.floor(p)+'%';}
+ if($('anleave').hidden===!!A){$('anleave').hidden=!A;$('push').hidden=!!A;$('stagerow').classList.toggle('anom',!!A);}
  $('hpbar').style.width=R.hpShow*100+'%';$('hptrail').style.width=R.hpTrail*100+'%';$('hpwrap').classList.toggle('low',h.hp/st.hp<0.3);$('hptxt').textContent=`${fmt(Math.max(0,h.hp))} / ${fmt(st.hp)} HP`;
  if($('push').classList.contains('on')!==S.autoPush){const b=$('push'),t=S.autoPush?'Auto-push: on':'Auto-push: off (farming this stage)';// the stage panel's toggle: cyan on, dim off
   b.classList.toggle('on',S.autoPush);b.setAttribute('aria-pressed',String(S.autoPush));b.setAttribute('aria-label',t);b.title=t;}

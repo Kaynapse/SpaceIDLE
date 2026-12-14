@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.19';
+const GAME_NAME='Space IDLE', VERSION='0.5.20';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -20,6 +20,16 @@ const BLEED_TICK={every:1,px:9};
 // Dark Matter (the anomaly entry resource): first kill of a boss, of a World boss; repeat kills fill a meter (meter kills = 1), a champion's drop chance.
 // Repeat kills and champions only count in the chapter you are pushing or up to `back` chapters before it. Nothing comes in offline.
 const DARK_MATTER={boss:1,world:3,meter:5,champ:0.05,back:1,col:'#9a5bff'};
+// Anomalies (v0.5.20): a run costs 1 Dark Matter. waves of one stage's threat each, then a champion. stars: clear within stars[0] s for 2, stars[1] s
+// for 3; limit s = the run is lost. cards in a scan. Depth 1 fights at your best stage, each Depth one stage further.
+// twists: well (pull px/s on enemies within r of the arena's centre), meteor (every s one lands after warn s within spread px of the hero, radius r:
+// hero takes `hero` enemy hits, enemies lose `foe` of their HP, bosses, elites and champions `big`). imp = the Imprint its first 2-star clear gives.
+// imprints: what each adds to the Greatsword's skill (slash) and the Hammer's (hammer).
+const ANOMALY={waves:3,stars:[150,105],limit:240,cards:3,banner:1.6,tint:'#1a0b33',tintA:0.3,dark:'#05020c',shadow:'#0008',
+ twists:{well:{n:'Gravity Well',d:'Enemies are pulled together',imp:'drag',r:130,pull:45,col:'#9a5bff'},
+  meteor:{n:'Meteor Shower',d:'Meteors hit everyone',imp:'impact',every:4,warn:1.5,r:40,spread:60,hero:2,foe:0.2,big:0.05,streak:0.3,col:'#f0c46a',rock:'#ffe2b0'}},
+ imprints:{drag:{n:'Drag',slash:{d:'Flying Slash carries enemies along with it.',px:60},hammer:{d:'The crater pulls enemies in for 2 s.',r:90,dur:2,pull:60}},
+  impact:{n:'Impact',slash:{d:'A meteor falls where the slash ends: 200% damage.',mult:2,r:40,fall:0.35},hammer:{d:'Two aftershock meteors fall near the crater: 150% each.',mult:1.5,r:40,n:2,gap:0.4,off:45}}}};
 const LOOT_FX={max:8,fly:0.45,hold:0.5,flash:0.15,flashA:0.25,arc:18,orbR:3.5,stagger:0.12,offset:10,burstR:16,salvC:'#8a8f99',goldC:'#ffd257'};
 // Big-number suffixes, one per ×1000 (K = 10^3 … Vg = 10^63); past the last one numbers show as 1.23e66
 const NUM_SUFFIX=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qad','Qid','Sxd','Spd','Ocd','Nod','Vg'];
@@ -437,6 +447,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.20',["Anomalies are open: spend 1 Dark Matter on a short run with a twist","Pick an anomaly on the scan, then fight 3 waves and a champion","Two twists: Gravity Well pulls enemies together, Meteor Shower hits everyone","Clear it fast for 2 or 3 stars: you go one Depth deeper and get the Dark Matter back","Each twist gives an Imprint that changes your skill. It goes into the slots on Hero › Skills","A run pays no gold or items, and losing one costs only the Dark Matter"]],
  ['0.5.19',["New resource: Dark Matter. It will open anomalies in the next update","The first kill of a boss gives 1 Dark Matter, a World boss 3","Beating a boss again drops no items now: every 5 kills give 1 Dark Matter instead","Champions have a small chance to drop Dark Matter","The daily boss loot limit is gone","Bosses you already beat have paid out their Dark Matter"]],
  ['0.5.18.2',["Hold the skill button to see what your skill does; a quick tap still fires it"]],
  ['0.5.18.1',["Messages now pop up over the fight instead of over the buttons below it","Home fits more: up to 3 action rows on most phones","The ×1 / Max switch sits next to your HP bar","Training shows the next Breakthrough only when it's close"]],

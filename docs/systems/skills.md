@@ -11,7 +11,7 @@ One big skill per weapon. It fires on its own when Auto is on (default), or you 
 
 - The equipped weapon's skill: icon, name, what it does, damage %, cooldown, and its share of all damage since the game was opened.
 - Auto switch (same setting as the arena tag).
-- 3 upgrade slots, open at weapon Mastery 10 / 20 / 30 (`SKILL_SLOTS`); empty until Imprints (`anomalies.md`).
+- 3 upgrade slots, open at weapon Mastery 10 / 20 / 30 (`SKILL_SLOTS`). They hold Imprints from anomalies (`anomalies.md`): tap a slot to step through the ones you own.
 
 - Hold the button 0.4 s (`SKILL_HOLD`) for a tip: name, what it does, damage %. Letting go doesn't cast; a short tap does (v0.5.18.2).
 - Later: charging from hits instead of a timer; skills changing with Mastery and Talent picks.

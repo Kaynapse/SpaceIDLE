@@ -4,6 +4,9 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Anomaly run (v0.5.20) ships with 2 twists done well (Gravity Well, Meteor Shower); Solar Flare and Eclipse follow in their own patch.
+- A run cut off by closing the game stays lost (no refund), but the next start shows "run lost".
+- Run rules: no gold, XP or items inside a run; a loss gives nothing and Depth never drops; the first 2-star clear of a twist always gives its Imprint; no danger levels yet.
 - Anomalies ship in small patches: Dark Matter (v0.5.19), the run (v0.5.20), result screen and polish (v0.5.21), Imprint ranks II-III (v0.5.22), boss twists (v0.5.23).
 - The first anomaly run patch already pays out rank I Imprints, so a win is worth something from day one.
 - Dark Matter (v0.5.19): repeat boss kills drop no items; 5 repeat kills = 1. Champions 5%. Old saves are paid for bosses already beaten.

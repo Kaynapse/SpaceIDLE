@@ -38,4 +38,9 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 
 ## Anomalies
 
+- v0.5.20 numbers are first guesses: star times (2:30 / 1:45), meteor damage, pull speeds, +1 stage per Depth. Measure real run times with the bot.
+- Meteors can't be blocked (armour and Barrier still work): check that shield builds aren't worse off in Meteor Shower.
+- Imprints work in story fights too: a new power source the buckets don't count yet.
+- A strong build chains refunded runs until it stops 2-starring: check how far Depth runs ahead of the story.
+
 - Fair rules modelled in Machinations: about 26 runs per 24 h play, Depth tracks power. Refunds anywhere let Dark Matter pile up: refund only at current Depth. If champion drops are the only source, it's about 1 run per 2-3 h at a wall.

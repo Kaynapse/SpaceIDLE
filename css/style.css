@@ -642,3 +642,22 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .mapb.skauto{top:auto;right:auto;left:58px;bottom:10px;width:44px;height:44px;--fill:transparent;--edge-c:transparent}
 .skauto span{font:700 12px/1 var(--f-title);padding:3px 5px;border:1px solid currentColor;border-radius:3px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .skauto:not(.on){color:var(--dim)}
+/* anomalies (v0.5.20): Home row, scan cards, the run's header, the end sheet, Imprints in skill slots */
+.tw-well{--bc:var(--boss-hi)}.tw-meteor{--bc:var(--amber)}
+.anomc .anhint{margin:0 0 8px}.anlist{display:flex;flex-direction:column;gap:8px}
+.ancard{width:100%;text-align:left;gap:12px;min-height:64px;padding:10px 12px;--edge-c:var(--edge-dim);color:var(--ink)}
+.ancard.on{--edge-c:var(--bc);--ew:2px}
+.anico{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--bc,var(--gold))}
+.ancard .tinfo,.anwon .tinfo,.skslot .tinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ancard b,.anwon b{font:700 16px/1.15 var(--f-title)}
+.anrew{flex:none;min-width:52px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--gold)}.anrew small{font-size:12px;font-weight:600}.anrew.own{color:var(--dim)}
+.anenter{width:100%;margin-top:12px;min-height:52px}
+.anstars{display:flex;justify-content:center;gap:10px;margin:6px 0 2px}.anstars i{color:var(--m-lock)}.anstars i.on{color:var(--gold)}.anstars i.on svg{fill:currentColor}
+.antime{margin:0;text-align:center;font:700 22px var(--f-title)}
+.anwon{--edge-c:var(--gold);margin-top:10px}.anwon .tk{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.annote{margin:10px 0 12px;text-align:center}
+.hrow.an{border-color:color-mix(in srgb,var(--boss) 60%,transparent)}.hrow.an .hgo{--edge-c:var(--boss);color:var(--boss-hi)}
+.stage.anom h1{color:var(--boss-hi)}.stage.anom .bar.st>i{background:var(--boss)}
+#anleave[hidden],#push[hidden]{display:none}#anleave{opacity:1;color:var(--ink)}
+.skslots:has(.on){grid-template-columns:minmax(0,1fr)}
+.skslot.on{flex-direction:row;text-align:left;gap:10px;padding:10px 12px;color:var(--ink);--edge-c:var(--gold)}.skslot.on b{font:700 15px/1.15 var(--f-title)}
