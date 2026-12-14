@@ -4,6 +4,10 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Anomalies ship in small patches: Dark Matter (v0.5.19), the run (v0.5.20), result screen and polish (v0.5.21), Imprint ranks II-III (v0.5.22), boss twists (v0.5.23).
+- The first anomaly run patch already pays out rank I Imprints, so a win is worth something from day one.
+- Dark Matter (v0.5.19): repeat boss kills drop no items; 5 repeat kills = 1. Champions 5%. Old saves are paid for bosses already beaten.
+- Machinations credits are saved for the balance pass.
 - Toasts and Home rows (v0.5.18.1): plain toasts move over the arena (bottom while a menu window is open); the ×1 / Max switch goes beside the HP bar; Training shows "×2 at N" only within 2 levels of a Breakthrough. Hold tip moves to v0.5.18.2.
 - Skills page (v0.5.18): skill upgrade slots open at weapon Mastery 10 / 20 / 30 for every weapon, shown now (locked or empty) before Imprints exist; only the equipped weapon's skill is shown; the card shows the skill's share of damage; Auto switch on the page too. The hold tip moves to v0.5.18.1 (one risky thing per patch).
 - Repo `docs/` is the single source of truth for vision, roadmap, systems and balance notes.

@@ -378,7 +378,7 @@ function skillHud(){const K=skillOf(),b=$('skb');if(!K)return;if(b.dataset.k!==K
  const au=$('skauto'),on=!!S.autoSkill;if(au.classList.contains('on')!==on){au.classList.toggle('on',on);au.setAttribute('aria-pressed',String(on));}}
 // Home rows follow gold and Stardust, so updateHud refreshes them twice a second.
 function updateHud(){const st=stats(),h=R.hero;skillHud();const now=performance.now();if(!(R.homeT>now-500)){R.homeT=now;renderHome();$('codexdot').hidden=!codexNew();}placeTopToasts();$('update').hidden=!R.update||!!R.intro;if($('settings').classList.contains('show'))saveAgo();
- $('lvl').textContent='Lv '+S.level;$('xpbar').style.width=(S.xp/xpNeed(S.level)*100)+'%';$('gold').textContent=fmt(S.gold)+' g';$('dust').textContent=fmt(S.dust);
+ $('lvl').textContent='Lv '+S.level;$('xpbar').style.width=(S.xp/xpNeed(S.level)*100)+'%';$('gold').textContent=fmt(S.gold)+' g';$('dust').textContent=fmt(S.dust);$('dmpill').hidden=!S.dm;$('dm').textContent=fmt(S.dm);
  // Boss stages: boss banner over the arena (name, purple HP bar, timer) and loot left instead of the stage bar. A champion gets the same banner
  // (gold edge) above the full stage bar.
  const bs=isBoss(),i=stageIdx(),ce=!bs&&R.champ?.e,cs=!!ce&&!R.clear,big=bs?R.enemies.find(e=>e.boss):ce;
@@ -387,7 +387,7 @@ function updateHud(){const st=stats(),h=R.hero;skillHud();const now=performance.
   $('bossname').textContent=cs?'Champion':SPRITES.bosses[bossSlug(S.chapter)].name;
   $('bossbar').style.width=(big?hp/big.max*100:R.bossSpawned?0:100)+'%';$('bosshp').textContent=big?`${fmt(hp)} / ${fmt(big.max)}`:'';
   const en=enrageOf(bs?R.bossEnr:R.champEnr);$('bosstime').textContent=en?`Rage ×${trim1(1+ENRAGE.step*en)}`:`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;$('bosstime').classList.toggle('urgent',left<urgentAt());}
- if(bs)$('sttxt').textContent=i>S.best?'First kill: full loot':`Full loot left: ${Math.max(0,BOSS_DAILY-bossUsed(i))}`;
+ if(bs)$('sttxt').textContent=i>S.best?`First kill: ${worldBossAt(S.chapter)?DARK_MATTER.world:DARK_MATTER.boss} Dark Matter`:dmCounts()?`Dark Matter ${S.dmMeter} / ${DARK_MATTER.meter}`:'';
  else{const p=Math.min(1,R.threat/STAGE_THREAT+1e-9)*100;$('stbar').style.width=p+'%';$('sttxt').textContent=Math.floor(p)+'%';}
  $('hpbar').style.width=R.hpShow*100+'%';$('hptrail').style.width=R.hpTrail*100+'%';$('hpwrap').classList.toggle('low',h.hp/st.hp<0.3);$('hptxt').textContent=`${fmt(Math.max(0,h.hp))} / ${fmt(st.hp)} HP`;
  if($('push').classList.contains('on')!==S.autoPush){const b=$('push'),t=S.autoPush?'Auto-push: on':'Auto-push: off (farming this stage)';// the stage panel's toggle: cyan on, dim off

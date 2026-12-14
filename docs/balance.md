@@ -27,7 +27,8 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 - Forge Upgrade +4%/step ≈ only 3 stages of iL growth: payoff is weak.
 - Stardust is flat. Scaling income and costs per world needs per-item spent-Stardust in the save (stops the refund exploit).
 - Collection fills too fast and its bonus comes too early.
-- Boss repeat loot: remove the daily limit (`BOSS_DAILY`); Dark Matter replaces it.
+- Dark Matter from champions (5%) can be farmed by replaying stage 5 of the previous chapter: far more than the model's 4 champion kills per 30 min. Tune the rate or add a limit.
+- Old saves got Dark Matter for bosses already beaten (v0.5.19): long saves start with a pile.
 
 ## Power buckets
 

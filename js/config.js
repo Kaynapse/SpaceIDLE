@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.18.2';
+const GAME_NAME='Space IDLE', VERSION='0.5.19';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -17,6 +17,9 @@ const BLEED_TICK={every:1,px:9};
 // Loot orbs (visual only). A drop's orb flies from the kill spot to the hero in fly s (eased, arcing arc units up); a kept Rare/Epic orb first
 // glows at the kill spot for hold s. Epic also flashes the arena (flash s, flashA opacity). At most max in flight;
 // extras skip to the burst. A boss's second drop starts stagger s later, offset units to the side. Salvaged drops fly as a salvC orb and end as gold text.
+// Dark Matter (the anomaly entry resource): first kill of a boss, of a World boss; repeat kills fill a meter (meter kills = 1), a champion's drop chance.
+// Repeat kills and champions only count in the chapter you are pushing or up to `back` chapters before it. Nothing comes in offline.
+const DARK_MATTER={boss:1,world:3,meter:5,champ:0.05,back:1,col:'#9a5bff'};
 const LOOT_FX={max:8,fly:0.45,hold:0.5,flash:0.15,flashA:0.25,arc:18,orbR:3.5,stagger:0.12,offset:10,burstR:16,salvC:'#8a8f99',goldC:'#ffd257'};
 // Big-number suffixes, one per ×1000 (K = 10^3 … Vg = 10^63); past the last one numbers show as 1.23e66
 const NUM_SUFFIX=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qad','Qid','Sxd','Spd','Ocd','Nod','Vg'];
@@ -45,7 +48,7 @@ const OFFLINE_CAP_S=24*3600, OFFLINE_EFF=0.65, OFFLINE_MAX_TPS=0.15;// TPS: thre
 const BOSS_TIME_S=60;// after this many seconds of game time the boss enrages (ENRAGE)
 // Enrage: a boss or champion that outlasts its timer fights on with ×(1 + step × n) damage, n = 1 at once, +1 every `every` seconds
 const ENRAGE={every:5,step:0.5};
-const DROP_CHANCE=0.03, CLEAVE_R=50, BOSS_DAILY=5, MILESTONES=[5,15,30];
+const DROP_CHANCE=0.03, CLEAVE_R=50, MILESTONES=[5,15,30];
 // Two-handed weapons have no Shield tree, so their path gets twice the milestones (6 picks, like weapon + shield).
 const msFor=p=>p==='greatsword'?[5,10,15,20,25,30]:MILESTONES;
 // c = rarity colour (tile edge and tint, icon, loot orb, reward edge); t = lighter readable version for item names
@@ -434,6 +437,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.19',["New resource: Dark Matter. It will open anomalies in the next update","The first kill of a boss gives 1 Dark Matter, a World boss 3","Beating a boss again drops no items now: every 5 kills give 1 Dark Matter instead","Champions have a small chance to drop Dark Matter","The daily boss loot limit is gone","Bosses you already beat have paid out their Dark Matter"]],
  ['0.5.18.2',["Hold the skill button to see what your skill does; a quick tap still fires it"]],
  ['0.5.18.1',["Messages now pop up over the fight instead of over the buttons below it","Home fits more: up to 3 action rows on most phones","The ×1 / Max switch sits next to your HP bar","Training shows the next Breakthrough only when it's close"]],
  ['0.5.18',["Hero › Skills: see what your skill does, its damage and cooldown, and how much of your damage it deals","Turn Auto on or off right on the Skills page","Three upgrade slots for your skill, opening at weapon Mastery 10, 20 and 30"]],

@@ -8,7 +8,7 @@ The hero fights on his own. Numbers live in `js/config.js`; `docs/DATA.md` lists
 - **Elites:** ×6 HP, threat and rewards (×10 from chapter 8). Count as bosses for Hunter picks.
 - **Champion:** 12 grunts of HP, 20 s timer, guaranteed drop. Failing resets stage 5.
 - **Boss:** 38× HP, packs of adds. After 60 s it enrages: +50% damage every 5 s (no fail).
-- **Boss loot:** first kill full loot; then 5 full-loot repeats per boss per day (`BOSS_DAILY`). Decided to change: see `anomalies.md`.
+- **Boss loot:** first kill full loot and Dark Matter. Repeat kills drop no items; they fill the Dark Matter meter (see `anomalies.md`).
 - **Auto-push** moves on after a clear; dying sends you back a stage into farming.
 - **Offline:** computed from timestamps, cap 24 h, 65% efficiency, at most 0.15 threat/s.
 - **Game feel** (hit-stop, shake, particles, damage numbers) never changes a fight's outcome.

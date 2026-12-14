@@ -4,6 +4,14 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.19 (2026-12-14)
+
+- **Build:** Dark Matter (DARK_MATTER), the entry resource for anomalies: 1 for the first kill of a boss, 3 for a World boss. Repeat boss kills fill a meter and every 5 give 1. A champion has a 5% chance to drop 1. Repeat kills and champions only count in the chapter you are pushing or the one before it. Nothing comes in offline. Nothing spends it yet.
+- **Build:** A Dark Matter counter sits beside Stardust once you own some. The boss stage line reads "First kill: 1 Dark Matter", then "Dark Matter 3 / 5".
+- **Build:** The XP bar sits under the level in the top bar, so it keeps its width when gold, Stardust and Dark Matter all show.
+- **Design:** Repeat boss kills drop no items, and the daily boss loot limit (BOSS_DAILY, 5 full-loot repeats a day) is gone.
+- **Code:** Save v25: bosses already beaten pay their first-kill Dark Matter; the daily counter (bossDay) is removed.
+
 ## v0.5.18.2 (2026-12-14)
 
 - **Build:** Hold the skill button 0.4 s (SKILL_HOLD) for a tip above it: name, what it does and damage %. Letting go or sliding off hides it without casting; a short tap still casts. No long-press menu or text selection on the button.

@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 GAME = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 KEY = 'idleRpg_v0'
 now = lambda: int(time.time() * 1000)  # for a save's lastSave: one from over a minute ago opens the offline summary, which covers the buttons
-SAVE_V = 24  # current save format: migration tests expect old saves to end up here
+SAVE_V = 25  # current save format: migration tests expect old saves to end up here
 results = []
 _out = contextvars.ContextVar('out', default=None)  # each running test collects its own lines, printed in order
 
@@ -247,8 +247,8 @@ async def test_boss_banner(browser):
     urgent = await page.evaluate("R.bossT=8;updateHud();document.getElementById('bosstime').classList.contains('urgent')")
     B = (await tok(page, 'boss'))['boss']
     ok = (shown and name == 'Olympus Wyrm' and re.fullmatch(r'\d:\d\d', t) and ' / ' in hp
-          and label == 'MARS 2 · VALLES MARINERIS Boss 10/10' and 'loot' in loot and B in purple and urgent)
-    check('boss banner: name, purple HP bar and timer (red under 10s) on a boss stage; loot left, no stage bar',
+          and label == 'MARS 2 · VALLES MARINERIS Boss 10/10' and 'Dark Matter' in loot and B in purple and urgent)
+    check('boss banner: name, purple HP bar and timer (red under 10s) on a boss stage; Dark Matter line, no stage bar',
           ok and not errors, errors or dict(shown=shown, name=name, t=t, hp=hp, label=label, loot=loot, purple=purple, urgent=urgent))
     await page.evaluate('setIdx(0)')
     await page.wait_for_timeout(300)
@@ -4342,7 +4342,39 @@ async def test_talents_look(browser):
     await page.context.close()
 
 
-TESTS = (test_boot_and_fight, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
+async def test_dark_matter(browser):
+    page, errors = await open_game(browser)
+    r = await page.evaluate("""()=>{update=()=>{};S.autoPush=false;const o={},rnd=Math.random;let drops=0;dropItem=()=>{drops++;};
+      const boss=i=>{setIdx(i);spawnEnemy(true);kill(R.enemies.at(-1),{});},champ=i=>{setIdx(i);R.champ={t:0,e:null};spawnChampion();kill(R.enemies.find(e=>e.champ&&!e.dead),{});};
+      const line=i=>{setIdx(i);updateHud();return document.getElementById('sttxt').textContent;};
+      S.dm=0;S.dmMeter=0;S.best=8;o.lineFirst=line(9);boss(9);o.first=S.dm;o.firstDrops=drops>0;
+      S.best=48;o.lineWorld=line(49);boss(49);o.world=S.dm-o.first;
+      S.best=49;drops=0;S.dm=0;o.lineRepeat=line(49);o.meter=[];for(let k=0;k<5;k++){boss(49);o.meter.push([S.dmMeter,S.dm]);}o.repeatDrops=drops;
+      o.lineOld=line(9);for(let k=0;k<5;k++)boss(9);o.old=[S.dmMeter,S.dm];
+      S.dm=0;Math.random=()=>0;champ(44);o.champHit=S.dm;champ(4);o.champOld=S.dm;Math.random=()=>0.99;champ(44);o.champMiss=S.dm;Math.random=rnd;
+      S.dm=2;S.lastSave=Date.now();applyOffline(5*3600);o.offline=S.dm;
+      const pill=document.getElementById('dmpill');updateHud();o.pill=[pill.hidden,document.getElementById('dm').textContent];S.dm=0;updateHud();o.pill0=pill.hidden;
+      o.cfg=[DARK_MATTER.boss,DARK_MATTER.world,DARK_MATTER.meter,DARK_MATTER.champ,DARK_MATTER.back];return o;}""")
+    want = dict(lineFirst='First kill: 1 Dark Matter', first=1, firstDrops=True, lineWorld='First kill: 3 Dark Matter', world=3, lineRepeat='Dark Matter 0 / 5',
+                meter=[[1, 0], [2, 0], [3, 0], [4, 0], [0, 1]], repeatDrops=0, lineOld='', old=[0, 1], champHit=1, champOld=1, champMiss=1, offline=2,
+                pill=[False, '2'], pill0=True, cfg=[1, 3, 5, 0.05, 1])
+    check('Dark Matter: 1 for a first boss kill, 3 for a World boss; repeat kills drop no items and 5 of them give 1; champions have a 5% chance; old chapters and offline time give none; the counter shows only when you own some',
+          r == want and not errors, errors or {k: (r.get(k), want[k]) for k in want if r.get(k) != want[k]})
+    await page.context.close()
+    old = {'v': 24, 'build': '0.5.18.2', 'gold': 100, 'dust': 5, 'level': 30, 'xp': 0, 'chapter': 1, 'stage': 1, 'best': 49, 'autoPush': True, 'autoSkill': True,
+           'training': {'str': 4, 'vit': 2}, 'talents': {}, 'respecs': 0, 'codex': {}, 'buyMax': False, 'bossDay': {'d': '2026-12-1', 'c': {'9': 3}}, 'lastSave': now(), 'inv': []}
+    page, errors = await open_game(browser, seed(old))
+    m = await page.evaluate("({v:S.v,dm:S.dm,meter:S.dmMeter,day:'bossDay' in S,gold:S.gold,best:S.best})")
+    check('v24 -> v25: bosses already beaten pay their Dark Matter (5 chapters, one World boss = 7), the daily boss limit is gone, nothing else changes',
+          m == {'v': SAVE_V, 'dm': 7, 'meter': 0, 'day': False, 'gold': 100, 'best': 49} and not errors, (m, errors))
+    await page.context.close()
+    page, errors = await open_game(browser, seed({**old, 'best': 5}))
+    m = await page.evaluate("S.dm")
+    check('v24 -> v25: a save that has beaten no boss starts with no Dark Matter', m == 0 and not errors, (m, errors))
+    await page.context.close()
+
+
+TESTS = (test_boot_and_fight, test_dark_matter, test_old_save_migrates, test_offline, test_offline_cap, test_boss_timer, test_boss_banner,
          test_hud, test_sheet, test_enemy_roles, test_threat, test_director, test_events, test_boss_spawns, test_offline_same, test_boss_balance, test_layout, test_settings,
          test_v5_migrates_to_v6, test_v6_migrates_to_v7, test_training_marker, test_item_lock, test_gear_grid, test_slot_panel, test_compare, test_no_select, test_gear_sizes, test_auto_salvage_rules, test_save_v17_and_run_stats, test_autopush_toggle, test_salvage_selection,
          test_salvage_mode, test_stats_tiles, test_training_cards, test_equip_hp, test_new_ring, test_whats_new, test_v7_migrates_to_v8,

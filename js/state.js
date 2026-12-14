@@ -13,11 +13,11 @@ function makeItem(kind,ilvl,rar){const sl=SLOT[slotOf(kind)];
 function rollKind(){let r=Math.random()*SLOTS.reduce((a,s)=>a+s.drop,0);const sl=SLOTS.find(s=>(r-=s.drop)<0)||SLOTS[SLOTS.length-1];return sl.kinds[Math.random()*sl.kinds.length|0];}
 const plain=it=>(it.lines=[],it);// the starter greatsword is plain Common, without the two-hander's extra line
 const emptySlots=()=>Object.fromEntries(SLOTS.map(s=>[s.id,null]));
-const SAVE_V=24;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
+const SAVE_V=25;// the save format; older saves are backed up (save.js) and migrated in withDefaults()
 function newState(){return{v:SAVE_V,build:VERSION,sound:true,volume:VOLUME_DEFAULT,fx:true,seenNotes:PATCH_NOTES[0][0],gold:0,dust:0,level:1,xp:0,chapter:1,stage:1,best:-1,autoPush:true,autoSkill:true,training:{str:0,vit:0},buyMax:false,talents:{},respecs:0,codex:{},autoSalvR:[false,false,false,false],autoSalvL:0,bagSort:'best',bagSlot:'all',bagRar:[true,true,true,true],bagRows:0,test:false,
  runStats:{playT:0,bossT:{},deaths:{}},
  mastery:{greatsword:{lvl:0,xp:0},shield:{lvl:0,xp:0},blunt:{lvl:0,xp:0}},picks:{greatsword:{},shield:{},blunt:{}},
- bossDay:{d:'',c:{}},equip:{...emptySlots(),weapon:plain(makeItem('greatsword',0,0)),offhand:makeItem('shield',0,0)},inv:[makeItem('blunt',0,0)],lastSave:Date.now()};}
+ dm:0,dmMeter:0,equip:{...emptySlots(),weapon:plain(makeItem('greatsword',0,0)),offhand:makeItem('shield',0,0)},inv:[makeItem('blunt',0,0)],lastSave:Date.now()};}
 // The gear of a new game with average rolls: what "without gear" (Gear › Stats) and powerBuckets() compare against.
 const starterEquip=(k='greatsword')=>({...emptySlots(),weapon:{kind:k,slot:'weapon',ilvl:0,rar:0,main:10,sub:WEP[k].aps,lines:[]},offhand:{kind:'shield',slot:'offhand',ilvl:0,rar:0,main:30,sub:0.10,lines:[]}});
 // Saves before v18 kept line values ({key: value} in it.aff): old migrations roll them this way (gold, XP and drop lines are swapped out in v18)
@@ -79,15 +79,16 @@ function withDefaults(x){const d=newState();for(const k in d)if(x[k]===undefined
  if(x.v<22){x.codex={};for(const it of[...Object.values(x.equip||{}),...(x.inv||[])])if(it&&KIND_NAME[it.kind])codexAdd(it,x);x.v=22;}// v0.5.11 Collection: what you own fills it, ready to claim
  if(x.v<23){x.buyMax=false;x.v=23;}// v0.5.11.3 Training's ×1 / Max switch starts on ×1
  if(x.v<24){x.autoSkill=true;x.v=24;}// v0.5.17 skills: Auto starts on
+ if(x.v<25){// v0.5.19 Dark Matter: the daily boss loot limit is gone; bosses already beaten pay what their first kill pays now
+  const ch=Math.floor(((x.best??-1)+1)/STAGES_PER_CHAPTER);x.dm=ch*DARK_MATTER.boss+Math.floor(ch/CHAPTERS_PER_WORLD)*(DARK_MATTER.world-DARK_MATTER.boss);x.dmMeter=0;delete x.bossDay;x.v=25;}
  for(const k in d.training)if(x.training[k]===undefined)x.training[k]=0;
  return x;}
 S=S?withDefaults(S):newState();
 function adoptState(x){S=withDefaults(x);R.hero.hp=stats().hp;resetStage();applyOffline((Date.now()-S.lastSave)/1000);dirty();pickResetToast();}
 function pickResetToast(){if(!pickReset)return;pickReset=false;toast('Mastery changed: choose your picks again at the highlighted milestones.');}
 
-// Boss loot limit: first kill always full loot; then BOSS_DAILY boosted repeats per boss per day (resets at local midnight).
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
-function bossUsed(i){if(S.bossDay.d!==today())S.bossDay={d:today(),c:{}};return S.bossDay.c[i]||0;}
+// Dark Matter: repeat boss kills and champions only pay in the chapter being pushed (the one after your best stage) or DARK_MATTER.back before it
+const dmCounts=(ch=S.chapter)=>ch>=Math.floor((S.best+1)/STAGES_PER_CHAPTER)+1-DARK_MATTER.back;
 const stageIdx=()=>(S.chapter-1)*STAGES_PER_CHAPTER+(S.stage-1);
 const isBoss=()=>S.stage===STAGES_PER_CHAPTER;
 const picked=(p,id)=>Object.values(S.picks[p]).includes(id);

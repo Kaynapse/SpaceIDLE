@@ -96,7 +96,8 @@ Weight among unlocked events. Wait = seconds before they arrive (0: at once, no 
 
 - Relative to the base enemy of the boss stage: HP ×38, hit ×1 every 2s, gold ×15, XP ×10. Speed 28, at most 3 other enemies at once.
 - Timer: 60s. Then it enrages: damage ×(1 + 0.5 × n), n = 1 at once and +1 every 5s.
-- Loot: the first kill always gives full loot. After that, 5 full-loot kills per boss per day (resets at local midnight). Full loot = one item, a 50% chance of a second, rarity rolled twice (best kept). After the daily limit: 6% drop chance per kill.
+- Loot: the first kill gives full loot (one item, a 50% chance of a second, rarity rolled twice, best kept). Repeat kills drop no items.
+- Dark Matter: 1 for the first kill of a boss, 3 for a World boss. Every 5 repeat kills give 1. A champion has a 5% chance to drop 1. Repeat kills and champions only count in the chapter you are pushing or 1 before it. Nothing offline.
 
 | Boss | HP | Hit | Gold | XP |
 |---|---|---|---|---|

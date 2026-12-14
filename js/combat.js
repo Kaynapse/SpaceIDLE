@@ -187,13 +187,14 @@ function killPerks(st){const P=PICK;
  if(act('greatsword','lifeKill'))R.hero.hp=Math.min(st.hp,R.hero.hp+st.hp*P.lifeKill.heal);
  if(act('greatsword','momentum')){R.mom=Math.min(P.momentum.max,R.mom+1);R.momT=P.momentum.dur;}
  if(act('greatsword','frenzy'))R.frenzy=Math.min(Math.round(P.frenzy.max/P.frenzy.dmg),R.frenzy+1);}
+function gainDm(e,n){S.dm+=n;fxText(e.x,e.y-e.r-22,`+${n} Dark Matter`,DARK_MATTER.col,true);}
 // Rewards: bosses and champions by their tables; elites pay ×eliteMult in gold, XP and drop chance, and roll rarity twice (dropItem luck)
 function kill(e,o){e.dead=true;R.dying.push({e,ch:S.chapter,t:SPRITE_FX.fade});feelKill(e);play(e.boss?'bossDown':'kill');const i=stageIdx(),st=stats(),ro=roleOf(e),m=e.elite?eliteMult(i):1,live=1+talent('live');
  S.gold+=goldFor(i)*(e.boss?BOSS.gold:e.champ?CHAMPION.gold:ro.loot*m)*(1+talent('gold'))*live;addXp(xpFor(i)*(e.boss?BOSS.xp:e.champ?CHAMPION.xp:ro.loot*m)*live);
- if(e.boss){const first=i>S.best,used=bossUsed(i);
-  if(first||used<BOSS_DAILY){if(!first)S.bossDay.c[i]=used+1;dropItem(i,true,e.x,e.y);if(Math.random()<0.5)dropItem(i,true,e.x,e.y,1);}
-  else if(Math.random()<DROP_CHANCE*2)dropItem(i,false,e.x,e.y);}// after the daily limit: 2x normal drop chance
- else if(e.champ)dropItem(i,true,e.x,e.y);// exactly one item, rarity rolled twice
+ if(e.boss){// first kill: full loot and Dark Matter; repeat kills drop no items and fill the Dark Matter meter
+  if(i>S.best){dropItem(i,true,e.x,e.y);if(Math.random()<0.5)dropItem(i,true,e.x,e.y,1);gainDm(e,worldBossAt(S.chapter)?DARK_MATTER.world:DARK_MATTER.boss);}
+  else if(dmCounts()&&++S.dmMeter>=DARK_MATTER.meter){S.dmMeter=0;gainDm(e,1);}}
+ else if(e.champ){dropItem(i,true,e.x,e.y);if(dmCounts()&&Math.random()<DARK_MATTER.champ)gainDm(e,1);}// exactly one item, rarity rolled twice
  else if(Math.random()<DROP_CHANCE*ro.drop*m)dropItem(i,!!e.elite,e.x,e.y);
  if(e.elite){R.tally.elites++;if(R.live)flashMeter();}
  killPerks(st);
