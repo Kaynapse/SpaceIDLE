@@ -1,0 +1,40 @@
+# Balance: known issues for the big pass
+
+Rule: no tuning until the big balance pass. Collect findings here. Tools and how often to run them: see CLAUDE.md › Checks. Baseline: `tools/baselines/latest.json`.
+
+## Pacing and walls
+
+- Enemy HP grows ×1.11 per stage and ×1.4 per chapter; items grow ×1.08 per iL. Walls sit on champions and bosses (DPS checks).
+- Bot (10 days, 3 h active a day) at v0.5.11: Greatsword wall Saturn 2 around day 6, Hammer Saturn 4 by day 10. Faster than planned.
+- v0.5.17 skills are a big buff: Mars 5 bot went from 0.3 to 2.3 stages per 5 min. Halving them is an open question.
+- Home arena (v0.5.15) is about 10% slower early (shorter field).
+- Active play is not worth more than idle at a wall. Need time bands per world boss as a tuning anchor.
+- Bots report one run: use 10+ seeds, median and slowest 10%, and three personas (engaged 3 h, light 1 h, idle 20 min).
+
+## Weapons
+
+- Weapon gap 15 stages (target 5) at v0.5.6. Hammer's toughness doesn't help at DPS walls.
+- Gear ceiling (perfect vs typical Rare): Greatsword 3.2×, Hammer 3.7×; target about 3×. Trim Hammer.
+
+## Enrage and sustain
+
+- Greatsword with heal picks feels immortal at ×10 Enrage: hero defence is 4-5× par at every boss, regen 2%/s base, Bloodthirst counts a boss hit as a kill every 1.5 s.
+- Proposal: compound Enrage (×1.5 per step), check defence par, base regen, Bloodthirst boss rate.
+
+## Economy
+
+- Gold and Stardust pile up with no sinks (gold 7e12 by day 8; 11-16K Stardust unspent at the wall).
+- Forge Upgrade +4%/step ≈ only 3 stages of iL growth: payoff is weak.
+- Stardust is flat. Scaling income and costs per world needs per-item spent-Stardust in the save (stops the refund exploit).
+- Collection fills too fast and its bonus comes too early.
+- Boss repeat loot: remove the daily limit (`BOSS_DAILY`); Dark Matter replaces it.
+
+## Power buckets
+
+- Gear lines give about 3% of power growth (plan 8%), Mastery 3-5% (plan 10%).
+- Run stats show Mastery 0% for Greatsword: buckets count stat picks only. Show combat picks instead.
+- Hero upgrades and any Rebirth must be stage-scaling multipliers, not flat steps.
+
+## Anomalies
+
+- Fair rules modelled in Machinations: about 26 runs per 24 h play, Depth tracks power. Refunds anywhere let Dark Matter pile up: refund only at current Depth. If champion drops are the only source, it's about 1 run per 2-3 h at a wall.

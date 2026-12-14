@@ -4,12 +4,36 @@ Rules for working on this repo. Read README.md for the file layout.
 
 ## The game
 
-**Space IDLE** (written exactly like that) is a tap-free idle RPG. The hero fights on his own in a box arena; the player never taps to attack. Design goals, in priority order:
-1. Every build is viable: no single "correct" weapon, mutation or stat path.
-2. Progression differs per player (mastery grows from how you fight, mutation picks, gear rolls).
-3. Active play and offline play are both worth it.
+**Space IDLE** (written exactly like that) is an idle RPG set in space. The hero fights on his own; the only input in a fight is one big skill per weapon, which also fires on its own (Auto). Warrior-only prototype for now.
 
-Current state: Warrior-only prototype. Classes, dungeons and prestige come later (see the roadmap, kept outside this repo).
+## Docs: read these first
+
+The repo is the single source of truth. Read what touches your task before planning:
+
+- `docs/vision.md`: pitch, pillars, what is parked or dropped.
+- `docs/decisions.md`: Martin's decisions, dated, newest first. Add new ones on top in the same commit.
+- `docs/roadmap.md`: what is live and what comes next, in order.
+- `docs/systems/`: one short file per system (combat, gear, forge, training, talents, mastery, collection, skills, anomalies, ui-layout).
+- `docs/balance.md`: known balance issues, saved for the big balance pass.
+- `docs/DATA.md`: every tuning number, generated from config.js.
+
+Keep docs short, plain and current: when a patch changes a system, update its file, the roadmap and (if Martin decided something) decisions.md in the same commit. No history dumps; CHANGELOG.md holds history.
+
+## Design rules
+
+- Every build is viable: no single correct weapon, pick or stat path.
+- Upgrades add new attacks, effects and mechanics, not stacks of flat % stats.
+- No dailies, login rewards or piles of small handouts. Few rewards, each one meaningful.
+- Calm UI: show only what the player can act on now; little explaining text; cost buttons = name centred, cost below.
+- Phone first. Mechanics drawn from space and astronomy, not copied from other games.
+- No balance changes until the big balance pass; collect findings in `docs/balance.md`.
+
+## How we work
+
+- **Plan first, wait for OK.** Send Martin a short plan (max 15 lines, exact numbers) and wait for his OK before building. Go over open questions with him before deciding.
+- **Show visuals before pushing.** For any visible change, check screenshots for flaws (clipped icons, overlaps) and show them to Martin. Push only after his OK.
+- **Small patches, one risky thing each.**
+- Martin is still learning the tools: explain simply.
 
 ## Tech rules
 
@@ -33,11 +57,12 @@ Current state: Warrior-only prototype. Classes, dungeons and prestige come later
 - Update `VERSION` in `js/config.js` (Settings and the service worker read it; without a bump, players are never offered the update) and the version in README.md ("Current build") in the same commit.
 - Add the patch to the top of `CHANGELOG.md` in the same commit, in its format. Only changes in this patch; never planned work.
 - Add the patch to the top of `PATCH_NOTES` in `js/config.js` in the same commit (the in-game What's new): version, then 1-6 short lines in plain player words, one change per line. Leave out code-only changes; a patch with nothing for players adds no entry. The tests check that the top entry is not newer than the version in the settings modal.
-- Push commits and tags: `git push && git push --tags`.
+- Push commits and tags: `git push && git push --tags`. Cloud sessions can't push tags: give Martin the lines to run on Windows PowerShell (no `&&`): `git fetch origin`, `git tag vX.Y.Z <sha>`, `git push origin vX.Y.Z`.
+- A docs-only commit needs no version, tag, CHANGELOG or PATCH_NOTES entry. Message: `docs: short summary`.
 
 ## Git
 
-- Work on main. Before starting a patch: `git pull`.
+- Work on main, but push only after Martin's OK. Before starting a patch: `git pull`.
 - One commit per patch, message `vX.Y.Z: <patch name>`, then `git tag vX.Y.Z`, then `git push && git push --tags`.
 - Never force-push main and never rewrite history that's already pushed.
 - Don't commit secrets or local files (.env, credentials, .claude/settings.local.json).
@@ -60,6 +85,6 @@ Current state: Warrior-only prototype. Classes, dungeons and prestige come later
 - Report: at most 15 lines (what changed, test count, numbers against the baseline).
 - Milestone check (only when the spec asks for it): full sweep, `build_compare.py 3 9`, `perf_check.py`, `--calibrate` if progression changed, full screenshot set. Then save the results to `tools/baselines/latest.json`.
 
-## What stays outside this repo
+## Outside the repo
 
-The roadmap, design doc and player research live in Claude Docs (links in README.md). Publishing the build to the play-test link is done from Claude chat. Don't create copies of those docs here unless asked. Patch specs come from Martin; if one is unclear or conflicts with these rules, ask before building.
+Old Claude Docs (roadmap, design doc, research) are history; `docs/` replaces them. Mockups, screenshots and long design drafts can stay outside; link them from the system file. Patch specs come from Martin; if one is unclear or conflicts with these rules, ask before building.

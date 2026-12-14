@@ -2,7 +2,7 @@
 
 **Play: https://kaynapse.github.io/SpaceIDLE/**
 
-A tap-free idle RPG: your hero fights on his own in a box arena, grows from how he fights (mastery and mutations), and keeps progressing while you're away.
+An idle RPG set in space: your hero fights on his own, grows from the build you choose (gear, Talents, Mastery, skills), and keeps progressing while you're away.
 
 Current build: **v0.5.17.3** (Warrior-only prototype).
 
@@ -62,16 +62,8 @@ The scripts are plain (non-module) JavaScript loaded in the order listed in `ind
 
 ## Versions
 
-- Fixes, tuning and small additions bump the last digit (v0.3 → v0.3.1).
-- A new major system bumps the middle digit (v0.3.x → v0.4).
-- A digit never rolls over on its own: after .9 the last number keeps counting without an extra dot (v0.4.9.9 → v0.4.91 → v0.4.92 …) until Martin decides on the next increment (e.g. v0.5.0). No new dot levels.
-- One commit per patch; each release is tagged (`v0.3.9.1`).
+Features bump the third number (v0.5.17), small fixes a fourth (v0.5.17.1), milestones the second (v0.6.0). Numbers count past 9. Full rules in `CLAUDE.md`.
 
 ## Docs
 
-The changelog is `CHANGELOG.md` and the Game Data Reference is [`docs/DATA.md`](docs/DATA.md) (generated), both in this repo. Design, roadmap and research live in Claude Docs:
-
-- Roadmap: https://claude.ai/artifact/D7rHYpZzCKn7DKwNpdPs8Q
-- Design doc: https://claude.ai/artifact/9oW5UQXUHTkJFijC3nrMmG
-- Player Research & Plan: https://claude.ai/artifact/2FZS2npmtcE7D8HiC4EMW9
-- Play the latest build: https://claude.ai/artifact/RBkcYBcsG759dFhVHh9aqz
+Everything about where the game is going lives in [`docs/`](docs/): vision, decisions, roadmap, one file per system, and balance notes. `CHANGELOG.md` holds the history; [`docs/DATA.md`](docs/DATA.md) lists every tuning number (generated).

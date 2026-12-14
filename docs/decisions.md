@@ -1,0 +1,48 @@
+# Decisions
+
+Dated log of Martin's decisions, newest first. One line each. Add new ones on top.
+
+## 14 Dec 2026
+
+- Repo `docs/` is the single source of truth for vision, roadmap, systems and balance notes.
+- Anomalies: one shared Depth ladder for all anomalies (not one per twist).
+- Anomaly rewards: skill upgrades first (Imprints), gear rewards later. Must be constant to do, scale in difficulty, and not be abusable.
+- Skill upgrades are a mix: Mastery opens upgrade slots, anomaly rewards power them.
+- Skill hold-tip shows only what the skill does and its damage in %.
+- Skill button alone is unintuitive: a Hero › Skills page comes next.
+- Next big blocks: Skills page, then anomalies (end game), then extensive balancing.
+- Machinations diagrams may be public (free plan). Ask before spending Credits.
+- Skills: on a timer for now (charging later), Auto toggle default on. Greatsword Flying Slash, Hammer Falling Hammer. Effects must be good pixel art; current art is a stand-in.
+- Show visual changes for OK before pushing; check screenshots for flaws (clipped icons etc.).
+- 3 tabs: Home, Gear, Hero (Hero = Talents | Mastery, Skills later). Training lives on Home.
+- New-item marker = small gold dot, cleared when leaving Gear.
+- Menus open as a pop-up window over the dimmed game. Forge lives inside Gear (reached through an item's Upgrade).
+- Home always shows something: arena ~43% of the screen, "spend rows" only when actionable, map/stats/cards as floating arena icons.
+- Bag upgrade = one row (+6). Phone first; PC layout can lag.
+- Enrage stacking issue (Greatsword near unkillable) waits for the big balance pass.
+- Layout first, then simple skills. Combat should revolve around skills, unique, not copied.
+
+## 13 Dec 2026
+
+- Vision answers: slower game, side content leads, bosses are breakpoints, show all accomplishments, run result = score + rewards + summary.
+- Anomalies lead side content: a stage with random twists; always open but entry costs a rare resource (from bosses). Beaten bosses with twists live inside anomalies (no Boss Gallery). Anomalies boost progress through a new reward built on current systems.
+- First input: one big ability per weapon, auto-fires, player may choose the moment. Abilities change with Mastery and Talent picks.
+- Boss repeat loot: the daily limit was a bad call; leaning to no repeat item loot at all.
+- Collection fills too fast and gives bonuses too early: cards should come slower.
+- Daily contracts and login streaks dropped.
+- Rebirth on hold. Focus on polish and add-ons that make existing systems fresh.
+- Design rule: upgrades, talents and trees must not be mostly flat % boosts. Cut clutter and over-explaining. Cost buttons: name centred, cost below.
+- Calm UI for every tab (Gear, Forge, Training, Talents v2, Mastery star chart): all accepted. Keep the lock on bag tiles.
+- Talents: fewer, bigger rewards; effect talents mixed with % talents. Respec not free (first one free).
+- Training: Strength and Vitality only, Breakthroughs every 10 levels, paid in gold (hero progress stays apart from gear).
+- Enrage after the boss timer instead of failing.
+- Forge hub: Upgrade / Evolve / Recalibrate. Recalibrate bumps iL to best stage, keeps tier, rolls and Forge level; never scales ★ lines.
+- Evolve: one rarity step, fodder = same slot + same rarity, cap at Epic, new line rolls max 0.70.
+
+## 12 Dec 2026
+
+- No balance changes until one big balance pass (after weapons, Mastery expansion, gear, Forge, hero upgrades). Collect findings only.
+- Versioning: numbers count past 9. Features bump the 3rd number, fixes the 4th, milestones the minor.
+- Still testing, no real players: save and balance churn is fine.
+- Forge: level lives on the item, no failure chance, +4%/step main stat, max +5, 70% Stardust refund on salvage.
+- Gear budget: a perfect item ≈ 3× a typical Rare.
