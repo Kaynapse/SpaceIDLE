@@ -25,6 +25,8 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 
 ## Economy
 
+- Gold split (4 seeds, 15 days): Training takes 96-100% of gold spent for every player (target 55-75%). The bot buys Training first, so it overstates this; when other sinks get real gold prices, give it a buying rule (best gain per gold) before trusting the check.
+- Dark Matter dries up (same runs, engaged): anomaly runs per hour played 10 on day 1, 0.9 on days 2-5, 0.2 on days 6-10, 0.03 by days 11-15. No run won after day 1. Stardust found falls from 1,100 a day to about 100 and is nearly all spent.
 - Training wait (4 seeds, 15 days, engaged): the next level costs 15 minutes of play on day 1, 124 on days 2-5, 491 by days 11-15 (target 7-13 throughout). Training costs grow ×1.7 per level, income ×1.10 per stage.
 - Gear drops (4 seeds, 15 days, engaged): 59 items found per hour played on day 1, 12 on days 2-5, 6 by days 11-15 (target 9-15 throughout); 31 put on per hour on day 1, 0.4 by days 11-15 (target 0.5-1.5).
 - Offline cap: 24 h now, 12 h decided for the pass. First bot runs: an idle player (2 × 10 min a day) gets 93-95% of its gold offline.

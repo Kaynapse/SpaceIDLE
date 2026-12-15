@@ -2987,7 +2987,7 @@ async def test_pace_check(browser):
     bad = (await q.communicate())[0].decode('utf-8', 'replace')
     check('pace check: 2 engaged runs of 1 day give a day row (median and slowest stage), Earth done in time and Pluto still OPEN; an unknown player is refused; nothing saved without --save',
           p.returncode == 0 and 'Engaged (180 min a day in 3 sessions) · 2 runs of 1 days' in text and re.search(r'\n +1  \w+ \d-\d+ +\w+ \d-\d+', text)
-          and 'BENCH pace  PASS  Earth done' in text and 'BENCH pace  OPEN  Pluto done' in text and text.count('BENCH gear') == 2 and text.count('BENCH gold') == 1 and re.search(r'BENCH offline (PASS|MISS)  an hour away pays \d+%', text) and '2 runs in' in text and q.returncode != 0 and 'not in BENCH.players' in bad
+          and 'BENCH pace  PASS  Earth done' in text and 'BENCH pace  OPEN  Pluto done' in text and text.count('BENCH gear') == 2 and text.count('BENCH gold') == 2 and re.search(r'BENCH offline (PASS|MISS)  an hour away pays \d+%', text) and '2 runs in' in text and q.returncode != 0 and 'not in BENCH.players' in bad
           and (ROOT / 'tools/baselines/latest.json').read_bytes() == base, (text[-700:], bad[-200:]))
 
 

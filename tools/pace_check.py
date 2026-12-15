@@ -83,6 +83,16 @@ def report(d, player, runs, days, slow):
     res = 'PASS' if all(lo <= v <= hi for v in waits) else 'MISS'
     checks.append({'name': 'Training wait, minutes', 'result': res, 'blocks': waits,
                    'line': f"BENCH gold  {res:4}  minutes of play for the next Training level on day 1, days 2-5, then per 5 days: {', '.join(f'{v:.1f}' for v in waits)} (target {lo:g}-{hi:g})"})
+    # Training's share: all gold spent in the block, over all runs; None = nothing spent
+    lo, hi = b['trainShare']
+    shares = []
+    for i, j in zip(edges, edges[1:]):
+        sinks = [x['sink'] for r in runs for x in r['daily'][i:j]]
+        spent = sum(sum(s.values()) for s in sinks)
+        shares.append(sum(s['train'] for s in sinks) / spent if spent else None)
+    res = 'PASS' if all(v is not None and lo <= v <= hi for v in shares) else 'MISS'
+    checks.append({'name': "Training's share of gold spent", 'result': res, 'blocks': shares,
+                   'line': f"BENCH gold  {res:4}  Training's share of gold spent on day 1, days 2-5, then per 5 days: {', '.join('-' if v is None else f'{v:.0%}' for v in shares)} (target {lo:.0%}-{hi:.0%})"})
     for key, name in (('itemsH', 'items found'), ('wornH', 'items put on')):
         if key == 'wornH' and player != 'engaged':
             continue

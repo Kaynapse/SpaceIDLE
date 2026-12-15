@@ -44,6 +44,7 @@ Days from a new game until the world's last stage is beaten. The engaged player 
 ## Gold
 
 - The cheapest next Training level costs 7–13 minutes of play (about 10): its price ÷ gold per minute over the last 10 minutes played, read at the end of each session. The same at every point of the game, for every player.
+- Training gets 55–75% of all gold spent (about two thirds). Everything else that costs gold shares the rest: a new gold sink takes from that rest, never from Training. Price sinks in minutes of play.
 
 ## Gear
 
@@ -84,7 +85,6 @@ Planned share of the hero's power growth (log scale) from a new game. The boss b
 
 Set in this order, each from the pace above:
 
-- Gold: share spent on each sink
 - Stardust and Dark Matter earned and spent per day
 - Deaths per hour, and how often the hero dies to a boss
 - Anomaly runs: share lost at your own Depth
