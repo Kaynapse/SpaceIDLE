@@ -29,8 +29,9 @@ Selectable Depths (decided 15 Dec, built in the balance pass; replaces the one l
 - Every Depth has a fixed difficulty, not tied to your best stage. Depth 1 about as hard as late Mars, Depth 9 as late Pluto.
 - A Depth can be repeated for the Imprints still missing from its tier. The scan always shows at least one that gives a missing Imprint.
 - No Dark Matter back, ever.
-- Using Dark Matter always gives something. Repeat wins get a reward of their own, not simply gold or Stardust: open.
-- Open: what stars are for (they used to unlock Depths and refund), and what a lost run gives.
+- Every win gives something: a missing Imprint, or else it fills the tier's talent bar. A full bar gives 1 talent point. A lost run gives nothing.
+- Each tier has its own bar and a limit of talent points, and each point needs more wins than the last. Draft, not agreed yet: 3 points per tier, needing 2, 3, 4 wins (tier 1), 5, 6, 7 (tier 2) and 8, 9, 10 (tier 3).
+- Open: what stars are for (they used to unlock Depths and refund).
 - Tries per new Depth: 2-3.
 
 Later:

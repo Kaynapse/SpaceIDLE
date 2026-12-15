@@ -434,7 +434,7 @@ const BENCH={
  bossFirstTry:[25,45],
  todo:[
   
-  'Anomaly runs: the reward for repeat wins','Collection: cards and trophies per world']};
+  'Collection: cards and trophies per world']};
 BENCH.pace=Object.entries(BENCH.players).flatMap(([id,p])=>{let at=0;return WORLDS.map((w,k)=>{at+=BENCH.worldDays[k]*p.pace;
  const tol=Math.max(at*BENCH.paceTol,BENCH.paceMin),r=x=>Math.round(x*100)/100;
  return {n:w.name+' done',idx:(k+1)*CHAPTERS_PER_WORLD*STAGES_PER_CHAPTER-1,player:id,days:[r(Math.max(0,at-tol)),r(at+tol)]};});});

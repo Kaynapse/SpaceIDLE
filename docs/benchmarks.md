@@ -95,5 +95,4 @@ Planned share of the hero's power growth (log scale) from a new game. The boss b
 
 Set in this order, each from the pace above:
 
-- Anomaly runs: the reward for repeat wins
 - Collection: cards and trophies per world

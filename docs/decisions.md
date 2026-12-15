@@ -5,7 +5,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 ## 15 Dec 2026
 
 - Anomalies get selectable Depths in 3 tiers: 1-3 give rank I Imprints, 4-6 rank II, 7-9 rank III. Repeat a Depth for missing Imprints; beating one unlocks the next. Fixed difficulty per Depth. No Dark Matter back for a clear. Replaces the single ladder; built in the balance pass.
-- Using Dark Matter always gives something back: repeat wins get a reward that is not simply gold or Stardust (still to pick).
+- Repeat anomaly wins fill a talent bar (a full bar = 1 talent point). Each point needs more wins than the last, and each tier of Depths has a limit of points. A lost run gives nothing.
 
 ## 14 Dec 2026
 
