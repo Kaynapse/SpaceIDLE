@@ -78,6 +78,11 @@ def report(d, player, runs, days, slow):
     # Gear: the average of all runs on day 1, days 2-5, then per 5 days (a single short day is too noisy); every block must be inside.
     # Items put on: engaged only, the others get most of their upgrades from offline finds
     edges = [0, 1] + list(range(5, days, 5)) + [days] if days > 1 else [0, 1]
+    waits = [statistics.median(s['trainMin'] for r in runs for x in r['daily'][i:j] for s in x['sessions']) for i, j in zip(edges, edges[1:])]
+    lo, hi = b['trainMin']
+    res = 'PASS' if all(lo <= v <= hi for v in waits) else 'MISS'
+    checks.append({'name': 'Training wait, minutes', 'result': res, 'blocks': waits,
+                   'line': f"BENCH gold  {res:4}  minutes of play for the next Training level on day 1, days 2-5, then per 5 days: {', '.join(f'{v:.1f}' for v in waits)} (target {lo:g}-{hi:g})"})
     for key, name in (('itemsH', 'items found'), ('wornH', 'items put on')):
         if key == 'wornH' and player != 'engaged':
             continue

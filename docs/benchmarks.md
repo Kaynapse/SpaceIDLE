@@ -41,6 +41,10 @@ Days from a new game until the world's last stage is beaten. The engaged player 
 | Light | 1 h | 23 h | 78% | 4.45 | 72% |
 | Idle | 0.33 h | 23.67 h | 91% | 3.88 | 63% |
 
+## Gold
+
+- The cheapest next Training level costs 7–13 minutes of play (about 10): its price ÷ gold per minute over the last 10 minutes played, read at the end of each session. The same at every point of the game, for every player.
+
 ## Gear
 
 - Items found: 9–15 per hour played (about one every 5 minutes), offline finds not counted.

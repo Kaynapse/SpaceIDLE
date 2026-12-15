@@ -168,19 +168,20 @@ async def main():
                 sess=[]
                 for j in range(n):
                     for _ in range(length):sn=await minute()
-                    sess.append({'t':round(day-1+j/n+length/1440,4),'best':sn['best']})  # days since a new game when the session ends
+                    rate=(earned[-1]-earned[-min(11,len(earned))])/min(10,len(earned)-1);cost=min(c for _,_,c in sn['train'] if c is not None)
+                    sess.append({'t':round(day-1+j/n+length/1440,4),'best':sn['best'],'trainMin':cost/max(1e-9,rate)})  # days since a new game when the session ends
                     await pg.evaluate("s=>__away(s)",away)
                 sn=await pg.evaluate("__snap()")
                 act,off=sn['earned']-prev['earned'],sn['off']-prev['off']
                 y,z=sn['sys'],prev['sys'];dy=lambda k:y[k]-z[k]
                 runs=dy('runs');dust=dy('dustSpent')
-                d={'day':day,'sessions':sess,'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'power':sn['power'],'activeH':mins[0]/60,'gold':act,'offline':off,
+                d={'day':day,'sessions':sess,'trainMin':sorted(s['trainMin'] for s in sess)[n//2],'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'power':sn['power'],'activeH':mins[0]/60,'gold':act,'offline':off,
                    'offShare':off/max(1e-9,act+off),'offRate':(off/offH)/max(1e-9,act/(n*length/60)),'sink':{k:y['sink'][k]-z['sink'][k] for k in y['sink']},'deaths':sn['falls']-prev['falls'],
                    'drops':dy('drops'),'awayDrops':dy('awayDrops'),'itemsH':(dy('drops')-dy('awayDrops'))/(n*length/60),'wornH':dy('equips')/(n*length/60),'kept':dy('kept'),'equips':dy('equips'),'dust':{'got':sn['dust']-prev['dust']+dust,'spent':dust},
                    'dm':{'got':sn['dm']-prev['dm']+runs,'spent':runs},'runs':runs,'wins':dy('wins')}
                 daily.append(d);prev=sn;sk=d['sink'];spent=sum(sk.values())
                 print(f"day {day:3d}: stage {d['stage']} best {d['best']} lvl {d['lvl']} power {d['power']:.3g} | {d['activeH']:.1f} h played | gold {act:,.0f} active, {off:,.0f} offline ({d['offShare']:.0%} offline; an hour away pays {d['offRate']:.0%} of an hour played)\n"
-                      f"         spent {spent:,.0f}: training {sk['train']/max(1,spent):.0%}, bag {sk['bag']/max(1,spent):.0%}, Recalibrate {sk['recal']/max(1,spent):.0%} | items {d['drops']} found ({d['awayDrops']} offline; {d['itemsH']:.1f} per hour played), {d['kept']} kept, {d['equips']} put on | "
+                      f"         spent {spent:,.0f}: training {sk['train']/max(1,spent):.0%}, bag {sk['bag']/max(1,spent):.0%}, Recalibrate {sk['recal']/max(1,spent):.0%}; next Training level {d['trainMin']:.0f} min away | items {d['drops']} found ({d['awayDrops']} offline; {d['itemsH']:.1f} per hour played), {d['kept']} kept, {d['equips']} put on | "
                       f"deaths {d['deaths']} | Stardust +{d['dust']['got']:,} -{dust:,} | Dark Matter +{d['dm']['got']} -{runs} | anomaly runs {runs} ({d['wins']} won)",flush=True)
             hours=mins[0]/60
         log=await pg.evaluate("__log");seen=await pg.evaluate("__seen");caps=await pg.evaluate("CAPS");gap=await pg.evaluate("GAP_STAGES");bench=await pg.evaluate("BENCH");await b.close()

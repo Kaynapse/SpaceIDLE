@@ -397,6 +397,9 @@ def render_bench(d):
         r.append(pct(float(r[4]) / e))
     add(table(['Player', 'Played', 'Away (counted)', 'Gold from offline', 'Gold a day (1 = an hour played)', 'Of the engaged player\'s'], rows))
 
+    add('\n## Gold\n')
+    add(f"- The cheapest next Training level costs {num(b['trainMin'][0])}–{num(b['trainMin'][1])} minutes of play (about 10): its price ÷ gold per minute over "
+        'the last 10 minutes played, read at the end of each session. The same at every point of the game, for every player.')
     add('\n## Gear\n')
     add(f"- Items found: {num(b['itemsH'][0])}–{num(b['itemsH'][1])} per hour played (about one every 5 minutes), offline finds not counted.")
     add(f"- Items put on: {num(b['wornH'][0])}–{num(b['wornH'][1])} per hour played (about 1), so with 6 slots an item lasts about a world. Engaged player only: the others find most upgrades offline.")

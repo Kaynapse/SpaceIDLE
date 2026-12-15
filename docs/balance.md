@@ -25,6 +25,7 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 
 ## Economy
 
+- Training wait (4 seeds, 15 days, engaged): the next level costs 15 minutes of play on day 1, 124 on days 2-5, 491 by days 11-15 (target 7-13 throughout). Training costs grow ×1.7 per level, income ×1.10 per stage.
 - Gear drops (4 seeds, 15 days, engaged): 59 items found per hour played on day 1, 12 on days 2-5, 6 by days 11-15 (target 9-15 throughout); 31 put on per hour on day 1, 0.4 by days 11-15 (target 0.5-1.5).
 - Offline cap: 24 h now, 12 h decided for the pass. First bot runs: an idle player (2 × 10 min a day) gets 93-95% of its gold offline.
 - Gold and Stardust pile up with no sinks (gold 7e12 by day 8; 11-16K Stardust unspent at the wall).
