@@ -415,6 +415,9 @@ def render_bench(d):
 
     p = d['par']
     add('\n## Boss fights\n')
+    tol = b['bossTriesTol']
+    add('- Average tries per new boss: ' + ', '.join(f"{w} {num(max(1, t - tol))}–{num(t + tol)}" for w, t in zip(d['worlds'], b['bossTries'])) +
+        f". No single boss takes the median run more than {num(b['bossTriesMax'])} tries. Later bosses take a bit more: anomalies and talents are the way past a wall.")
     add(f"- First attempt at a chapter boss: {num(b['bossFirstTry'][0])}–{num(b['bossFirstTry'][1])} s.")
     add(f"- Par: the hero a boss at stage index i is tuned for kills it alone in {num(p['killS'])} s and survives it alone, without regen, for "
         f"{num(p['surviveS'])} s. Power ÷ par = 1.0 is on target.")

@@ -62,6 +62,7 @@ Days from a new game until the world's last stage is beaten. The engaged player 
 
 ## Boss fights
 
+- Average tries per new boss: Earth 1–1.5, Mars 1.5–2.5, Ceres 1.5–2.5, Jupiter 1.5–2.5, Saturn 2–3, Uranus 2–3, Neptune 2.5–3.5, Pluto 2.5–3.5. No single boss takes the median run more than 5 tries. Later bosses take a bit more: anomalies and talents are the way past a wall.
 - First attempt at a chapter boss: 25–45 s.
 - Par: the hero a boss at stage index i is tuned for kills it alone in 35 s and survives it alone, without regen, for 35 s. Power ÷ par = 1.0 is on target.
   - Offence: `i=>enemyHp(i)*BOSS.hp/PAR.killS`
@@ -93,6 +94,5 @@ Planned share of the hero's power growth (log scale) from a new game. The boss b
 
 Set in this order, each from the pace above:
 
-- Deaths per hour, and how often the hero dies to a boss
 - Anomaly runs: share lost at your own Depth
 - Collection: cards and trophies per world

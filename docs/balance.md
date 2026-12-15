@@ -25,6 +25,8 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 
 ## Economy
 
+- Anomalies give no way past a wall yet: a run pays only Depth, a refund and Imprints (4, ranks I-III). Martin wants anomalies and talents to be how players get past walls, so runs need a reward that helps there.
+- Anomaly runs (4 seeds, 15 days): the bot wins nearly all runs until Depth 10-12 (engaged), 17-22 (light) or 22-35 (idle), then loses every one for the rest of the 15 days. Depth never drops and there is no way to enter lower, so a lost run leaves nothing to do but grow.
 - Forge purchases (4 seeds, 15 days, engaged): 13.6 per hour played on day 1, 3.6 on days 2-5, 1.6 on days 6-10, 0.9 by days 11-15 (target 3-5).
 - Boss attempts per boss (same runs, engaged): 1.0 on Earth and Mars (never a loss), 1.6 on Ceres, 9.7 on Jupiter, 29 on the Saturn bosses reached.
 - Gold split (4 seeds, 15 days): Training takes 96-100% of gold spent for every player (target 55-75%). The bot buys Training first, so it overstates this; when other sinks get real gold prices, give it a buying rule (best gain per gold) before trusting the check.

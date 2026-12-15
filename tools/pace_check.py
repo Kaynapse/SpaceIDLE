@@ -101,7 +101,34 @@ def report(d, player, runs, days, slow):
         res = 'PASS' if all(lo <= v <= hi for v in blocks) else 'MISS'
         checks.append({'name': name + ' per hour played', 'result': res, 'blocks': blocks,
                        'line': f"BENCH {tag} {res:4}  {name} per hour played on day 1, days 2-5, then per 5 days: {', '.join(f'{v:.1f}' for v in blocks)} (target {lo:g}-{hi:g})"})
+    checks += tries(d, runs)
     return rows, checks, place
+
+
+def tries(d, runs):
+    """Tries per new boss: the average per world over all runs, and the hardest boss of each world for the median run that met it.
+    A boss not beaten yet counts its tries so far, so too many is a MISS at once; too few is OPEN until every run beat the world's last boss."""
+    b, tol, size = d['bench'], d['bench']['bossTriesTol'], d['perWorld'] * 10
+    out = []
+    for w, (name, want) in enumerate(zip(d['worlds'], b['bossTries'])):
+        per = []  # per run: boss stage -> tries
+        for r in runs:
+            n = {}
+            for x in r['bosses']:
+                if x['idx'] // size == w:
+                    n[x['idx']] = n.get(x['idx'], 0) + 1
+            per.append(n)
+        every = [v for n in per for v in n.values()]
+        if not every:
+            continue
+        done = all(any(x['idx'] == (w + 1) * size - 1 and x['end'] == 'kill' for x in r['bosses']) for r in runs)
+        mean = statistics.mean(every)
+        top = max(statistics.median(n[i] for n in per if i in n) for i in {i for n in per for i in n})
+        lo, hi = max(1, want - tol), want + tol
+        res = 'MISS' if mean > hi or top > b['bossTriesMax'] else 'OPEN' if not done else 'PASS' if mean >= lo else 'MISS'
+        out.append({'name': f'Boss tries, {name}', 'result': res, 'mean': mean, 'hardest': top, 'done': done,
+                    'line': f"BENCH tries {res:4}  {name}: {mean:.1f} tries per boss on average (target {lo:g}-{hi:g}), hardest boss {top:g} (max {b['bossTriesMax']:g})" + ('' if done else ', not finished by every run')})
+    return out
 
 
 async def main():
