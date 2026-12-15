@@ -110,7 +110,7 @@ function botTick(){
   if(!reported.has(i)){reported.add(i);cur.report=bucketReport(i);}}}}
 // Offline between sessions: the game's own applyOffline; its gold is counted apart (__off), so earned stays active-play gold
 window.__away=s=>{while(R.anom){update(0.05);__t+=0.05;}const g=S.gold,n=__sys.drops;applyOffline(s);__off+=S.gold-g;__sys.awayDrops+=__sys.drops-n;$('modal').classList.remove('show');return S.gold-g;};
-window.__snap=()=>({sys:{...__sys,sink:{...__sys.sink},stars:[...__sys.stars]},power:powerOf(stats()),dust:S.dust,dm:S.dm,falls:R.fails||0,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level,dps:Math.round(dpsOf(stats())),earned:S.gold+__spent-__off,off:__off,spent:__spent,salv:__salv,tally:{...R.tally},
+window.__snap=()=>({sys:{...__sys,sink:{...__sys.sink},stars:[...__sys.stars]},power:powerOf(stats()),dust:S.dust,dm:S.dm,cards:Object.keys(S.codex||{}).length,trophies:typeof trophy==='function'?Object.keys(TROPHY).filter(trophy).length:0,codexLvl:typeof codexLvl==='function'?codexLvl():0,falls:R.fails||0,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level,dps:Math.round(dpsOf(stats())),earned:S.gold+__spent-__off,off:__off,spent:__spent,salv:__salv,tally:{...R.tally},
  train:Object.keys(TRAIN).map(k=>{const t=TRAIN[k],l=S.training[k];return [t.n,l,t.max&&l>=t.max?null:Math.round(trainCost(k,l))];})});
 window.__run=secs=>{const end=__t+secs;let acc=0;while(__t<end){update(0.05);__t+=0.05;acc+=0.05;if(acc>=1){acc=0;botTick();}}
  return {t:__t,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level};};
@@ -169,7 +169,7 @@ async def main():
                 for j in range(n):
                     for _ in range(length):sn=await minute()
                     rate=(earned[-1]-earned[-min(11,len(earned))])/min(10,len(earned)-1);cost=min(c for _,_,c in sn['train'] if c is not None)
-                    sess.append({'t':round(day-1+j/n+length/1440,4),'best':sn['best'],'trainMin':cost/max(1e-9,rate)})  # days since a new game when the session ends
+                    sess.append({'t':round(day-1+j/n+length/1440,4),'best':sn['best'],'trainMin':cost/max(1e-9,rate),'cards':sn['cards'],'trophies':sn['trophies'],'codexLvl':sn['codexLvl']})  # days since a new game when the session ends
                     await pg.evaluate("s=>__away(s)",away)
                 sn=await pg.evaluate("__snap()")
                 act,off=sn['earned']-prev['earned'],sn['off']-prev['off']

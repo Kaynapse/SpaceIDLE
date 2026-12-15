@@ -37,7 +37,7 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 - Gold and Stardust pile up with no sinks (gold 7e12 by day 8; 11-16K Stardust unspent at the wall).
 - Forge Upgrade +4%/step ≈ only 3 stages of iL growth: payoff is weak.
 - Stardust is flat. Scaling income and costs per world needs per-item spent-Stardust in the save (stops the refund exploit).
-- Collection fills too fast and its bonus comes too early.
+- Collection fills too fast and its bonus comes too early. Measured (4 seeds, 15 days, engaged): 21 of 28 cards and 2 trophies when Earth is done (day 0.04), 3 trophies after Mars, 5.5 by day 15; Codex level 36 after Earth (+18% damage and HP), 123 by day 15 (+62%).
 - Dark Matter from champions (5%) can be farmed by replaying stage 5 of the previous chapter: far more than the model's 4 champion kills per 30 min. Tune the rate or add a limit.
 - Old saves got Dark Matter for bosses already beaten (v0.5.19): long saves start with a pile.
 

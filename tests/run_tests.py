@@ -2973,7 +2973,7 @@ async def test_bot_systems(browser):
     check('balance bot: the daily report has power, gold by sink, items found / kept / put on, deaths, Stardust and Dark Matter; the run is checked against BENCH (Pluto still open after 1 day, boss first attempts)',
           d.get('power', 0) > 0 and set(d.get('sink', {})) == {'train', 'bag', 'recal'} and d.get('drops', 0) >= d.get('kept', 0) > 0 and 0 < d.get('awayDrops', 0) < d['drops'] and abs(d['itemsH'] * 3 - (d['drops'] - d['awayDrops'])) < 1e-6 and d.get('equips', 0) > 0
           and 'deaths' in d and d['dust']['got'] > 0 and d['dm']['spent'] == d['runs'] and c.get('pace', {}).get('result') == 'OPEN'
-          and c.get('bossFirstTry', {}).get('result') in ('PASS', 'MISS') and 0 < d.get('offRate', 0) < 5 and len(d['sessions']) == 3 and all(s['trainMin'] > 0 for s in d['sessions']) and abs(d['runsH'] * 3 - d['runs']) < 1e-6 and set(d['forge']) == {'upgrades', 'evolves', 'recals'} and c.get('offline', {}).get('result') in ('PASS', 'MISS') and 'BENCH pace  OPEN' in text and 'BENCH boss' in text, (d, c, text[-500:]))
+          and c.get('bossFirstTry', {}).get('result') in ('PASS', 'MISS') and 0 < d.get('offRate', 0) < 5 and len(d['sessions']) == 3 and all(s['trainMin'] > 0 for s in d['sessions']) and abs(d['runsH'] * 3 - d['runs']) < 1e-6 and d['sessions'][-1]['cards'] > 0 and d['sessions'][-1]['codexLvl'] >= d['sessions'][-1]['cards'] and set(d['forge']) == {'upgrades', 'evolves', 'recals'} and c.get('offline', {}).get('result') in ('PASS', 'MISS') and 'BENCH pace  OPEN' in text and 'BENCH boss' in text, (d, c, text[-500:]))
 
 
 async def test_pace_check(browser):
