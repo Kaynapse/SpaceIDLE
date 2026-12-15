@@ -423,7 +423,8 @@ const RESPEC={grunts:600,grow:0.5};
 // bossTries: average tries per new boss, one number per world (later bosses take a bit more; anomalies and talents are the way past a wall); ± bossTriesTol.
 // bossTriesMax: no single boss takes the median run more tries than this.
 // depthTries: anomaly runs it takes to beat each new Depth; for the planned fixed Depths (docs/systems/anomalies.md), not checked until they are built.
-// bossFirstTry: seconds a first attempt at a chapter boss should take. todo: targets still to be set, in the order we set them.
+// bossFirstTry: seconds a first attempt at a chapter boss should take.
+// setH: hours played until all 7 item kinds of a rarity are in the Collection (Common, Uncommon, Rare, Epic), engaged player.
 const BENCH={
  players:{engaged:{n:'Engaged',activeH:3,sessions:3,pace:1},light:{n:'Light',activeH:1,sessions:2,pace:1.25},idle:{n:'Idle',activeH:1/3,sessions:2,pace:1.75}},
  worldDays:[0.5,1,1.5,2,3,3.5,4.5,5],paceTol:0.25,paceMin:0.5,
@@ -432,9 +433,7 @@ const BENCH={
  itemsH:[9,15],wornH:[0.5,1.5],trainMin:[7,13],trainShare:[0.55,0.75],runsH:[1.5,2.5],forgeH:[3,5],
  bossTries:[1,2,2,2,2.5,2.5,3,3],bossTriesTol:0.5,bossTriesMax:5,depthTries:[2,3],
  bossFirstTry:[25,45],
- todo:[
-  
-  'Collection: cards and trophies per world']};
+ setH:[[1,3],[5,10],[15,30],[45,70]]};
 BENCH.pace=Object.entries(BENCH.players).flatMap(([id,p])=>{let at=0;return WORLDS.map((w,k)=>{at+=BENCH.worldDays[k]*p.pace;
  const tol=Math.max(at*BENCH.paceTol,BENCH.paceMin),r=x=>Math.round(x*100)/100;
  return {n:w.name+' done',idx:(k+1)*CHAPTERS_PER_WORLD*STAGES_PER_CHAPTER-1,player:id,days:[r(Math.max(0,at-tol)),r(at+tol)]};});});

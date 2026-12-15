@@ -4,6 +4,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 15 Dec 2026
 
+- Collection: trophies go; their effects can come back later (Mastery and Talent rework first). Each new card gives a small % bonus and a finished rarity a bigger one, +32% in all. Item tiers no longer raise it. Built in the balance pass.
 - Anomalies get selectable Depths in 3 tiers: 1-3 give rank I Imprints, 4-6 rank II, 7-9 rank III. Repeat a Depth for missing Imprints; beating one unlocks the next. Fixed difficulty per Depth. No Dark Matter back for a clear. Replaces the single ladder; built in the balance pass.
 - Repeat anomaly wins fill a talent bar (a full bar = 1 talent point). Points get slowly dearer and each tier of Depths gives at most 3: 34 wins for all 9 (the first draft, 54, would be a chore). A lost run gives nothing.
 

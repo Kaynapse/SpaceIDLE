@@ -16,7 +16,6 @@ Version numbers follow our own pace (decided 14 Dec).
 - Gear rewards from anomalies.
 - Better pixel-art effects (Mastery shockwaves, skills); art for Ceres and later worlds.
 - Unlock map per world (what opens where).
-- Collection reshape (slower cards, later bonuses).
 - Chapter and world boss redesign (encounters, attacks).
 - Rebirth (on hold).
 - Onboarding hints (paused).

@@ -91,8 +91,6 @@ Planned share of the hero's power growth (log scale) from a new game. The boss b
 - Mastery pairs, Horde pick against Hunter pick: Horde progress at least 1× Hunter's; Hunter kills bosses and champions at least 1.25× faster; Hunter's chapter time at most 1.33× Horde's; no more walled builds than Horde (boss not dead within 60 s, champion not within 20 s).
 - Defensive pairs (all of Shield, Greatsword 20, Blunt 15): progress within 0.75–1.33× of each other.
 
-## Not set yet
+## Collection
 
-Set in this order, each from the pace above:
-
-- Collection: cards and trophies per world
+- A rarity is complete (all 7 item kinds found) after: Common 1–3 h, Uncommon 5–10 h, Rare 15–30 h, Epic 45–70 h played. Engaged player only: the others find most items offline.

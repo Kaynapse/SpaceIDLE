@@ -102,6 +102,15 @@ def report(d, player, runs, days, slow):
         checks.append({'name': name + ' per hour played', 'result': res, 'blocks': blocks,
                        'line': f"BENCH {tag} {res:4}  {name} per hour played on day 1, days 2-5, then per 5 days: {', '.join(f'{v:.1f}' for v in blocks)} (target {lo:g}-{hi:g})"})
     checks += tries(d, runs)
+    if player == 'engaged':  # the others find most items offline, so hours played don't fit them
+        n = b['players'][player]['sessions']
+        each = b['players'][player]['activeH'] / n
+        for r, (name, (lo, hi)) in enumerate(zip(d['rar'], b['setH'])):
+            at = [next(((k + 1) * each for k, s in enumerate(s for x in run['daily'] for s in x['sessions']) if s['sets'][r] >= 7), math.inf) for run in runs]
+            m = statistics.median(at)
+            res = 'PASS' if lo <= m <= hi else 'OPEN' if m == math.inf and days * n * each < hi else 'MISS'
+            checks.append({'name': f'Collection, {name} set', 'result': res, 'median': None if m == math.inf else m,
+                           'line': f"BENCH cards {res:4}  {name} set complete after {'-' if m == math.inf else f'{m:.0f}'} h played (median run; target {lo:g}-{hi:g} h)"})
     return rows, checks, place
 
 

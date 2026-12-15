@@ -343,7 +343,7 @@ BENCH_OUT = REPO / 'docs' / 'benchmarks.md'
 # Runs in the game page: the benchmark block and the balance-tooling targets after it in config.js.
 READ_BENCH = r"""(()=>({bench:BENCH,buckets:BUCKETS,flags:[BUCKET_LOW,BUCKET_HIGH],gap:GAP_STAGES,sweep:[SWEEP_HIGH,SWEEP_LOW,SWEEP_MIN],
  pair:PAIR_TARGETS,defence:Object.entries(PAIR_DEFENCE).flatMap(([p,l])=>l.map(m=>`${PATHS[p].n} ${m}`)),benchS:BOSS_BENCH_S,par:PAR,
- parF:[['Offence',parOff],['Defence',parDef]].map(([n,f])=>[n,f.toString()]),champTime:CHAMPION.time,worlds:WORLDS.map(w=>w.name),perWorld:CHAPTERS_PER_WORLD,stages:STAGES_PER_CHAPTER*CHAPTERS_PER_WORLD*WORLDS.length}))()"""
+ parF:[['Offence',parOff],['Defence',parDef]].map(([n,f])=>[n,f.toString()]),champTime:CHAMPION.time,rar:RAR.map(r=>r.n),worlds:WORLDS.map(w=>w.name),perWorld:CHAPTERS_PER_WORLD,stages:STAGES_PER_CHAPTER*CHAPTERS_PER_WORLD*WORLDS.length}))()"""
 
 
 def place(d, i):
@@ -441,10 +441,8 @@ def render_bench(d):
         f"(boss not dead within {num(d['benchS'])} s, champion not within {num(d['champTime'])} s).")
     add(f"- Defensive pairs (all of Shield, {', '.join(d['defence'])}): progress within {num(pt['defence'][0])}–{num(pt['defence'][1])}× of each other.")
 
-    add('\n## Not set yet\n')
-    add('Set in this order, each from the pace above:\n')
-    for t in b['todo']:
-        add(f'- {t}')
+    add('\n## Collection\n')
+    add('- A rarity is complete (all 7 item kinds found) after: ' + ', '.join(f"{n} {num(lo)}–{num(hi)} h" for n, (lo, hi) in zip(d['rar'], b['setH'])) + ' played. Engaged player only: the others find most items offline.')
     return '\n'.join(L) + '\n'
 
 
