@@ -49,7 +49,7 @@ window.__log=[];window.__t=0;window.__spent=0;window.__salv=0;window.__off=0;
 const brnd=(s=>()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;})(window.__seed*7919+17);
 const any=a=>a[Math.floor(brnd()*a.length)];
 // What the bot did with each system (the JSON's "systems")
-window.__sys={sink:{train:0,bag:0,recal:0},drops:0,kept:0,equips:0,talents:0,picks:0,rows:0,claims:0,upgrades:0,evolves:0,recals:0,dustSpent:0,runs:0,wins:0,stars:[0,0,0,0],depth:1,imprints:{}};
+window.__sys={sink:{train:0,bag:0,recal:0},drops:0,awayDrops:0,kept:0,equips:0,talents:0,picks:0,rows:0,claims:0,upgrades:0,evolves:0,recals:0,dustSpent:0,runs:0,wins:0,stars:[0,0,0,0],depth:1,imprints:{}};
 const _end=anomEnd;anomEnd=win=>{const r0=S.anom.depth;_end(win);const r=R.anomRes;__sys.runs++;if(win)__sys.wins++;__sys.stars[r.stars]++;__sys.depth=S.anom.depth;__sys.imprints={...S.anom.imp};$('modal').classList.remove('show');};let farmT=0,cur=null,lastMsg='';
 const _toast=toast;toast=m=>{lastMsg=m;};
 // Gold from salvage (auto-salvage, full bag, and what the bot salvages itself), counted apart from kill gold
@@ -109,7 +109,7 @@ function botTick(){
    ttk:+(b.max/dpsOf(st)).toFixed(1),ttd:+(st.hp/Math.max(1,b.dmg/(typeof BOSS==='object'?BOSS.atk:1.2)*(1-Math.min(st.block,0.75))*(1-(st.armour||0))-st.hp*st.regen)).toFixed(1),weapon:S.equip.weapon.kind};
   if(!reported.has(i)){reported.add(i);cur.report=bucketReport(i);}}}}
 // Offline between sessions: the game's own applyOffline; its gold is counted apart (__off), so earned stays active-play gold
-window.__away=s=>{while(R.anom){update(0.05);__t+=0.05;}const g=S.gold;applyOffline(s);__off+=S.gold-g;$('modal').classList.remove('show');return S.gold-g;};
+window.__away=s=>{while(R.anom){update(0.05);__t+=0.05;}const g=S.gold,n=__sys.drops;applyOffline(s);__off+=S.gold-g;__sys.awayDrops+=__sys.drops-n;$('modal').classList.remove('show');return S.gold-g;};
 window.__snap=()=>({sys:{...__sys,sink:{...__sys.sink},stars:[...__sys.stars]},power:powerOf(stats()),dust:S.dust,dm:S.dm,falls:R.fails||0,stage:S.chapter+'-'+S.stage,best:S.best,lvl:S.level,dps:Math.round(dpsOf(stats())),earned:S.gold+__spent-__off,off:__off,spent:__spent,salv:__salv,tally:{...R.tally},
  train:Object.keys(TRAIN).map(k=>{const t=TRAIN[k],l=S.training[k];return [t.n,l,t.max&&l>=t.max?null:Math.round(trainCost(k,l))];})});
 window.__run=secs=>{const end=__t+secs;let acc=0;while(__t<end){update(0.05);__t+=0.05;acc+=0.05;if(acc>=1){acc=0;botTick();}}
@@ -176,11 +176,11 @@ async def main():
                 runs=dy('runs');dust=dy('dustSpent')
                 d={'day':day,'sessions':sess,'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'power':sn['power'],'activeH':mins[0]/60,'gold':act,'offline':off,
                    'offShare':off/max(1e-9,act+off),'offRate':(off/offH)/max(1e-9,act/(n*length/60)),'sink':{k:y['sink'][k]-z['sink'][k] for k in y['sink']},'deaths':sn['falls']-prev['falls'],
-                   'drops':dy('drops'),'kept':dy('kept'),'equips':dy('equips'),'dust':{'got':sn['dust']-prev['dust']+dust,'spent':dust},
+                   'drops':dy('drops'),'awayDrops':dy('awayDrops'),'itemsH':(dy('drops')-dy('awayDrops'))/(n*length/60),'wornH':dy('equips')/(n*length/60),'kept':dy('kept'),'equips':dy('equips'),'dust':{'got':sn['dust']-prev['dust']+dust,'spent':dust},
                    'dm':{'got':sn['dm']-prev['dm']+runs,'spent':runs},'runs':runs,'wins':dy('wins')}
                 daily.append(d);prev=sn;sk=d['sink'];spent=sum(sk.values())
                 print(f"day {day:3d}: stage {d['stage']} best {d['best']} lvl {d['lvl']} power {d['power']:.3g} | {d['activeH']:.1f} h played | gold {act:,.0f} active, {off:,.0f} offline ({d['offShare']:.0%} offline; an hour away pays {d['offRate']:.0%} of an hour played)\n"
-                      f"         spent {spent:,.0f}: training {sk['train']/max(1,spent):.0%}, bag {sk['bag']/max(1,spent):.0%}, Recalibrate {sk['recal']/max(1,spent):.0%} | items {d['drops']} found, {d['kept']} kept, {d['equips']} put on | "
+                      f"         spent {spent:,.0f}: training {sk['train']/max(1,spent):.0%}, bag {sk['bag']/max(1,spent):.0%}, Recalibrate {sk['recal']/max(1,spent):.0%} | items {d['drops']} found ({d['awayDrops']} offline; {d['itemsH']:.1f} per hour played), {d['kept']} kept, {d['equips']} put on | "
                       f"deaths {d['deaths']} | Stardust +{d['dust']['got']:,} -{dust:,} | Dark Matter +{d['dm']['got']} -{runs} | anomaly runs {runs} ({d['wins']} won)",flush=True)
             hours=mins[0]/60
         log=await pg.evaluate("__log");seen=await pg.evaluate("__seen");caps=await pg.evaluate("CAPS");gap=await pg.evaluate("GAP_STAGES");bench=await pg.evaluate("BENCH");await b.close()

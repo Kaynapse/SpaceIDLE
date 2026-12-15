@@ -397,6 +397,11 @@ def render_bench(d):
         r.append(pct(float(r[4]) / e))
     add(table(['Player', 'Played', 'Away (counted)', 'Gold from offline', 'Gold a day (1 = an hour played)', 'Of the engaged player\'s'], rows))
 
+    add('\n## Gear\n')
+    add(f"- Items found: {num(b['itemsH'][0])}–{num(b['itemsH'][1])} per hour played (about one every 5 minutes), offline finds not counted.")
+    add(f"- Items put on: {num(b['wornH'][0])}–{num(b['wornH'][1])} per hour played (about 1), so with 6 slots an item lasts about a world. Engaged player only: the others find most upgrades offline.")
+    add('- The same at every point of the game: the pace check takes the average of all runs on day 1, on days 2–5 and then per 5 days, and each must be inside.')
+
     p = d['par']
     add('\n## Boss fights\n')
     add(f"- First attempt at a chapter boss: {num(b['bossFirstTry'][0])}–{num(b['bossFirstTry'][1])} s.")

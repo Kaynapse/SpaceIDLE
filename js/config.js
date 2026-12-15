@@ -415,14 +415,16 @@ const RESPEC={grunts:600,grow:0.5};
 // pace (built below): one target per player and world, the day that world's last stage is beaten, ±paceTol of it (at least ±paceMin days).
 // The whole Solar System for the engaged player must stay inside 14-28 days (decided 14 Dec). runs: the tools play `seeds` runs and read the median and the slowest `slow` share.
 // offlineRate: offline gold per hour away (up to the offline cap) as a share of active gold per hour played, ±offlineTol; offlineCapH: the cap it assumes.
+// itemsH: items found per hour played (offline finds apart), wornH: items put on per hour played; [low, high], the same at every point of the game.
 // bossFirstTry: seconds a first attempt at a chapter boss should take. todo: targets still to be set, in the order we set them.
 const BENCH={
  players:{engaged:{n:'Engaged',activeH:3,sessions:3,pace:1},light:{n:'Light',activeH:1,sessions:2,pace:1.25},idle:{n:'Idle',activeH:1/3,sessions:2,pace:1.75}},
  worldDays:[0.5,1,1.5,2,3,3.5,4.5,5],paceTol:0.25,paceMin:0.5,
  runs:{seeds:10,slow:0.1},
  offlineRate:0.15,offlineTol:0.05,offlineCapH:12,
+ itemsH:[9,15],wornH:[0.5,1.5],
  bossFirstTry:[25,45],
- todo:['Items found per hour, and how long one stays equipped',
+ todo:[
   'Gold: share spent on each sink','Stardust and Dark Matter earned and spent per day','Deaths per hour, and how often the hero dies to a boss',
   'Anomaly runs: share lost at your own Depth','Collection: cards and trophies per world']};
 BENCH.pace=Object.entries(BENCH.players).flatMap(([id,p])=>{let at=0;return WORLDS.map((w,k)=>{at+=BENCH.worldDays[k]*p.pace;

@@ -41,6 +41,12 @@ Days from a new game until the world's last stage is beaten. The engaged player 
 | Light | 1 h | 23 h | 78% | 4.45 | 72% |
 | Idle | 0.33 h | 23.67 h | 91% | 3.88 | 63% |
 
+## Gear
+
+- Items found: 9–15 per hour played (about one every 5 minutes), offline finds not counted.
+- Items put on: 0.5–1.5 per hour played (about 1), so with 6 slots an item lasts about a world. Engaged player only: the others find most upgrades offline.
+- The same at every point of the game: the pace check takes the average of all runs on day 1, on days 2–5 and then per 5 days, and each must be inside.
+
 ## Boss fights
 
 - First attempt at a chapter boss: 25–45 s.
@@ -74,7 +80,6 @@ Planned share of the hero's power growth (log scale) from a new game. The boss b
 
 Set in this order, each from the pace above:
 
-- Items found per hour, and how long one stays equipped
 - Gold: share spent on each sink
 - Stardust and Dark Matter earned and spent per day
 - Deaths per hour, and how often the hero dies to a boss
