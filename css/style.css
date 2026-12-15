@@ -54,6 +54,7 @@
  --star1:rgba(255,255,255,.8);--star2:rgba(255,255,255,.55);--star3:rgba(255,255,255,.4);
  /* item tier tags, one per world (T1 Earth has none) */
  --t2:#e8784e;--t3:#c9b896;--t4:#e3a463;--t5:#e9d08c;--t6:#7fe3e0;--t7:#5f86f2;--t8:#d2a2e6;--t9:#ff6fae;--t10:#ffffff;--lost:rgba(255,77,94,.6)}
+[hidden]{display:none!important}/* no display rule shows a hidden element */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 /* static starfield: a few repeating layers of tiny dots, no images, no animation */

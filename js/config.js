@@ -5,7 +5,7 @@
 // The arena is a world of ARENA_W x ARENA_H units (about square since v0.5.15), scaled to fill the screen's arena box (letterboxed).
 // The service worker (sw.js) reads this file too, so nothing here may touch the page while loading. Bump VERSION in every patch:
 // the worker only offers players an update when it changes.
-const GAME_NAME='Space IDLE', VERSION='0.5.26';
+const GAME_NAME='Space IDLE', VERSION='0.5.26.1';
 // SAVE_KEY keeps the game's old name on purpose: changing it would lose every player's progress.
 const SAVE_KEY='idleRpg_v0', ARENA_W=240, ARENA_H=230, HERO_R=11;
 // Floating damage numbers: at most FX_TEXT_MAX on screen (oldest goes first), each lasts FX_TEXT_LIFE seconds.
@@ -501,6 +501,7 @@ const SOUNDS={
 
 // What's new (⚙ Settings): newest first, one short line per change. Every patch adds its entry here.
 const PATCH_NOTES=[
+ ['0.5.26.1',["Fixed: the skill info closes again when you let go of the button","Fixed: Settings no longer shows an empty Restore row when there is no earlier save"]],
  ['0.5.26',["Two more boss twists in anomalies","Binary: two bosses at once; when one falls, the other rages","Shield: the boss raises a shield that weakens your attacks","Your skill breaks the shield and stuns the boss"]],
  ['0.5.25',["From Depth 5, the final wave of an anomaly is a boss you have already beaten","The boss comes with a twist of its own, shown on its banner","Split: at half health it becomes two smaller bosses","Grows: every 10 s it gets bigger and hits harder"]],
  ['0.5.24',["Imprints can reach rank III: clear their anomaly with 2 stars at Depth 25 or deeper","Drag III: enemies take damage when the pull ends","Impact III: meteor craters slow enemies","Ignite III: a burning enemy that dies explodes","Dazzle III: your hits on dazzled enemies always crit"]],

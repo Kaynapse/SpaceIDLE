@@ -4,6 +4,12 @@ Only changes that are live in a published build get an entry here, newest first.
 
 Each entry: version, date, then one line per change, tagged **Build** (new or changed feature), **Fix**, **Tuning** (numbers only), **Design** (a rule changed) or **Code** (no player-facing change).
 
+## v0.5.26.1 (2026-12-15)
+
+- **Fix:** The skill info closes when you let go of the skill button. It stayed on the screen until a reload, because a display rule in the CSS beat the `hidden` attribute.
+- **Fix:** Settings no longer shows an empty Restore row when there is no earlier save (the same cause).
+- **Code:** One CSS rule now hides every element with the `hidden` attribute, and a test checks them all.
+
 ## v0.5.26 (2026-12-14)
 
 - **Build:** Boss twist Binary: two bosses walk in, each with 60% of a boss's HP (two different bosses when two are beaten, else two of the same). When the first falls the other rages once: 30% more damage, 30% faster. Both must fall.

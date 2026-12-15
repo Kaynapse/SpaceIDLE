@@ -1,6 +1,6 @@
 # Roadmap
 
-## Live now: v0.5.26 (14 Dec 2026)
+## Live now: v0.5.26.1 (15 Dec 2026)
 
 Warrior only (Greatsword, Hammer + Shield). 8 worlds × 5 chapters × 10 stages (Earth and Mars have art). Systems: auto-combat with director, elites, champions, bosses with Enrage; 6 gear slots with lines and tiers; Forge (Upgrade, Evolve, Recalibrate); Training; Talents; Mastery star chart; Collection; first skills, the Hero › Skills page and the hold tip; Dark Matter; anomaly runs (4 twists, Depth, Imprints with ranks II and III, a boss with a boss twist from Depth 5); map; Home screen with spend rows; offline progress; save codes and cloud save.
 
