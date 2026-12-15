@@ -407,6 +407,9 @@ def render_bench(d):
     add(f"- Items put on: {num(b['wornH'][0])}–{num(b['wornH'][1])} per hour played (about 1), so with 6 slots an item lasts about a world. Engaged player only: the others find most upgrades offline.")
     add('- The same at every point of the game: the pace check takes the average of all runs on day 1, on days 2–5 and then per 5 days, and each must be inside.')
 
+    add('\n## Stardust\n')
+    add(f"- Forge purchases (Upgrade, Evolve or Recalibrate): {num(b['forgeH'][0])}–{num(b['forgeH'][1])} per hour played (about 4), the same at every point of the game. "
+        'About 1 new item an hour needs 5 Upgrades to reach +5, so not everything can be maxed. Engaged player only: the others get much of their Stardust offline.')
     add('\n## Dark Matter\n')
     add(f"- Anomaly runs: {num(b['runsH'][0])}–{num(b['runsH'][1])} per hour played (about 2), the same at every point of the game, for every player. Each run costs 1 Dark Matter, so this sets how fast it comes in.")
 

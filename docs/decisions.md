@@ -4,6 +4,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Stardust: about 4 Forge purchases per hour played (3-5), the same at every point of the game, so most but not all gear can be maxed.
 - Dark Matter: about 2 anomaly runs per hour played (1.5-2.5), the same at every point of the game and for every player; it has to come mostly from normal play, new bosses are a bonus.
 - Gold split: Training gets about two thirds of gold spent (55-75%); everything else shares the rest, and a new gold sink takes from that rest, never from Training.
 - Gold: the next Training level costs about 10 minutes of play (7-13), the same at every point of the game.

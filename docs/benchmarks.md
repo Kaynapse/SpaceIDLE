@@ -52,6 +52,10 @@ Days from a new game until the world's last stage is beaten. The engaged player 
 - Items put on: 0.5–1.5 per hour played (about 1), so with 6 slots an item lasts about a world. Engaged player only: the others find most upgrades offline.
 - The same at every point of the game: the pace check takes the average of all runs on day 1, on days 2–5 and then per 5 days, and each must be inside.
 
+## Stardust
+
+- Forge purchases (Upgrade, Evolve or Recalibrate): 3–5 per hour played (about 4), the same at every point of the game. About 1 new item an hour needs 5 Upgrades to reach +5, so not everything can be maxed. Engaged player only: the others get much of their Stardust offline.
+
 ## Dark Matter
 
 - Anomaly runs: 1.5–2.5 per hour played (about 2), the same at every point of the game, for every player. Each run costs 1 Dark Matter, so this sets how fast it comes in.
@@ -89,7 +93,6 @@ Planned share of the hero's power growth (log scale) from a new game. The boss b
 
 Set in this order, each from the pace above:
 
-- Stardust: Forge purchases per hour played
 - Deaths per hour, and how often the hero dies to a boss
 - Anomaly runs: share lost at your own Depth
 - Collection: cards and trophies per world

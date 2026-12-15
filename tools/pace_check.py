@@ -76,7 +76,7 @@ def report(d, player, runs, days, slow):
     checks.append({'name': 'Offline gold per hour', 'result': res, 'median': m,
                    'line': f"BENCH offline {res:4}  an hour away pays {m:.0%} of an hour played (median day of all runs; target {lo:.0%}-{hi:.0%})"})
     # Gear: the average of all runs on day 1, days 2-5, then per 5 days (a single short day is too noisy); every block must be inside.
-    # Items put on: engaged only, the others get most of their upgrades from offline finds
+    # Items put on and Forge purchases: engaged only, the others get most of their upgrades and Stardust offline
     edges = [0, 1] + list(range(5, days, 5)) + [days] if days > 1 else [0, 1]
     waits = [statistics.median(s['trainMin'] for r in runs for x in r['daily'][i:j] for s in x['sessions']) for i, j in zip(edges, edges[1:])]
     lo, hi = b['trainMin']
@@ -93,8 +93,8 @@ def report(d, player, runs, days, slow):
     res = 'PASS' if all(v is not None and lo <= v <= hi for v in shares) else 'MISS'
     checks.append({'name': "Training's share of gold spent", 'result': res, 'blocks': shares,
                    'line': f"BENCH gold  {res:4}  Training's share of gold spent on day 1, days 2-5, then per 5 days: {', '.join('-' if v is None else f'{v:.0%}' for v in shares)} (target {lo:.0%}-{hi:.0%})"})
-    for key, name, tag in (('itemsH', 'items found', 'gear '), ('wornH', 'items put on', 'gear '), ('runsH', 'anomaly runs', 'dm   ')):
-        if key == 'wornH' and player != 'engaged':
+    for key, name, tag in (('itemsH', 'items found', 'gear '), ('wornH', 'items put on', 'gear '), ('runsH', 'anomaly runs', 'dm   '), ('forgeH', 'Forge purchases', 'dust ')):
+        if key in ('wornH', 'forgeH') and player != 'engaged':
             continue
         lo, hi = b[key]
         blocks = [statistics.mean(x[key] for r in runs for x in r['daily'][i:j]) for i, j in zip(edges, edges[1:])]

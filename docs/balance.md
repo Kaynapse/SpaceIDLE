@@ -25,6 +25,8 @@ Rule: no tuning until the big balance pass. Collect findings here. Tools and how
 
 ## Economy
 
+- Forge purchases (4 seeds, 15 days, engaged): 13.6 per hour played on day 1, 3.6 on days 2-5, 1.6 on days 6-10, 0.9 by days 11-15 (target 3-5).
+- Boss attempts per boss (same runs, engaged): 1.0 on Earth and Mars (never a loss), 1.6 on Ceres, 9.7 on Jupiter, 29 on the Saturn bosses reached.
 - Gold split (4 seeds, 15 days): Training takes 96-100% of gold spent for every player (target 55-75%). The bot buys Training first, so it overstates this; when other sinks get real gold prices, give it a buying rule (best gain per gold) before trusting the check.
 - Dark Matter dries up (same runs, engaged): anomaly runs per hour played 10 on day 1, 0.9 on days 2-5, 0.2 on days 6-10, 0.05 by days 11-15. No run won after day 1. Stardust found falls from 1,100 a day to about 100 and is nearly all spent.
 - Training wait (4 seeds, 15 days, engaged): the next level costs 15 minutes of play on day 1, 124 on days 2-5, 491 by days 11-15 (target 7-13 throughout). Training costs grow ×1.7 per level, income ×1.10 per stage.
