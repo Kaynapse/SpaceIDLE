@@ -452,6 +452,154 @@
      "result": "PASS",
      "median": 0.13133542485242927,
      "line": "BENCH offline PASS  an hour away pays 13% of an hour played (median day of all runs; target 10%-20%)"
+    },
+    {
+     "name": "Training wait, minutes",
+     "result": "MISS",
+     "blocks": [
+      11.386340065815688,
+      96.52123161599249,
+      260.36897077625747,
+      570.1300842936946,
+      2918.319975933644,
+      3145.1767097964002,
+      2127.2430076616342
+     ],
+     "line": "BENCH gold  MISS  minutes of play for the next Training level on day 1, days 2-5, then per 5 days: 11.4, 96.5, 260.4, 570.1, 2918.3, 3145.2, 2127.2 (target 7-13)"
+    },
+    {
+     "name": "Training's share of gold spent",
+     "result": "MISS",
+     "blocks": [
+      0.9865939707280138,
+      0.9980538438905873,
+      0.9983170315863693,
+      0.993472134842079,
+      0.9751813705653364,
+      0.9802355474343447,
+      0.9937613159292658
+     ],
+     "line": "BENCH gold  MISS  Training's share of gold spent on day 1, days 2-5, then per 5 days: 99%, 100%, 100%, 99%, 98%, 98%, 99% (target 55%-75%)"
+    },
+    {
+     "name": "items found per hour played",
+     "result": "MISS",
+     "blocks": [
+      60.666666666666664,
+      12.583333333333334,
+      7.126666666666667,
+      5.22,
+      5.6466666666666665,
+      4.8133333333333335,
+      4.75
+     ],
+     "line": "BENCH gear  MISS  items found per hour played on day 1, days 2-5, then per 5 days: 60.7, 12.6, 7.1, 5.2, 5.6, 4.8, 4.8 (target 9-15)"
+    },
+    {
+     "name": "items put on per hour played",
+     "result": "MISS",
+     "blocks": [
+      31.200000000000003,
+      3.9833333333333334,
+      1.22,
+      0.44666666666666666,
+      0.30666666666666664,
+      0.2733333333333333,
+      0.3
+     ],
+     "line": "BENCH gear  MISS  items put on per hour played on day 1, days 2-5, then per 5 days: 31.2, 4.0, 1.2, 0.4, 0.3, 0.3, 0.3 (target 0.5-1.5)"
+    },
+    {
+     "name": "anomaly runs per hour played",
+     "result": "MISS",
+     "blocks": [
+      11.166666666666666,
+      0.8,
+      0.24666666666666667,
+      0.06666666666666667,
+      0.013333333333333332,
+      0.026666666666666665,
+      0.016666666666666666
+     ],
+     "line": "BENCH dm    MISS  anomaly runs per hour played on day 1, days 2-5, then per 5 days: 11.2, 0.8, 0.2, 0.1, 0.0, 0.0, 0.0 (target 1.5-2.5)"
+    },
+    {
+     "name": "Forge purchases per hour played",
+     "result": "MISS",
+     "blocks": [
+      13.866666666666667,
+      3.45,
+      1.56,
+      0.9533333333333334,
+      0.7066666666666667,
+      0.6133333333333333,
+      0.6666666666666666
+     ],
+     "line": "BENCH dust  MISS  Forge purchases per hour played on day 1, days 2-5, then per 5 days: 13.9, 3.5, 1.6, 1.0, 0.7, 0.6, 0.7 (target 3-5)"
+    },
+    {
+     "name": "Boss tries, Earth",
+     "result": "PASS",
+     "mean": 1,
+     "hardest": 1.0,
+     "done": true,
+     "line": "BENCH tries PASS  Earth: 1.0 tries per boss on average (target 1-1.5), hardest boss 1 (max 5)"
+    },
+    {
+     "name": "Boss tries, Mars",
+     "result": "MISS",
+     "mean": 1,
+     "hardest": 1.0,
+     "done": true,
+     "line": "BENCH tries MISS  Mars: 1.0 tries per boss on average (target 1.5-2.5), hardest boss 1 (max 5)"
+    },
+    {
+     "name": "Boss tries, Ceres",
+     "result": "MISS",
+     "mean": 1.36,
+     "hardest": 1.0,
+     "done": true,
+     "line": "BENCH tries MISS  Ceres: 1.4 tries per boss on average (target 1.5-2.5), hardest boss 1 (max 5)"
+    },
+    {
+     "name": "Boss tries, Jupiter",
+     "result": "MISS",
+     "mean": 8.36,
+     "hardest": 11.5,
+     "done": true,
+     "line": "BENCH tries MISS  Jupiter: 8.4 tries per boss on average (target 1.5-2.5), hardest boss 11.5 (max 5)"
+    },
+    {
+     "name": "Boss tries, Saturn",
+     "result": "MISS",
+     "mean": 47.8,
+     "hardest": 60,
+     "done": false,
+     "line": "BENCH tries MISS  Saturn: 47.8 tries per boss on average (target 2-3), hardest boss 60 (max 5), not finished by every run"
+    },
+    {
+     "name": "Collection, Common set",
+     "result": "PASS",
+     "median": 1.0,
+     "line": "BENCH cards PASS  Common set complete after 1 h played (median run; target 1-3 h)"
+    },
+    {
+     "name": "Collection, Uncommon set",
+     "result": "MISS",
+     "median": 1.0,
+     "line": "BENCH cards MISS  Uncommon set complete after 1 h played (median run; target 5-10 h)"
+    },
+    {
+     "name": "Collection, Rare set",
+     "result": "MISS",
+     "median": 2.5,
+     "line": "BENCH cards MISS  Rare set complete after 2 h played (median run; target 15-30 h)"
+    },
+    {
+     "name": "Collection, Epic set",
+     "result": "MISS",
+     "median": null,
+     "line": "BENCH cards MISS  Epic set complete after - h played (median run; target 45-70 h)"
     }
    ]
   },
@@ -972,6 +1120,106 @@
      "result": "PASS",
      "median": 0.11225544151479541,
      "line": "BENCH offline PASS  an hour away pays 11% of an hour played (median day of all runs; target 10%-20%)"
+    },
+    {
+     "name": "Training wait, minutes",
+     "result": "MISS",
+     "blocks": [
+      4.276440565677265,
+      49.319853979664515,
+      118.69499241903128,
+      250.63137973421402,
+      464.44357229094635,
+      762.5163031596503,
+      1761.5137960473544,
+      3710.403397464296
+     ],
+     "line": "BENCH gold  MISS  minutes of play for the next Training level on day 1, days 2-5, then per 5 days: 4.3, 49.3, 118.7, 250.6, 464.4, 762.5, 1761.5, 3710.4 (target 7-13)"
+    },
+    {
+     "name": "Training's share of gold spent",
+     "result": "MISS",
+     "blocks": [
+      0.977750414598375,
+      0.9916932542900521,
+      0.99174526452693,
+      0.9759939394043177,
+      0.9944754349134997,
+      0.9838596997337177,
+      0.9229360333375055,
+      0.9664087384279624
+     ],
+     "line": "BENCH gold  MISS  Training's share of gold spent on day 1, days 2-5, then per 5 days: 98%, 99%, 99%, 98%, 99%, 98%, 92%, 97% (target 55%-75%)"
+    },
+    {
+     "name": "items found per hour played",
+     "result": "MISS",
+     "blocks": [
+      84.7,
+      37.575,
+      12.58,
+      7.36,
+      6.98,
+      5.98,
+      5.84,
+      6.066666666666666
+     ],
+     "line": "BENCH gear  MISS  items found per hour played on day 1, days 2-5, then per 5 days: 84.7, 37.6, 12.6, 7.4, 7.0, 6.0, 5.8, 6.1 (target 9-15)"
+    },
+    {
+     "name": "anomaly runs per hour played",
+     "result": "MISS",
+     "blocks": [
+      27.5,
+      3.825,
+      0.64,
+      0.36,
+      0.04,
+      0.16,
+      0.02,
+      0.0
+     ],
+     "line": "BENCH dm    MISS  anomaly runs per hour played on day 1, days 2-5, then per 5 days: 27.5, 3.8, 0.6, 0.4, 0.0, 0.2, 0.0, 0.0 (target 1.5-2.5)"
+    },
+    {
+     "name": "Boss tries, Earth",
+     "result": "PASS",
+     "mean": 1,
+     "hardest": 1.0,
+     "done": true,
+     "line": "BENCH tries PASS  Earth: 1.0 tries per boss on average (target 1-1.5), hardest boss 1 (max 5)"
+    },
+    {
+     "name": "Boss tries, Mars",
+     "result": "MISS",
+     "mean": 1,
+     "hardest": 1.0,
+     "done": true,
+     "line": "BENCH tries MISS  Mars: 1.0 tries per boss on average (target 1.5-2.5), hardest boss 1 (max 5)"
+    },
+    {
+     "name": "Boss tries, Ceres",
+     "result": "MISS",
+     "mean": 1.1,
+     "hardest": 1.0,
+     "done": true,
+     "line": "BENCH tries MISS  Ceres: 1.1 tries per boss on average (target 1.5-2.5), hardest boss 1 (max 5)"
+    },
+    {
+     "name": "Boss tries, Jupiter",
+     "result": "MISS",
+     "mean": 3.8,
+     "hardest": 5.0,
+     "done": true,
+     "line": "BENCH tries MISS  Jupiter: 3.8 tries per boss on average (target 1.5-2.5), hardest boss 5 (max 5)"
+    },
+    {
+     "name": "Boss tries, Saturn",
+     "result": "MISS",
+     "mean": 23,
+     "hardest": 25.0,
+     "done": false,
+     "line": "BENCH tries MISS  Saturn: 23.0 tries per boss on average (target 2-3), hardest boss 25 (max 5), not finished by every run"
     }
    ]
   },
@@ -1648,11 +1896,123 @@
      "result": "PASS",
      "median": 0.11510046754743238,
      "line": "BENCH offline PASS  an hour away pays 12% of an hour played (median day of all runs; target 10%-20%)"
+    },
+    {
+     "name": "Training wait, minutes",
+     "result": "MISS",
+     "blocks": [
+      5.434226525099082,
+      15.175806603877222,
+      95.55458369054969,
+      105.11382523528007,
+      235.42752094467954,
+      376.63471242094226,
+      795.3074900462303,
+      1224.8248363762214,
+      5601.605073250152,
+      5314.82687862619,
+      4555.699181171136
+     ],
+     "line": "BENCH gold  MISS  minutes of play for the next Training level on day 1, days 2-5, then per 5 days: 5.4, 15.2, 95.6, 105.1, 235.4, 376.6, 795.3, 1224.8, 5601.6, 5314.8, 4555.7 (target 7-13)"
+    },
+    {
+     "name": "Training's share of gold spent",
+     "result": "MISS",
+     "blocks": [
+      0.9717975187924651,
+      0.9562520719914577,
+      0.9687211421528786,
+      0.9831392466097955,
+      0.9929180333644869,
+      0.9800386652279511,
+      0.9856502758204461,
+      0.9952163851436461,
+      0.9713920670924099,
+      0.9168630932950402,
+      null
+     ],
+     "line": "BENCH gold  MISS  Training's share of gold spent on day 1, days 2-5, then per 5 days: 97%, 96%, 97%, 98%, 99%, 98%, 99%, 100%, 97%, 92%, - (target 55%-75%)"
+    },
+    {
+     "name": "items found per hour played",
+     "result": "MISS",
+     "blocks": [
+      54.0,
+      116.025,
+      25.92,
+      17.82,
+      10.62,
+      7.98,
+      6.96,
+      6.84,
+      6.42,
+      6.12,
+      8.7
+     ],
+     "line": "BENCH gear  MISS  items found per hour played on day 1, days 2-5, then per 5 days: 54.0, 116.0, 25.9, 17.8, 10.6, 8.0, 7.0, 6.8, 6.4, 6.1, 8.7 (target 9-15)"
+    },
+    {
+     "name": "anomaly runs per hour played",
+     "result": "MISS",
+     "blocks": [
+      46.8,
+      21.075,
+      2.16,
+      1.2,
+      1.32,
+      0.36,
+      0.12,
+      0.0,
+      0.18,
+      0.3,
+      0.0
+     ],
+     "line": "BENCH dm    MISS  anomaly runs per hour played on day 1, days 2-5, then per 5 days: 46.8, 21.1, 2.2, 1.2, 1.3, 0.4, 0.1, 0.0, 0.2, 0.3, 0.0 (target 1.5-2.5)"
+    },
+    {
+     "name": "Boss tries, Earth",
+     "result": "PASS",
+     "mean": 1,
+     "hardest": 1.0,
+     "done": true,
+     "line": "BENCH tries PASS  Earth: 1.0 tries per boss on average (target 1-1.5), hardest boss 1 (max 5)"
+    },
+    {
+     "name": "Boss tries, Mars",
+     "result": "MISS",
+     "mean": 1,
+     "hardest": 1.0,
+     "done": true,
+     "line": "BENCH tries MISS  Mars: 1.0 tries per boss on average (target 1.5-2.5), hardest boss 1 (max 5)"
+    },
+    {
+     "name": "Boss tries, Ceres",
+     "result": "MISS",
+     "mean": 1,
+     "hardest": 1.0,
+     "done": true,
+     "line": "BENCH tries MISS  Ceres: 1.0 tries per boss on average (target 1.5-2.5), hardest boss 1 (max 5)"
+    },
+    {
+     "name": "Boss tries, Jupiter",
+     "result": "MISS",
+     "mean": 1.28,
+     "hardest": 1.5,
+     "done": true,
+     "line": "BENCH tries MISS  Jupiter: 1.3 tries per boss on average (target 1.5-2.5), hardest boss 1.5 (max 5)"
+    },
+    {
+     "name": "Boss tries, Saturn",
+     "result": "MISS",
+     "mean": 9.5,
+     "hardest": 4.0,
+     "done": false,
+     "line": "BENCH tries MISS  Saturn: 9.5 tries per boss on average (target 2-3), hardest boss 4 (max 5), not finished by every run"
     }
    ]
   }
  },
  "version": "0.5.26",
- "commit": "a66ff99",
- "date": "2026-12-14"
+ "commit": "763db05",
+ "date": "2026-12-15"
 }
