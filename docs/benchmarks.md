@@ -59,6 +59,7 @@ Days from a new game until the world's last stage is beaten. The engaged player 
 ## Dark Matter
 
 - Anomaly runs: 1.5–2.5 per hour played (about 2), the same at every point of the game, for every player. Each run costs 1 Dark Matter, so this sets how fast it comes in.
+- Tries to beat each new Depth: 2–3. For the planned fixed Depths (`systems/anomalies.md`); not checked until they are built.
 
 ## Boss fights
 
@@ -94,5 +95,5 @@ Planned share of the hero's power growth (log scale) from a new game. The boss b
 
 Set in this order, each from the pace above:
 
-- Anomaly runs: share lost at your own Depth
+- Anomaly runs: the reward for repeat wins
 - Collection: cards and trophies per world

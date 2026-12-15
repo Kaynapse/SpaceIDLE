@@ -412,6 +412,7 @@ def render_bench(d):
         'About 1 new item an hour needs 5 Upgrades to reach +5, so not everything can be maxed. Engaged player only: the others get much of their Stardust offline.')
     add('\n## Dark Matter\n')
     add(f"- Anomaly runs: {num(b['runsH'][0])}–{num(b['runsH'][1])} per hour played (about 2), the same at every point of the game, for every player. Each run costs 1 Dark Matter, so this sets how fast it comes in.")
+    add(f"- Tries to beat each new Depth: {num(b['depthTries'][0])}–{num(b['depthTries'][1])}. For the planned fixed Depths (`systems/anomalies.md`); not checked until they are built.")
 
     p = d['par']
     add('\n## Boss fights\n')

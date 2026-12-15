@@ -22,6 +22,19 @@ The end-game side content. A run plays out from your build and ends with a reada
 
 ## Next
 
+Selectable Depths (decided 15 Dec, built in the balance pass; replaces the one ladder and the rank II / III Depths above):
+
+- 9 Depths in 3 tiers. Depths 1-3 give rank I Imprints, 4-6 rank II, 7-9 rank III. Each Depth is harder than the last.
+- The player picks any unlocked Depth. Beating one (any win) unlocks the next.
+- Every Depth has a fixed difficulty, not tied to your best stage. Depth 1 about as hard as late Mars, Depth 9 as late Pluto.
+- A Depth can be repeated for the Imprints still missing from its tier. The scan always shows at least one that gives a missing Imprint.
+- No Dark Matter back, ever.
+- Using Dark Matter always gives something. Repeat wins get a reward of their own, not simply gold or Stardust: open.
+- Open: what stars are for (they used to unlock Depths and refund), and what a lost run gives.
+- Tries per new Depth: 2-3.
+
+Later:
+
 - Twists: Low Gravity, Pulsar, Alien Hive, Event Horizon.
 - 2 twists per run from Depth 10, 3 from Depth 25.
-- Danger levels, entering below your Depth, gear rewards: not decided.
+- Gear rewards: not decided.

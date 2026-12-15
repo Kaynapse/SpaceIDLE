@@ -422,6 +422,7 @@ const RESPEC={grunts:600,grow:0.5};
 // forgeH: Forge purchases (Upgrade, Evolve or Recalibrate) per hour played, which is how fast Stardust comes in against Forge prices.
 // bossTries: average tries per new boss, one number per world (later bosses take a bit more; anomalies and talents are the way past a wall); ± bossTriesTol.
 // bossTriesMax: no single boss takes the median run more tries than this.
+// depthTries: anomaly runs it takes to beat each new Depth; for the planned fixed Depths (docs/systems/anomalies.md), not checked until they are built.
 // bossFirstTry: seconds a first attempt at a chapter boss should take. todo: targets still to be set, in the order we set them.
 const BENCH={
  players:{engaged:{n:'Engaged',activeH:3,sessions:3,pace:1},light:{n:'Light',activeH:1,sessions:2,pace:1.25},idle:{n:'Idle',activeH:1/3,sessions:2,pace:1.75}},
@@ -429,11 +430,11 @@ const BENCH={
  runs:{seeds:10,slow:0.1},
  offlineRate:0.15,offlineTol:0.05,offlineCapH:12,
  itemsH:[9,15],wornH:[0.5,1.5],trainMin:[7,13],trainShare:[0.55,0.75],runsH:[1.5,2.5],forgeH:[3,5],
- bossTries:[1,2,2,2,2.5,2.5,3,3],bossTriesTol:0.5,bossTriesMax:5,
+ bossTries:[1,2,2,2,2.5,2.5,3,3],bossTriesTol:0.5,bossTriesMax:5,depthTries:[2,3],
  bossFirstTry:[25,45],
  todo:[
   
-  'Anomaly runs: share lost at your own Depth','Collection: cards and trophies per world']};
+  'Anomaly runs: the reward for repeat wins','Collection: cards and trophies per world']};
 BENCH.pace=Object.entries(BENCH.players).flatMap(([id,p])=>{let at=0;return WORLDS.map((w,k)=>{at+=BENCH.worldDays[k]*p.pace;
  const tol=Math.max(at*BENCH.paceTol,BENCH.paceMin),r=x=>Math.round(x*100)/100;
  return {n:w.name+' done',idx:(k+1)*CHAPTERS_PER_WORLD*STAGES_PER_CHAPTER-1,player:id,days:[r(Math.max(0,at-tol)),r(at+tol)]};});});
