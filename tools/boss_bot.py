@@ -178,7 +178,7 @@ async def main():
                 d={'day':day,'sessions':sess,'trainMin':sorted(s['trainMin'] for s in sess)[n//2],'stage':sn['stage'],'best':sn['best'],'lvl':sn['lvl'],'dps':sn['dps'],'power':sn['power'],'activeH':mins[0]/60,'gold':act,'offline':off,
                    'offShare':off/max(1e-9,act+off),'offRate':(off/offH)/max(1e-9,act/(n*length/60)),'sink':{k:y['sink'][k]-z['sink'][k] for k in y['sink']},'deaths':sn['falls']-prev['falls'],
                    'drops':dy('drops'),'awayDrops':dy('awayDrops'),'itemsH':(dy('drops')-dy('awayDrops'))/(n*length/60),'wornH':dy('equips')/(n*length/60),'kept':dy('kept'),'equips':dy('equips'),'dust':{'got':sn['dust']-prev['dust']+dust,'spent':dust},
-                   'dm':{'got':sn['dm']-prev['dm']+runs,'spent':runs},'runs':runs,'wins':dy('wins')}
+                   'dm':{'got':sn['dm']-prev['dm']+runs,'spent':runs},'runs':runs,'runsH':runs/(n*length/60),'wins':dy('wins'),'forge':{k:dy(k) for k in ('upgrades','evolves','recals')}}
                 daily.append(d);prev=sn;sk=d['sink'];spent=sum(sk.values())
                 print(f"day {day:3d}: stage {d['stage']} best {d['best']} lvl {d['lvl']} power {d['power']:.3g} | {d['activeH']:.1f} h played | gold {act:,.0f} active, {off:,.0f} offline ({d['offShare']:.0%} offline; an hour away pays {d['offRate']:.0%} of an hour played)\n"
                       f"         spent {spent:,.0f}: training {sk['train']/max(1,spent):.0%}, bag {sk['bag']/max(1,spent):.0%}, Recalibrate {sk['recal']/max(1,spent):.0%}; next Training level {d['trainMin']:.0f} min away | items {d['drops']} found ({d['awayDrops']} offline; {d['itemsH']:.1f} per hour played), {d['kept']} kept, {d['equips']} put on | "

@@ -93,14 +93,14 @@ def report(d, player, runs, days, slow):
     res = 'PASS' if all(v is not None and lo <= v <= hi for v in shares) else 'MISS'
     checks.append({'name': "Training's share of gold spent", 'result': res, 'blocks': shares,
                    'line': f"BENCH gold  {res:4}  Training's share of gold spent on day 1, days 2-5, then per 5 days: {', '.join('-' if v is None else f'{v:.0%}' for v in shares)} (target {lo:.0%}-{hi:.0%})"})
-    for key, name in (('itemsH', 'items found'), ('wornH', 'items put on')):
+    for key, name, tag in (('itemsH', 'items found', 'gear '), ('wornH', 'items put on', 'gear '), ('runsH', 'anomaly runs', 'dm   ')):
         if key == 'wornH' and player != 'engaged':
             continue
         lo, hi = b[key]
         blocks = [statistics.mean(x[key] for r in runs for x in r['daily'][i:j]) for i, j in zip(edges, edges[1:])]
         res = 'PASS' if all(lo <= v <= hi for v in blocks) else 'MISS'
         checks.append({'name': name + ' per hour played', 'result': res, 'blocks': blocks,
-                       'line': f"BENCH gear  {res:4}  {name} per hour played on day 1, days 2-5, then per 5 days: {', '.join(f'{v:.1f}' for v in blocks)} (target {lo:g}-{hi:g})"})
+                       'line': f"BENCH {tag} {res:4}  {name} per hour played on day 1, days 2-5, then per 5 days: {', '.join(f'{v:.1f}' for v in blocks)} (target {lo:g}-{hi:g})"})
     return rows, checks, place
 
 

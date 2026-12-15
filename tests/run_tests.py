@@ -2973,7 +2973,7 @@ async def test_bot_systems(browser):
     check('balance bot: the daily report has power, gold by sink, items found / kept / put on, deaths, Stardust and Dark Matter; the run is checked against BENCH (Pluto still open after 1 day, boss first attempts)',
           d.get('power', 0) > 0 and set(d.get('sink', {})) == {'train', 'bag', 'recal'} and d.get('drops', 0) >= d.get('kept', 0) > 0 and 0 < d.get('awayDrops', 0) < d['drops'] and abs(d['itemsH'] * 3 - (d['drops'] - d['awayDrops'])) < 1e-6 and d.get('equips', 0) > 0
           and 'deaths' in d and d['dust']['got'] > 0 and d['dm']['spent'] == d['runs'] and c.get('pace', {}).get('result') == 'OPEN'
-          and c.get('bossFirstTry', {}).get('result') in ('PASS', 'MISS') and 0 < d.get('offRate', 0) < 5 and len(d['sessions']) == 3 and all(s['trainMin'] > 0 for s in d['sessions']) and c.get('offline', {}).get('result') in ('PASS', 'MISS') and 'BENCH pace  OPEN' in text and 'BENCH boss' in text, (d, c, text[-500:]))
+          and c.get('bossFirstTry', {}).get('result') in ('PASS', 'MISS') and 0 < d.get('offRate', 0) < 5 and len(d['sessions']) == 3 and all(s['trainMin'] > 0 for s in d['sessions']) and abs(d['runsH'] * 3 - d['runs']) < 1e-6 and set(d['forge']) == {'upgrades', 'evolves', 'recals'} and c.get('offline', {}).get('result') in ('PASS', 'MISS') and 'BENCH pace  OPEN' in text and 'BENCH boss' in text, (d, c, text[-500:]))
 
 
 async def test_pace_check(browser):
@@ -2987,7 +2987,7 @@ async def test_pace_check(browser):
     bad = (await q.communicate())[0].decode('utf-8', 'replace')
     check('pace check: 2 engaged runs of 1 day give a day row (median and slowest stage), Earth done in time and Pluto still OPEN; an unknown player is refused; nothing saved without --save',
           p.returncode == 0 and 'Engaged (180 min a day in 3 sessions) · 2 runs of 1 days' in text and re.search(r'\n +1  \w+ \d-\d+ +\w+ \d-\d+', text)
-          and 'BENCH pace  PASS  Earth done' in text and 'BENCH pace  OPEN  Pluto done' in text and text.count('BENCH gear') == 2 and text.count('BENCH gold') == 2 and re.search(r'BENCH offline (PASS|MISS)  an hour away pays \d+%', text) and '2 runs in' in text and q.returncode != 0 and 'not in BENCH.players' in bad
+          and 'BENCH pace  PASS  Earth done' in text and 'BENCH pace  OPEN  Pluto done' in text and text.count('BENCH gear') == 2 and text.count('BENCH gold') == 2 and text.count('BENCH dm') == 1 and re.search(r'BENCH offline (PASS|MISS)  an hour away pays \d+%', text) and '2 runs in' in text and q.returncode != 0 and 'not in BENCH.players' in bad
           and (ROOT / 'tools/baselines/latest.json').read_bytes() == base, (text[-700:], bad[-200:]))
 
 

@@ -4,6 +4,7 @@ Dated log of Martin's decisions, newest first. One line each. Add new ones on to
 
 ## 14 Dec 2026
 
+- Dark Matter: about 2 anomaly runs per hour played (1.5-2.5), the same at every point of the game and for every player; it has to come mostly from normal play, new bosses are a bonus.
 - Gold split: Training gets about two thirds of gold spent (55-75%); everything else shares the rest, and a new gold sink takes from that rest, never from Training.
 - Gold: the next Training level costs about 10 minutes of play (7-13), the same at every point of the game.
 - Gear: about 12 items found per hour played (9-15) and about 1 put on (0.5-1.5), the same at every point of the game, so an item lasts about a world.
