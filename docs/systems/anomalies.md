@@ -30,7 +30,7 @@ Selectable Depths (decided 15 Dec, built in the balance pass; replaces the one l
 - A Depth can be repeated for the Imprints still missing from its tier. The scan always shows at least one that gives a missing Imprint.
 - No Dark Matter back, ever.
 - Every win gives something: a missing Imprint, or else it fills the tier's talent bar. A full bar gives 1 talent point. A lost run gives nothing.
-- Each tier has its own bar and a limit of talent points, and each point needs more wins than the last. Draft, not agreed yet: 3 points per tier, needing 2, 3, 4 wins (tier 1), 5, 6, 7 (tier 2) and 8, 9, 10 (tier 3).
+- Each tier has its own bar and a limit of talent points, and points get slowly dearer: 3 points per tier, needing 2, 2, 3 wins (tier 1), 3, 4, 4 (tier 2) and 5, 5, 6 (tier 3). 34 wins for all 9.
 - Open: what stars are for (they used to unlock Depths and refund).
 - Tries per new Depth: 2-3.
 
